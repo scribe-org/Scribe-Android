@@ -416,6 +416,9 @@ class KeyHandler(
                 val typedPunct = textBefore[1]
                 if (typedPunct in listOf('.', ',', '!', '?') && !prevChar.isWhitespace() && prevChar !in listOf('.', ',', '!', '?')) {
                     ic.commitText(" ", 1)
+                    if (typedPunct in listOf('.', '!', '?')) {
+                        ime.keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
+                    }
                 }
             }
         }
