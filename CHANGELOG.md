@@ -23,6 +23,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - ProGuard keep rules and defensive fallbacks in NativeSuggestionEngine were added for JNI-bound classes and methods, preventing crashes in release builds ([#796](https://github.com/scribe-org/Scribe-Android/issues/796)).
+- Auto-capitalization now activates after sentence-ending punctuation (`.`, `!`, `?`) when typing a space manually or with auto-space after punctuation enabled ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
 
 ### 🔒 Security
 
