@@ -156,6 +156,7 @@ fun ScribeApp(
                             }
                         },
                         pagerState = pagerState,
+                        isDarkTheme = isDarkTheme,
                         modifier = Modifier,
                         screens = screens,
                     )

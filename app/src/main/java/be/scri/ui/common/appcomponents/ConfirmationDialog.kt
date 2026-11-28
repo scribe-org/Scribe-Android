@@ -39,6 +39,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import be.scri.R
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
+import be.scri.ui.theme.scribeColorResource
 
 /**
  * A confirmation dialog with customizable text and actions.
@@ -99,19 +100,15 @@ fun ConfirmationDialogContent(
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit,
 ) {
-    val buttonConfirmColor: Color
-    val buttonChangeColor: Color
-    val buttonTextColor: Color
+    val buttonConfirmColor = scribeColorResource(R.color.scribe_accent_blue, dark = isUserDarkMode)
+    val buttonTextColor = scribeColorResource(R.color.scribe_text, dark = isUserDarkMode)
+    val buttonChangeColor =
+        if (isUserDarkMode) {
+            colorResource(R.color.dark_special_key_color)
+        } else {
+            colorResource(R.color.light_special_key_color)
+        }
     val buttonPadding = 8.dp
-    if (isUserDarkMode) {
-        buttonConfirmColor = colorResource(R.color.dark_scribe_blue)
-        buttonChangeColor = colorResource(R.color.dark_special_key_color)
-        buttonTextColor = Color.White
-    } else {
-        buttonConfirmColor = colorResource(R.color.light_scribe_blue)
-        buttonChangeColor = colorResource(R.color.light_special_key_color)
-        buttonTextColor = Color.Black
-    }
 
     val shadowColor = colorResource(R.color.light_key_shadow_color)
 
