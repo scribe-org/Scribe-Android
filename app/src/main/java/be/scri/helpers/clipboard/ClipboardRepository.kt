@@ -11,6 +11,10 @@ class ClipboardRepository(
 
     companion object {
         private const val MAX_ITEMS = 25
+
+        suspend fun clearHistoryOnDisable(context: Context) {
+            ClipboardRepository(context).clearAll()
+        }
     }
 
     private suspend fun pruneExpiredItems() {

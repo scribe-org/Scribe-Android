@@ -6,6 +6,8 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import be.scri.helpers.PreferencesHelper
+import be.scri.helpers.clipboard.ClipboardRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -41,6 +43,10 @@ class SettingsViewModel(
     private val _isIncreaseTextSize = MutableStateFlow(sharedPrefs.getBoolean("increase_text_size", false))
     val isIncreaseTextSize: StateFlow<Boolean> = _isIncreaseTextSize
 
+    private val _clipboardEnabled =
+        MutableStateFlow(PreferencesHelper.getIsClipboardEnabled(context))
+    val clipboardEnabled: StateFlow<Boolean> = _clipboardEnabled
+
     init {
         viewModelScope.launch { refreshSettings(context) }
     }
@@ -54,6 +60,7 @@ class SettingsViewModel(
     fun refreshSettings(context: Context) {
         _languages.value = SettingsUtil.getKeyboardLanguages(context)
         _isKeyboardInstalled.value = SettingsUtil.checkKeyboardInstallation(context)
+        _clipboardEnabled.value = PreferencesHelper.getIsClipboardEnabled(context)
     }
 
     /**
@@ -74,5 +81,24 @@ class SettingsViewModel(
     fun setIncreaseTextSize(value: Boolean) {
         _isIncreaseTextSize.value = value
         sharedPrefs.edit { putBoolean("increase_text_size", value) }
+    }
+
+    /**
+     * Updates the clipboard enabled preference.
+     *
+     * @param context The application context used to persist the preference.
+     * @param value `true` to enable the clipboard, `false` to disable it.
+     */
+    fun setClipboardEnabled(
+        context: Context,
+        value: Boolean,
+    ) {
+        _clipboardEnabled.value = value
+        PreferencesHelper.setClipboardEnabled(context, value)
+        if (!value) {
+            viewModelScope.launch {
+                ClipboardRepository.clearHistoryOnDisable(context)
+            }
+        }
     }
 }
