@@ -6,6 +6,10 @@
 
 package be.scri.helpers
 
+import android.content.Context
+import android.content.SharedPreferences
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -21,5 +25,33 @@ class PreferencesHelperTest {
             "default_keyboard_layout_German",
             PreferencesHelper.getLanguageSpecificPreferenceKey("default_keyboard_layout", "German"),
         )
+    }
+
+    @Test
+    fun testClipboardEnabledPreference() {
+        val context = mockk<Context>()
+        val sharedPreferences = mockk<SharedPreferences>()
+        val editor = mockk<SharedPreferences.Editor>()
+
+        var storedValue: Boolean? = null
+        every { context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE) } returns sharedPreferences
+        every { sharedPreferences.getBoolean(PreferencesHelper.CLIPBOARD_ENABLED, true) } answers { storedValue ?: true }
+        every { sharedPreferences.edit() } returns editor
+        every { editor.putBoolean(PreferencesHelper.CLIPBOARD_ENABLED, any()) } answers {
+            storedValue = secondArg()
+            editor
+        }
+        every { editor.apply() } returns Unit
+
+        // Default is true
+        assertEquals(true, PreferencesHelper.getIsClipboardEnabled(context))
+
+        // Set false then get
+        PreferencesHelper.setClipboardEnabled(context, false)
+        assertEquals(false, PreferencesHelper.getIsClipboardEnabled(context))
+
+        // Set true then get
+        PreferencesHelper.setClipboardEnabled(context, true)
+        assertEquals(true, PreferencesHelper.getIsClipboardEnabled(context))
     }
 }

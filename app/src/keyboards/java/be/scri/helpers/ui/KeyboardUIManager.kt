@@ -1444,6 +1444,7 @@ class KeyboardUIManager(
     }
 
     fun showClipboardSuggestionChip(clipText: String) {
+        if (!PreferencesHelper.getIsClipboardEnabled(context)) return
         val truncatedText =
             if (clipText.length > 25) {
                 clipText.take(22) + "..."
@@ -1506,6 +1507,14 @@ class KeyboardUIManager(
         binding.clipboardEmptyText.setTextColor(textColor)
         binding.clipboardClearAll.imageTintList =
             ColorStateList.valueOf(context.scribeColorInt(R.color.scribe_delete, dark = isDarkMode))
+        binding.clipboardOffTitle.setTextColor(textColor)
+        binding.clipboardOffBody.setTextColor(
+            if (isDarkMode) ContextCompat.getColor(context, R.color.hint_white) else ContextCompat.getColor(context, R.color.hint_black),
+        )
+        binding.clipboardOffIcon.setColorFilter(textColor)
+        binding.clipboardTurnOnButton.background = ContextCompat.getDrawable(context, R.drawable.cmd_key_background_rounded)
+        binding.clipboardTurnOnButton.backgroundTintList = ContextCompat.getColorStateList(context, R.color.theme_scribe_blue)
+        binding.clipboardTurnOnButton.setTextColor(Color.WHITE)
     }
 
     fun hideClipboardPanel() {
