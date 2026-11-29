@@ -81,6 +81,8 @@ fun SettingsScreen(
         }
     }
 
+    val isKeyboardsApp = FlavorProvider.get() == AppFlavor.KEYBOARDS
+
     val appSettingsItemList =
         ScribeItemList(
             items =
@@ -126,8 +128,6 @@ fun SettingsScreen(
                 action = { onLanguageSettingsClick(language) },
             )
         }
-
-    val isKeyboardsApp = FlavorProvider.get() == AppFlavor.KEYBOARDS
 
     ScribeBaseScreen(
         pageTitle = stringResource(R.string.i18n_app_settings_title),
