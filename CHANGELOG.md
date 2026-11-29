@@ -15,6 +15,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+## Scribe-Android v1.1.0
+
 ### ✨ New Features
 
 - Added a setting to enable or disable the keyboard clipboard feature, including an in-panel toggle and an off-state view ([#801](https://github.com/scribe-org/Scribe-Android/issues/801)).
