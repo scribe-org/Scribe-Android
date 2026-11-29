@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,6 +33,7 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.coroutineContext
 
 /** ViewModel to manage conjugate data download states and actions. */
 @Suppress("TooManyFunctions")
@@ -40,7 +42,13 @@ class ConjugateDataDownloadViewModel(
 ) : AndroidViewModel(application) {
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
-    private val downloadJobs = ConcurrentHashMap<String, Job>()
+
+    @VisibleForTesting
+    internal val downloadJobs = ConcurrentHashMap<String, Job>()
+
+    @VisibleForTesting
+    internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
+
     private val prefs = getApplication<Application>().getSharedPreferences("scribe_conjugate_prefs", Context.MODE_PRIVATE)
     private val _checkUpdateState = MutableStateFlow(CheckUpdateState.Idle)
     val checkUpdateState = _checkUpdateState.asStateFlow()
@@ -240,7 +248,7 @@ class ConjugateDataDownloadViewModel(
                 } finally {
                     // Clean up the job reference when done.
                     downloadSemaphore.release()
-                    downloadJobs.remove(key)
+                    coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
                 }
             }
     }
@@ -289,8 +297,12 @@ class ConjugateDataDownloadViewModel(
                 }
 
             withContext(Dispatchers.Main) {
-                downloadStates[key] =
-                    if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                if (prefs.getString("last_conjugate_update_$langCode", null) != null &&
+                    downloadStates[key] != DownloadState.Downloading
+                ) {
+                    downloadStates[key] =
+                        if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                }
             }
         } catch (e: IOException) {
             Log.w("ConjugateDownloadVM", "Network error while checking updates for $key: ${e.message}")
@@ -300,6 +312,8 @@ class ConjugateDataDownloadViewModel(
             Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
         } catch (e: DateTimeParseException) {
             Log.w("ConjugateDownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
+        } finally {
+            coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
     }
 
@@ -310,7 +324,8 @@ class ConjugateDataDownloadViewModel(
         downloadStates.keys.forEach { key ->
             // Only check languages that have been downloaded before.
             if (downloadStates[key] == DownloadState.Completed) {
-                viewModelScope.launch { checkForUpdates(key) }
+                val job = viewModelScope.launch { checkForUpdates(key) }
+                checkUpdateJobs[key] = job
             }
         }
     }
@@ -338,7 +353,10 @@ class ConjugateDataDownloadViewModel(
         checkUpdateJob =
             viewModelScope.launch {
                 coroutineScope {
-                    keysToCheck.forEach { key -> launch { checkForUpdates(key) } }
+                    keysToCheck.forEach { key ->
+                        val job = launch { checkForUpdates(key) }
+                        checkUpdateJobs[key] = job
+                    }
                 }
                 _checkUpdateState.value = CheckUpdateState.Done
             }
@@ -350,6 +368,8 @@ class ConjugateDataDownloadViewModel(
     fun cancelCheckForNewData() {
         checkUpdateJob?.cancel()
         checkUpdateJob = null
+        checkUpdateJobs.values.forEach { it.cancel() }
+        checkUpdateJobs.clear()
         _checkUpdateState.value = CheckUpdateState.Idle
     }
 
@@ -377,6 +397,8 @@ class ConjugateDataDownloadViewModel(
         super.onCleared()
         downloadJobs.values.forEach { it.cancel() }
         downloadJobs.clear()
+        checkUpdateJobs.values.forEach { it.cancel() }
+        checkUpdateJobs.clear()
     }
 
     /**
@@ -391,6 +413,12 @@ class ConjugateDataDownloadViewModel(
         key: String,
         dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
     ) {
+        // Block new downloads immediately so Update or Update all cannot start a new download in this gap.
+        downloadStates[key] = DownloadState.Downloading
+
+        // Cancel any in-flight version check for this language.
+        checkUpdateJobs.remove(key)?.cancel()
+
         val langCode =
             LanguageMappingConstants
                 .getLanguageAlias(

@@ -10,6 +10,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,5 +91,66 @@ class DataDownloadViewModelTest {
             verify { application.deleteDatabase("DELanguageData.sqlite") }
             verify { sharedPreferencesEditor.remove("last_update_de") }
             assertEquals(DownloadState.Ready, viewModel.downloadStates["german"])
+        }
+
+    @Test
+    fun deleteLanguageData_whenDownloadIsRunning_cancelsDownloadAndDeletesData() =
+        runTest(testDispatcher) {
+            every { sharedPreferences.getString("last_update_de", null) } returns "2026-01-01"
+
+            val viewModel = DataDownloadViewModel(application)
+            viewModel.initializeStates(listOf("german"))
+
+            var downloadFinallyExecuted = false
+            val runningJob =
+                launch {
+                    try {
+                        kotlinx.coroutines.awaitCancellation()
+                    } finally {
+                        downloadFinallyExecuted = true
+                    }
+                }
+            viewModel.downloadJobs["german"] = runningJob
+
+            viewModel.deleteLanguageData("german", testDispatcher)
+            advanceUntilIdle()
+
+            assertTrue(runningJob.isCancelled)
+            assertTrue(downloadFinallyExecuted)
+            verify { application.deleteDatabase("DELanguageData.sqlite") }
+            verify { sharedPreferencesEditor.remove("last_update_de") }
+            assertEquals(DownloadState.Ready, viewModel.downloadStates["german"])
+        }
+
+    @Test
+    fun deleteLanguageData_setsStateToDownloadingImmediately_beforeCompletingAsReady() =
+        runTest(testDispatcher) {
+            every { sharedPreferences.getString("last_update_de", null) } returns "2026-01-01"
+
+            val viewModel = DataDownloadViewModel(application)
+            viewModel.initializeStates(listOf("german"))
+
+            viewModel.deleteLanguageData("german", testDispatcher)
+            assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
+
+            advanceUntilIdle()
+            assertEquals(DownloadState.Ready, viewModel.downloadStates["german"])
+        }
+
+    @Test
+    fun deleteLanguageData_cancelsInFlightVersionCheckJob() =
+        runTest(testDispatcher) {
+            every { sharedPreferences.getString("last_update_de", null) } returns "2026-01-01"
+
+            val viewModel = DataDownloadViewModel(application)
+            viewModel.initializeStates(listOf("german"))
+
+            val versionCheckJob = launch { kotlinx.coroutines.awaitCancellation() }
+            viewModel.checkUpdateJobs["german"] = versionCheckJob
+
+            viewModel.deleteLanguageData("german", testDispatcher)
+            advanceUntilIdle()
+
+            assertTrue(versionCheckJob.isCancelled)
         }
 }
