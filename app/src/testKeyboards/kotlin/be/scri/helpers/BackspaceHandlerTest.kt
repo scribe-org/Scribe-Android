@@ -88,6 +88,37 @@ class BackspaceHandlerTest {
     }
 
     @Test
+    fun handleBackspace_whenShiftOnOneChar_resetsShiftStateOnKeyboardView() {
+        every { keyboard.mShiftState } returns SHIFT_ON_ONE_CHAR
+
+        backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = false)
+
+        verify { keyboardView.setShifted(SHIFT_OFF) }
+    }
+
+    @Test
+    fun handleBackspace_longPress_wordWithCurlyApostrophe_deletesEntireWord() {
+        every { inputConnection.getSelectedText(any()) } returns null
+        every { PreferencesHelper.getIsWordByWordDeletionEnabled(any(), any()) } returns true
+        every { inputConnection.getTextBeforeCursor(any(), any()) } returns "hello don’t"
+
+        backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = true)
+
+        verify { inputConnection.deleteSurroundingText(5, 0) }
+    }
+
+    @Test
+    fun handleBackspace_longPress_wordByWordEnabled_emojiAtCursor_deletesFullEmoji() {
+        every { inputConnection.getSelectedText(any()) } returns null
+        every { PreferencesHelper.getIsWordByWordDeletionEnabled(any(), any()) } returns true
+        every { inputConnection.getTextBeforeCursor(any(), any()) } returns "hello \uD83D\uDCD6"
+
+        backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = true)
+
+        verify { inputConnection.deleteSurroundingText(2, 0) }
+    }
+
+    @Test
     fun getRepeatInterval_wordByWordEnabled_returnsWordDeletionInterval() {
         every { PreferencesHelper.getIsWordByWordDeletionEnabled(any(), any()) } returns true
 
