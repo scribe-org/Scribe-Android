@@ -15,6 +15,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+## Conjugate-Android v1.1.0
+
 ### 🗃️ Data
 
 - Downloaded conjugate data can be deleted via a trashcan icon in the download UI ([#769](https://github.com/scribe-org/Scribe-Android/issues/769)).
