@@ -69,7 +69,7 @@ class SpaceKeyProcessor(
         val isPunctuationOrSpaceBefore =
             charBeforeSpace == null ||
                 charBeforeSpace.isWhitespace() ||
-                charBeforeSpace in listOf('.', '?', '!', ',')
+                charBeforeSpace in punctuationToCheck
 
         var shouldEnableAutoCapitalization = false
 
@@ -88,7 +88,7 @@ class SpaceKeyProcessor(
             if (textAfterSpace?.length == 2) {
                 val punctuationChar = textAfterSpace[0]
                 val spaceChar = textAfterSpace[1]
-                if (spaceChar == ' ' && punctuationChar in listOf('.', '?', '!')) {
+                if (spaceChar == ' ' && punctuationChar in punctuationFollowedByCapitalization) {
                     shouldEnableAutoCapitalization = true
                 }
             }
