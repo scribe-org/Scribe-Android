@@ -31,8 +31,6 @@ class KeyHandler(
 
     private companion object {
         private const val TAG = "KeyHandler"
-        private val punctuationToCheck = setOf('.', ',', '!', '?')
-        private val punctuationFollowedByCapitalization = setOf('.', '!', '?')
     }
 
     /**
@@ -391,7 +389,7 @@ class KeyHandler(
             }
 
         val charCode = code.toChar()
-        val isPunctuation = charCode in listOf('.', ',', '!', '?')
+        val isPunctuation = charCode in punctuationToCheck
         val isAutoSpaceEnabled =
             !isCommandBarActive &&
                 isPunctuation &&
@@ -402,7 +400,7 @@ class KeyHandler(
             val textBefore = ic?.getTextBeforeCursor(2, 0)?.toString()
             if (textBefore != null && textBefore.length == 2 && textBefore.endsWith(" ")) {
                 val charBeforeSpace = textBefore[0]
-                if (charBeforeSpace in listOf('.', ',', '!', '?')) {
+                if (charBeforeSpace in punctuationToCheck) {
                     ic.deleteSurroundingText(1, 0)
                 }
             }
