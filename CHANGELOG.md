@@ -44,6 +44,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ♻️ Code Refactoring
 
 - The unused `androidx.biometric` and `androidx.documentfile` dependencies were removed ([#791](https://github.com/scribe-org/Scribe-Android/issues/791)).
+- Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
 
 ### ✅ Tests
 
