@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import be.scri.helpers.PreferencesHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -50,6 +51,8 @@ class ClipboardMonitor(
     }
 
     private fun processCurrentClip() {
+        if (!PreferencesHelper.getIsClipboardEnabled(context)) return
+
         val clip = clipboardManager.primaryClip ?: return
         if (clip.itemCount == 0) return
 
