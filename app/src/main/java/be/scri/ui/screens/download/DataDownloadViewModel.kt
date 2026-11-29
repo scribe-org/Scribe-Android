@@ -19,6 +19,7 @@ import be.scri.helpers.data.ContractDataLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -396,10 +397,9 @@ class DataDownloadViewModel(
                     key.replaceFirstChar { it.uppercase() },
                 ).lowercase()
 
-        downloadJobs[key]?.cancel()
-        downloadJobs.remove(key)
-
         viewModelScope.launch(dispatcher) {
+            downloadJobs.remove(key)?.cancelAndJoin()
+
             val dbName = "${langCode.uppercase()}LanguageData.sqlite"
             getApplication<Application>().deleteDatabase(dbName)
 

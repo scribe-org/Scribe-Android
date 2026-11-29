@@ -110,7 +110,7 @@ fun ConfirmationDialogContent(
         if (iconRes == R.drawable.ic_warning_vector) {
             Color(context.scribeColorInt(R.color.scribe_delete, dark = isUserDarkMode))
         } else {
-            Color(0xFFFDAD0D)
+            Color(context.scribeColorInt(R.color.scribe_button, dark = isUserDarkMode))
         }
     val buttonConfirmColor: Color
     val buttonChangeColor: Color
