@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -451,14 +452,28 @@ fun ScribeApp(
                     shape =
                         androidx.compose.foundation.shape
                             .RoundedCornerShape(12.dp),
-                    color = androidx.compose.ui.graphics.Color.White,
+                    color =
+                        if (isDarkTheme) {
+                            androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                .copy(alpha = 0.2f)
+                                .compositeOver(androidx.compose.ui.graphics.Color.Black)
+                        } else {
+                            androidx.compose.material3.MaterialTheme.colorScheme.primary
+                        },
+                    border =
+                        if (isDarkTheme) {
+                            androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                androidx.compose.material3.MaterialTheme.colorScheme.outline,
+                            )
+                        } else {
+                            null
+                        },
                     shadowElevation = 8.dp,
                 ) {
                     androidx.compose.material3.Text(
                         text = activeToastMessage ?: "",
-                        color =
-                            androidx.compose.ui.graphics
-                                .Color(0xFFE68A00),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(16.dp),
                     )
                 }
