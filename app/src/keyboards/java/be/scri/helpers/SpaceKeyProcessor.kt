@@ -94,9 +94,10 @@ class SpaceKeyProcessor(
             }
         }
 
-        if (shouldEnableAutoCapitalization) {
-            ime.keyboard?.mShiftState = SHIFT_ON_ONE_CHAR
-            ime.keyboardView?.invalidateAllKeys()
+        if (shouldEnableAutoCapitalization &&
+            (ime.keyboardView?.mKeyboard?.mShiftState ?: SHIFT_OFF) == SHIFT_OFF
+        ) {
+            ime.keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
         }
 
         suggestionHandler.processLinguisticSuggestions(wordBeforeSpace)

@@ -532,6 +532,9 @@ abstract class GeneralKeyboardIME(
                 commitText(". ", 1)
             }
         }
+        if ((keyboardView?.mKeyboard?.mShiftState ?: SHIFT_OFF) == SHIFT_OFF) {
+            keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
+        }
     }
 
     /**

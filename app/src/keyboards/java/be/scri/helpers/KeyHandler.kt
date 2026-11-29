@@ -414,8 +414,13 @@ class KeyHandler(
             if (textBefore != null && textBefore.length == 2) {
                 val prevChar = textBefore[0]
                 val typedPunct = textBefore[1]
-                if (typedPunct in listOf('.', ',', '!', '?') && !prevChar.isWhitespace() && prevChar !in listOf('.', ',', '!', '?')) {
+                val punctuationToCheck = listOf('.', ',', '!', '?')
+                val punctuationFollowedByCapitalization = listOf('.', '!', '?')
+                if (typedPunct in punctuationToCheck && !prevChar.isWhitespace() && prevChar !in punctuationToCheck) {
                     ic.commitText(" ", 1)
+                    if (typedPunct in punctuationFollowedByCapitalization) {
+                        ime.keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
+                    }
                 }
             }
         }
