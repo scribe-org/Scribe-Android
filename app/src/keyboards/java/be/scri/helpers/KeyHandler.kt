@@ -31,6 +31,8 @@ class KeyHandler(
 
     private companion object {
         private const val TAG = "KeyHandler"
+        private val punctuationToCheck = setOf('.', ',', '!', '?')
+        private val punctuationFollowedByCapitalization = setOf('.', '!', '?')
     }
 
     /**
@@ -414,8 +416,6 @@ class KeyHandler(
             if (textBefore != null && textBefore.length == 2) {
                 val prevChar = textBefore[0]
                 val typedPunct = textBefore[1]
-                val punctuationToCheck = listOf('.', ',', '!', '?')
-                val punctuationFollowedByCapitalization = listOf('.', '!', '?')
                 if (typedPunct in punctuationToCheck && !prevChar.isWhitespace() && prevChar !in punctuationToCheck) {
                     ic.commitText(" ", 1)
                     if (typedPunct in punctuationFollowedByCapitalization) {
