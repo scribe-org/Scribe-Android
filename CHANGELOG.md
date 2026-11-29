@@ -25,6 +25,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - ProGuard keep rules and defensive fallbacks in NativeSuggestionEngine were added for JNI-bound classes and methods, preventing crashes in release builds ([#796](https://github.com/scribe-org/Scribe-Android/issues/796)).
 - Word-by-word deletion now works properly on long backspace press when enabled in settings ([#774](https://github.com/scribe-org/Scribe-Android/issues/774)).
+- Inconsistencies in BackspaceHandler were resolved so emojis delete as complete grapheme clusters without corrupting surrogate pairs, contractions with curly apostrophes delete as single words, and the shift state updates the keyboard view when backspace is pressed ([#807](https://github.com/scribe-org/Scribe-Android/issues/807)).
 
 ### 🔒 Security
 
