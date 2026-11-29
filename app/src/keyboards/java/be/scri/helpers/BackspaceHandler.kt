@@ -53,7 +53,7 @@ class BackspaceHandler(
         val keyboardView = ime.keyboardView ?: return
 
         if (keyboard.mShiftState == SHIFT_ON_ONE_CHAR) {
-            keyboard.mShiftState = SHIFT_OFF
+            keyboardView.setShifted(SHIFT_OFF)
         }
 
         if (isCommandBar) {
@@ -150,9 +150,20 @@ class BackspaceHandler(
                 index--
             }
         } else {
-            // If the character at cursor is not a word character (e.g., special punctuation),
-            // delete just that single character instead of trying to delete a whole word.
-            deletionLength++
+            // If the character at cursor is not a word character (e.g., punctuation or emoji),
+            // delete the full character or grapheme cluster instead of trying to delete a whole word.
+            val textToExamine = textBeforeCursor.substring(0, index + 1)
+            val breakIterator = BreakIterator.getCharacterInstance()
+            breakIterator.setText(textToExamine)
+            val end = breakIterator.last()
+            val start = breakIterator.previous()
+            val count =
+                if (start == BreakIterator.DONE) {
+                    1
+                } else {
+                    (end - start).coerceAtLeast(1)
+                }
+            deletionLength += count
         }
 
         if (deletionLength > 0) {
@@ -204,6 +215,11 @@ class BackspaceHandler(
 
             Character.OTHER_PUNCTUATION -> {
                 char in "'\".,@#$%&*+=~`|\\/:;?!^"
+            }
+
+            // Final quote punctuation (e.g., curly apostrophe in contractions like "don’t").
+            Character.FINAL_QUOTE_PUNCTUATION -> {
+                true
             }
 
             Character.CURRENCY_SYMBOL -> {
