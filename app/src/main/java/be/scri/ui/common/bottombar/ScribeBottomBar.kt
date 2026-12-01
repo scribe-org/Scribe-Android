@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,12 @@ import androidx.compose.ui.unit.dp
 import be.scri.R
 import be.scri.ui.theme.scribeColorResource
 import kotlinx.coroutines.flow.MutableSharedFlow
+
+/**
+ * The color of the unselected bottom bar items, `scribe_nav_unselected` for the given mode.
+ */
+@Composable
+internal fun bottomBarUnselectedColor(isDarkTheme: Boolean): Color = scribeColorResource(R.color.scribe_nav_unselected, dark = isDarkTheme)
 
 /**
  * The bottom bar that is displayed at the bottom of the screen for navigation purposes.
@@ -43,6 +50,7 @@ fun ScribeBottomBar(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
+        val greyColor = bottomBarUnselectedColor(isDarkTheme)
         BottomNavigation(
             backgroundColor = MaterialTheme.colorScheme.surface,
             elevation = 0.dp,
@@ -51,7 +59,6 @@ fun ScribeBottomBar(
                 val isSelected = pagerState.currentPage == index
 
                 val iconSize = if (isSelected) 26.dp else 24.dp
-                val greyColor = scribeColorResource(R.color.scribe_nav_unselected, dark = isDarkTheme)
                 val color =
                     if (isSelected) {
                         MaterialTheme.colorScheme.secondary
