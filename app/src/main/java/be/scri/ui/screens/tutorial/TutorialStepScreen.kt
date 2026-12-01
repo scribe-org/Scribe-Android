@@ -51,6 +51,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.scri.R
+import be.scri.ui.theme.scribeColorResource
 import kotlinx.coroutines.delay
 
 /**
@@ -165,7 +166,8 @@ fun TutorialStepScreen(
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val primaryColor = MaterialTheme.colorScheme.primary
     val headerColor = MaterialTheme.colorScheme.onBackground
-    val successColor = if (isDarkTheme) Color(0xFF08A045) else Color(0xFF9BC53D)
+    val successColor = scribeColorResource(R.color.scribe_success, dark = isDarkTheme)
+    val buttonContentColor = scribeColorResource(R.color.scribe_text, dark = isDarkTheme)
     val errorColor = Color(0xFFE53935)
 
     var userInput by rememberSaveable(step) { mutableStateOf("") }
@@ -342,9 +344,9 @@ fun TutorialStepScreen(
             colors =
                 ButtonDefaults.buttonColors(
                     containerColor = primaryColor,
-                    contentColor = if (isDarkTheme) Color.White else Color.Black,
+                    contentColor = buttonContentColor,
                     disabledContainerColor = primaryColor.copy(alpha = 0.5f),
-                    disabledContentColor = (if (isDarkTheme) Color.White else Color.Black).copy(alpha = 0.5f),
+                    disabledContentColor = buttonContentColor.copy(alpha = 0.5f),
                 ),
             shape = RoundedCornerShape(12.dp),
             modifier =

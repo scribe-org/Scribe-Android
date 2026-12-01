@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import be.scri.R
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
+import be.scri.ui.theme.scribeColorResource
 
 /**
  * A dialog component that displays a hint message when the specified page is visible
@@ -117,12 +118,7 @@ fun HintDialogContent(
     isUserDarkMode: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val buttonColor =
-        if (isUserDarkMode) {
-            colorResource(R.color.dark_scribe_blue)
-        } else {
-            colorResource(R.color.light_scribe_blue)
-        }
+    val buttonColor = scribeColorResource(R.color.scribe_accent_blue, dark = isUserDarkMode)
 
     val shadowColor = colorResource(R.color.light_key_shadow_color)
 
