@@ -15,15 +15,33 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ♻️ Code Refactoring
+
+- Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
+
+## Scribe-Android v1.1.0
+
+### ✨ New Features
+
+- Added a setting to enable or disable the keyboard clipboard feature, including an in-panel toggle and an off-state view ([#801](https://github.com/scribe-org/Scribe-Android/issues/801)).
+
+### 🗃️ Data
+
+- Downloaded language data can be deleted via a trashcan icon in the download UI ([#769](https://github.com/scribe-org/Scribe-Android/issues/769)).
+
 ### 🎨 Design
 
 - Compose theme colors now come from the shared `scribe_*` resources. Dark mode button text stays orange on orange. The dark caption uses the named token `#CAC4D0`, the same grey this slot already used ([#782](https://github.com/scribe-org/Scribe-Android/issues/782)).
 - The keyboard reads the shared `scribe_*` colors instead of hex literals. Small intentional changes: the light invalid and already-plural bar matches the keyboard background, dark letter keys use `scribe_key`, suggestions match the key labels, Enter, delete, shift and the mode key use the Figma special-key colors, and the clipboard clear-all icon uses the new `scribe_delete` red, and the Wikidata info-panel page dots use the key text color when active and `scribe_caption` when not ([#783](https://github.com/scribe-org/Scribe-Android/issues/783)).
 - Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green and the bottom bar grey. Every other color stays as it was, so nothing changes on screen ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
+- Notification toasts now match the CTA buttons: black text on orange in light mode, and orange text on a translucent orange background with an orange border in dark mode, improving contrast ([#778](https://github.com/scribe-org/Scribe-Android/issues/778)).
 
 ### 🐛 Bug Fixes
 
 - ProGuard keep rules and defensive fallbacks in NativeSuggestionEngine were added for JNI-bound classes and methods, preventing crashes in release builds ([#796](https://github.com/scribe-org/Scribe-Android/issues/796)).
+- Word-by-word deletion now works properly on long backspace press when enabled in settings ([#774](https://github.com/scribe-org/Scribe-Android/issues/774)).
+- Auto-capitalization now activates after sentence-ending punctuation (`.`, `!`, `?`) when typing a space manually ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
+- Inconsistencies in BackspaceHandler were resolved so emojis delete as complete grapheme clusters without corrupting surrogate pairs, contractions with curly apostrophes delete as single words, and the shift state updates the keyboard view when backspace is pressed ([#807](https://github.com/scribe-org/Scribe-Android/issues/807)).
 
 ### 🔒 Security
 

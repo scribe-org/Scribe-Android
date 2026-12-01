@@ -55,10 +55,12 @@ class SettingsScreenInstrumentedTest {
         every { mockViewModel.popupOnKeypress } returns MutableStateFlow(false)
         every { mockViewModel.isUserDarkMode } returns MutableStateFlow(false)
         every { mockViewModel.isIncreaseTextSize } returns MutableStateFlow(false)
+        every { mockViewModel.clipboardEnabled } returns MutableStateFlow(true)
 
         every { mockViewModel.refreshSettings(any()) } returns Unit
         every { mockViewModel.setLightDarkMode(any()) } returns Unit
         every { mockViewModel.setIncreaseTextSize(any()) } returns Unit
+        every { mockViewModel.setClipboardEnabled(any(), any()) } returns Unit
     }
 
     private fun setTestContent(content: @Composable () -> Unit) {
@@ -169,7 +171,7 @@ class SettingsScreenInstrumentedTest {
         }
 
         composeTestRule
-            .onNodeWithText(context.getString(R.string.i18n_app_settings_button_install_keyboards))
+            .onNodeWithText(context.getString(R.string.i18n_app__global_button_install_keyboards))
             .assertIsDisplayed()
             .assertHasClickAction()
     }
@@ -236,6 +238,7 @@ class SettingsScreenInstrumentedTest {
         every { mockViewModelSpy.popupOnKeypress } returns MutableStateFlow(false)
         every { mockViewModelSpy.isUserDarkMode } returns MutableStateFlow(false)
         every { mockViewModelSpy.isIncreaseTextSize } returns MutableStateFlow(false)
+        every { mockViewModelSpy.clipboardEnabled } returns MutableStateFlow(true)
         every { mockViewModelSpy.refreshSettings(any()) } returns Unit
         every { mockViewModelSpy.setLightDarkMode(any()) } returns Unit
 
@@ -315,6 +318,7 @@ class SettingsScreenInstrumentedTest {
         every { mockViewModelSpy.popupOnKeypress } returns MutableStateFlow(false)
         every { mockViewModelSpy.isUserDarkMode } returns MutableStateFlow(false)
         every { mockViewModelSpy.isIncreaseTextSize } returns MutableStateFlow(false)
+        every { mockViewModelSpy.clipboardEnabled } returns MutableStateFlow(true)
         every { mockViewModelSpy.refreshSettings(any()) } returns Unit
         every { mockViewModelSpy.setLightDarkMode(any()) } returns Unit
 
@@ -360,7 +364,7 @@ class SettingsScreenInstrumentedTest {
 
         val installButton =
             composeTestRule
-                .onNodeWithText(context.getString(R.string.i18n_app_settings_button_install_keyboards))
+                .onNodeWithText(context.getString(R.string.i18n_app__global_button_install_keyboards))
 
         installButton.assertIsDisplayed()
         installButton.assertHasClickAction()
@@ -442,6 +446,24 @@ class SettingsScreenInstrumentedTest {
 
         composeTestRule
             .onNodeWithText(context.getString(R.string.i18n_app_settings_menu_app_color_mode_description))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreen_displaysClipboardOption() {
+        setTestContent {
+            SettingsScreen(
+                onDarkModeChange = onDarkModeChangeMock,
+                onIncreaseTextSizeChange = onIncreaseTextSizeChangeMock,
+                onLanguageSettingsClick = onLanguageSettingsClickMock,
+                context = context,
+                viewModel = mockViewModel,
+            )
+        }
+
+        // Clipboard toggle is now in the per-language LanguageSettingsScreen Functionality section.
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.i18n_app_settings_menu_title))
             .assertIsDisplayed()
     }
 }

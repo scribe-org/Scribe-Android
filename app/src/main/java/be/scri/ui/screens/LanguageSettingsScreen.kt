@@ -37,6 +37,8 @@ private data class FunctionalitySettings(
     val onToggleAutoSpaceAfterPunctuation: (Boolean) -> Unit,
     val emojiSuggestionsState: Boolean,
     val onToggleEmojiSuggestions: (Boolean) -> Unit,
+    val clipboardEnabledState: Boolean,
+    val onToggleClipboardEnabled: (Boolean) -> Unit,
     val togglePopUpOnKeyPress: Boolean,
     val onTogglePopUpOnKeyPress: (Boolean) -> Unit,
     val toggleVibrateOnKeyPress: Boolean,
@@ -133,6 +135,13 @@ fun LanguageSettingsScreen(
         remember {
             mutableStateOf(
                 PreferencesHelper.getHoldKeyStyle(context, language),
+            )
+        }
+
+    val clipboardEnabledState =
+        remember {
+            mutableStateOf(
+                PreferencesHelper.getIsClipboardEnabled(context),
             )
         }
 
@@ -246,6 +255,11 @@ fun LanguageSettingsScreen(
                     language,
                     isEnabled,
                 )
+            },
+            clipboardEnabledState = clipboardEnabledState.value,
+            onToggleClipboardEnabled = { isEnabled ->
+                clipboardEnabledState.value = isEnabled
+                PreferencesHelper.setClipboardEnabled(context, isEnabled)
             },
             togglePopUpOnKeyPress = popupOnKeyPressState.value,
             onTogglePopUpOnKeyPress = { isEnabled ->
@@ -369,6 +383,12 @@ private fun getFunctionalityListData(settings: FunctionalitySettings): List<Scri
                 desc = R.string.i18n_app_settings_keyboard_functionality_auto_suggest_emoji_description,
                 state = settings.emojiSuggestionsState,
                 onToggle = settings.onToggleEmojiSuggestions,
+            ),
+            ScribeItem.SwitchItem(
+                title = R.string.i18n_app_settings_keyboard_functionality_enable_clipboard,
+                desc = R.string.i18n_app_settings_keyboard_functionality_enable_clipboard_description,
+                state = settings.clipboardEnabledState,
+                onToggle = settings.onToggleClipboardEnabled,
             ),
             ScribeItem.SwitchItem(
                 title = R.string.i18n_app_settings_keyboard_keypress_vibration,

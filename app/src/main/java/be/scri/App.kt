@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -98,12 +99,14 @@ fun ScribeApp(
     val onDownloadAction = downloadViewModel::handleDownloadAction
     val onDownloadAll = downloadViewModel::handleDownloadAllLanguages
     val initializeStates = downloadViewModel::initializeStates
+    val onDeleteAction: (String) -> Unit = { key -> downloadViewModel.deleteLanguageData(key) }
     val downloadActions =
         DownloadActions(
             downloadStates = downloadStates,
             onDownloadAction = onDownloadAction,
             onDownloadAll = onDownloadAll,
             initializeStates = initializeStates,
+            onDeleteAction = onDeleteAction,
         )
     val checkUpdateState by downloadViewModel.checkUpdateState.collectAsState()
     val checkUpdateActions =
@@ -118,12 +121,14 @@ fun ScribeApp(
     val onConjugateDownloadAction = conjugateDownloadViewModel::handleDownloadAction
     val onConjugateDownloadAll = conjugateDownloadViewModel::handleDownloadAllLanguages
     val initializeConjugateStates = conjugateDownloadViewModel::initializeStates
+    val onConjugateDeleteAction: (String) -> Unit = { key -> conjugateDownloadViewModel.deleteLanguageData(key) }
     val conjugateDownloadActions =
         DownloadActions(
             downloadStates = conjugateDownloadStates,
             onDownloadAction = onConjugateDownloadAction,
             onDownloadAll = onConjugateDownloadAll,
             initializeStates = initializeConjugateStates,
+            onDeleteAction = onConjugateDeleteAction,
         )
     val conjugateCheckUpdateState by conjugateDownloadViewModel.checkUpdateState.collectAsState()
     val conjugateCheckUpdateActions =
@@ -452,14 +457,28 @@ fun ScribeApp(
                     shape =
                         androidx.compose.foundation.shape
                             .RoundedCornerShape(12.dp),
-                    color = androidx.compose.ui.graphics.Color.White,
+                    color =
+                        if (isDarkTheme) {
+                            androidx.compose.material3.MaterialTheme.colorScheme.primary
+                                .copy(alpha = 0.2f)
+                                .compositeOver(androidx.compose.ui.graphics.Color.Black)
+                        } else {
+                            androidx.compose.material3.MaterialTheme.colorScheme.primary
+                        },
+                    border =
+                        if (isDarkTheme) {
+                            androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                androidx.compose.material3.MaterialTheme.colorScheme.outline,
+                            )
+                        } else {
+                            null
+                        },
                     shadowElevation = 8.dp,
                 ) {
                     androidx.compose.material3.Text(
                         text = activeToastMessage ?: "",
-                        color =
-                            androidx.compose.ui.graphics
-                                .Color(0xFFE68A00),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(16.dp),
                     )
                 }

@@ -827,6 +827,18 @@ GeneralKeyboardIME.kt
                 android:textSize="@dimen/big_text_size"
                 android:textStyle="bold" />
 
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/clipboard_panel_switch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/medium_margin"
+                android:layout_toStartOf="@+id/clipboard_clear_all"
+                android:text=""
+                android:textOff=""
+                android:textOn=""
+                app:showText="false" />
+
             <ImageButton
                 android:id="@+id/clipboard_clear_all"
                 android:layout_width="@dimen/toolbar_icon_height"
@@ -866,6 +878,61 @@ GeneralKeyboardIME.kt
                 android:textColor="@color/text_color"
                 android:textSize="16sp"
                 android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/clipboard_off_state"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/clipboard_off_icon"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_clipboard_vector" />
+
+                <TextView
+                    android:id="@+id/clipboard_off_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/i18n.app.keyboard.clipboard.clipboard_is_off"
+                    android:textColor="@color/text_color"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/clipboard_off_body"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/i18n.app.keyboard.clipboard.clipboard_is_off_body"
+                    android:textColor="@color/text_color"
+                    android:textSize="14sp" />
+
+                <Button
+                    android:id="@+id/clipboard_turn_on_button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/cmd_key_background_rounded"
+                    android:backgroundTint="@color/theme_scribe_blue"
+                    android:minHeight="@dimen/command_button_height"
+                    android:minWidth="0dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/i18n.app.keyboard.clipboard.clipboard_turn_on"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white" />
+            </LinearLayout>
 
         </RelativeLayout>
     </RelativeLayout>
