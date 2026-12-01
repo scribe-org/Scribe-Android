@@ -3,6 +3,7 @@ package be.scri.helpers.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils.isWordCapitalized
@@ -108,10 +109,13 @@ class TranslationDataManager(
         destColumn: String,
         word: String,
     ): String {
+        // Qualify the column with its table so SQLite errors on an unknown column
+        // instead of treating the double-quoted name as a string literal.
+        val table = SqlIdentifier.quote(sourceTable)
         val query =
             """
-            SELECT `$destColumn`
-            FROM `$sourceTable`
+            SELECT $table.${SqlIdentifier.quote(destColumn)}
+            FROM $table
             WHERE word = ?
             """.trimIndent()
 
