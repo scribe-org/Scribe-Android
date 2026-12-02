@@ -17,6 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ♻️ Code Refactoring
 
+- Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
 
 ## Scribe-Android v1.1.0
