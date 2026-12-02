@@ -5,8 +5,12 @@ package be.scri.ui.screens.download
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import be.scri.R
+import be.scri.helpers.NetworkMonitor
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -152,5 +157,52 @@ class DataDownloadViewModelTest {
             advanceUntilIdle()
 
             assertTrue(versionCheckJob.isCancelled)
+        }
+
+    @Test
+    fun handleDownloadAllLanguages_onlyUpdatesLanguagesInUpdateState() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            try {
+                every { NetworkMonitor.isOnline(any()) } returns true
+                val viewModel = DataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Completed
+                viewModel.downloadStates["french"] = DownloadState.Update
+                viewModel.downloadStates["english"] = DownloadState.Ready
+
+                viewModel.handleDownloadAllLanguages()
+
+                assertEquals(DownloadState.Downloading, viewModel.downloadStates["french"])
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
+                assertEquals(DownloadState.Ready, viewModel.downloadStates["english"])
+                viewModel.downloadJobs["french"]?.cancel()
+            } finally {
+                unmockkObject(NetworkMonitor)
+            }
+        }
+
+    @Test
+    fun handleDownloadAllLanguages_whenNoUpdatesAvailable_showsUpToDateToast() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            try {
+                every { NetworkMonitor.isOnline(any()) } returns true
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date)
+                } returns "Already up to date!"
+
+                val viewModel = DataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Completed
+                viewModel.downloadStates["english"] = DownloadState.Ready
+
+                viewModel.handleDownloadAllLanguages()
+                runCurrent()
+
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
+                assertEquals(DownloadState.Ready, viewModel.downloadStates["english"])
+                assertEquals("Already up to date!", viewModel.toastMessage.value)
+            } finally {
+                unmockkObject(NetworkMonitor)
+            }
         }
 }

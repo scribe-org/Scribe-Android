@@ -254,7 +254,8 @@ class DataDownloadViewModel(
     }
 
     /**
-     * Handles the "All languages" download action by initiating downloads for all languages that are not already completed or downloading.
+     * Handles the "Update all" action by initiating updates for all downloaded languages
+     * that currently have an update available.
      */
     fun handleDownloadAllLanguages() {
         if (!NetworkMonitor.isOnline(getApplication())) {
@@ -262,11 +263,19 @@ class DataDownloadViewModel(
             return
         }
 
-        val toDownload =
+        val toUpdate =
             downloadStates.keys.filter { key ->
-                downloadStates[key] != DownloadState.Completed && downloadStates[key] != DownloadState.Downloading
+                downloadStates[key] == DownloadState.Update
             }
-        toDownload.forEach { key ->
+        if (toUpdate.isEmpty()) {
+            showToast(
+                getApplication<Application>().getString(
+                    R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date,
+                ),
+            )
+            return
+        }
+        toUpdate.forEach { key ->
             handleDownloadAction(key)
         }
     }
