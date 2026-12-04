@@ -26,6 +26,7 @@ fun PageTitle(
         fontSize = ScribeTypography.headlineLarge.fontSize,
         style =
             TextStyle.Default.copy(
+                fontFamily = ScribeTypography.headlineMedium.fontFamily,
                 fontStyle = ScribeTypography.headlineMedium.fontStyle,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
