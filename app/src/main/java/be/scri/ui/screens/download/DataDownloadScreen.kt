@@ -3,6 +3,7 @@
 package be.scri.ui.screens.download
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,7 @@ fun DownloadDataScreen(
                         }
                     add(LanguageItem(languageCode.lowercase(), displayName, isDarkTheme))
                 }
-            }.sortedBy { it.displayName }.toImmutableList()
+            }.toImmutableList()
         }
 
     LaunchedEffect(languages) {
@@ -312,11 +313,10 @@ private fun EmptyStateSection(context: Context) {
 internal fun isPackDownloaded(
     state: DownloadState,
     languageKey: String,
-    prefs: android.content.SharedPreferences,
+    prefs: SharedPreferences,
     timestampPrefix: String,
 ): Boolean {
     if (state == DownloadState.Completed || state == DownloadState.Update) return true
-    if (state != DownloadState.Downloading) return false
     val langCode =
         LanguageMappingConstants
             .getLanguageAlias(languageKey.replaceFirstChar { it.uppercase() })
@@ -352,7 +352,7 @@ internal fun LanguagesListSection(
     },
 ) {
     val (downloadedLanguages, availableLanguages) =
-        remember(languages, downloadStates.toMap()) {
+        remember(languages, downloadStates.toMap(), isLanguageDownloaded) {
             languages
                 .sortedBy { it.displayName }
                 .partition { isLanguageDownloaded(it) }
