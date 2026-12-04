@@ -28,7 +28,6 @@ class DeclensionDataManagerTest {
         val mockDeclensionData = Declensions(title = "Test Title", sectionTitle = null, declensionForms = mockDeclensionForms)
         val mockDeclensionsMap = mapOf(1 to mockDeclensionData)
 
-        // Mock the declensions property of DataContract
         every { mockYamlData.declensions } returns mockDeclensionsMap
 
         val result = manager.getDeclensions("en", mockYamlData)
@@ -98,7 +97,7 @@ class DeclensionDataManagerTest {
         val mockDeclensionForms =
             mapOf(
                 3 to validNode,
-                1 to invalidNode, // Should be filtered out
+                1 to invalidNode,
                 2 to DeclensionNode(value = null, declensionForms = mapOf(1 to subNode)),
             )
 
