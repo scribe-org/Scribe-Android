@@ -1167,16 +1167,16 @@ abstract class GeneralKeyboardIME(
     }
 
     fun onPrepositionClicked(suggestionText: String) {
-        declensionOutput =
-            dataHandler.declensions?.filter { (title, _) ->
-                title.contains(
-                    AnnotationTextUtils.getLocalizedKeyword(
-                        language,
-                        suggestionText,
-                    ),
-                    ignoreCase = true,
-                )
+        val localizedKeyword = AnnotationTextUtils.getLocalizedKeyword(language, suggestionText)
+        if (localizedKeyword.isEmpty()) return
+
+        val filtered =
+            dataHandler.declensions?.filterKeys { title ->
+                title.contains(localizedKeyword, ignoreCase = true)
             }
+        if (filtered.isNullOrEmpty()) return
+
+        declensionOutput = filtered
         stateManager.moveToState(ScribeState.SELECT_DECLENSION)
         refreshUI()
     }
