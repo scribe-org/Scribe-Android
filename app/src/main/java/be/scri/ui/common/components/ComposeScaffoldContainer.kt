@@ -47,6 +47,7 @@ fun MainActivityComposeScreen(
                 fontSize = ScribeTypography.headlineMedium.fontSize,
                 style =
                     TextStyle.Default.copy(
+                        fontFamily = ScribeTypography.headlineMedium.fontFamily,
                         fontStyle = ScribeTypography.headlineMedium.fontStyle,
                         fontWeight = FontWeight.Bold,
                     ),

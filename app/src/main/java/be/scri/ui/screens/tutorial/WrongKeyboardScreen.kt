@@ -36,7 +36,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,7 +157,7 @@ fun WrongKeyboardScreen(
                             .padding(vertical = 12.dp)
                             .focusRequester(focusRequester),
                     textStyle =
-                        TextStyle(
+                        MaterialTheme.typography.bodyLarge.copy(
                             color = textColor,
                             fontSize = 16.sp,
                         ),
