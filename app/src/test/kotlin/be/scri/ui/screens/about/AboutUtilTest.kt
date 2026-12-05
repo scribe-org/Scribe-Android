@@ -35,15 +35,12 @@ class AboutUtilTest {
 
         var called = false
 
-        println("Before building list")
         val list =
             buildCommunityList(
                 context = mockContext,
                 onShareScribeClick = { called = true },
                 onWikimediaAndScribeClick = {},
             )
-
-        println("Community list size: ${list.size}")
 
         assertTrue(list.size >= 3, "Expected at least 3 items")
         list[1].onClick()
