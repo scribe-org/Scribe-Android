@@ -472,19 +472,29 @@ class KeyboardUIManager(
         title: String?,
         declensionOutput: Map<String, List<DeclensionNode>>?,
         subNodes: List<DeclensionNode>?,
+        isDarkMode: Boolean,
     ): List<GridItem> {
         val gridItems = mutableListOf<GridItem>()
 
         val nodes = subNodes ?: declensionOutput?.get(title) ?: return emptyList()
+        val labelColor = conjugationLabelColor(isDarkMode)
 
         nodes.forEach { node ->
             val hasSubNodes = !node.declensionForms?.values.isNullOrEmpty()
             val textToCommit = node.value ?: node.label
+
+            val label = node.label ?: ""
+            val form = node.value ?: node.displayValue ?: ""
+            val hasLabel = label.isNotEmpty() && label != "all"
+            val formattedText = formatButtonText(label, form, labelColor)
+
             gridItems.add(
                 GridItem(
-                    label = node.displayValue ?: node.label ?: "",
+                    label = formattedText,
+                    rawForm = node.value ?: "",
                     commitValue = if (!hasSubNodes && textToCommit != null) "$textToCommit " else null,
                     nodeToOpen = if (hasSubNodes) node else null,
+                    hasLabel = hasLabel,
                 ),
             )
         }
@@ -628,7 +638,7 @@ class KeyboardUIManager(
                 val output = declensionOutput ?: (listener as? GeneralKeyboardIME)?.dataHandler?.declensions
                 val index = getValidatedIndex(prefIndexName, output?.size ?: 0)
                 declensionSectionTitle = output?.keys?.elementAtOrNull(index)
-                val items = extractDeclensionForms(declensionSectionTitle, output, currentDeclensionSubNodes)
+                val items = extractDeclensionForms(declensionSectionTitle, output, currentDeclensionSubNodes, isDarkMode)
                 promptText = renderGrid(declensionSectionTitle, items, isDarkMode, null, prefIndexName)
             }
             else -> {
