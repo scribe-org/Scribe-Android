@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🎨 Design
+
+- Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green, the download button label and the bottom bar grey. Every other color stays as it was, so nothing changes on screen ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
+
 ### ♻️ Code Refactoring
 
 - Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
@@ -33,7 +37,6 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Compose theme colors now come from the shared `scribe_*` resources. Dark mode button text stays orange on orange. The dark caption uses the named token `#CAC4D0`, the same grey this slot already used ([#782](https://github.com/scribe-org/Scribe-Android/issues/782)).
 - The keyboard reads the shared `scribe_*` colors instead of hex literals. Small intentional changes: the light invalid and already-plural bar matches the keyboard background, dark letter keys use `scribe_key`, suggestions match the key labels, Enter, delete, shift and the mode key use the Figma special-key colors, and the clipboard clear-all icon uses the new `scribe_delete` red, and the Wikidata info-panel page dots use the key text color when active and `scribe_caption` when not ([#783](https://github.com/scribe-org/Scribe-Android/issues/783)).
-- Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green, the download button label and the bottom bar grey. Every other color stays as it was, so nothing changes on screen ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
 - Notification toasts now match the CTA buttons: black text on orange in light mode, and orange text on a translucent orange background with an orange border in dark mode, improving contrast ([#778](https://github.com/scribe-org/Scribe-Android/issues/778)).
 
 ### 🐛 Bug Fixes

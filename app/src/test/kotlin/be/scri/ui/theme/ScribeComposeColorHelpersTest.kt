@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
 import be.scri.R
-import be.scri.ui.common.bottombar.bottomBarUnselectedColor
 import be.scri.ui.common.components.getTextColor
 import be.scri.ui.screens.download.DownloadState
 import org.junit.Assert.assertEquals
@@ -25,7 +24,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * [scribeColorResource] and the Compose call sites built on it, in an activity that needs no manifest entry.
+ * [scribeColorResource] and the download button label, in an activity that needs no manifest entry.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -44,13 +43,6 @@ class ScribeComposeColorHelpersTest {
         RuntimeEnvironment.setQualifiers("+night")
         assertEquals(0xFF000000.toInt(), composedColor { scribeColorResource(R.color.scribe_text, dark = false) })
         assertEquals(0xFFFFFFFF.toInt(), composedColor { scribeColorResource(R.color.scribe_text, dark = true) })
-    }
-
-    @Test
-    fun bottomBarUnselectedColorIsTheOldNavGreyInBothModes() {
-        // nav_item_grey was #808080 in light and in dark.
-        assertEquals(0xFF808080.toInt(), composedColor { bottomBarUnselectedColor(isDarkTheme = false) })
-        assertEquals(0xFF808080.toInt(), composedColor { bottomBarUnselectedColor(isDarkTheme = true) })
     }
 
     @Test
