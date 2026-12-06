@@ -57,6 +57,7 @@ import be.scri.helpers.recordRecentEmoji
 import be.scri.helpers.ui.KeyboardThemeManager
 import be.scri.helpers.ui.KeyboardUIManager
 import be.scri.helpers.ui.SuggestionUIHandler
+import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
@@ -275,6 +276,7 @@ abstract class GeneralKeyboardIME(
         internal const val MAX_TEXT_LENGTH = 1000
         const val COMMIT_TEXT_CURSOR_POSITION = 1
         internal const val CUSTOM_CURSOR = "│" // special tall cursor character
+        const val TAG = "GeneralKeyboardIME"
     }
 
     // MARK: Lifecycle Methods
@@ -1148,11 +1150,6 @@ abstract class GeneralKeyboardIME(
 
     // MARK: Suggestion UI Logic
 
-    override fun onConjugationCategoryClicked(category: String) {
-        selectedConjugationSubCategory = category
-        refreshUI()
-    }
-
     override fun onDeclensionNodeClicked(node: DeclensionNode) {
         val children = node.declensionForms?.values?.toList()
         if (!children.isNullOrEmpty()) {
@@ -1166,15 +1163,18 @@ abstract class GeneralKeyboardIME(
         refreshUI()
     }
 
-    fun onPrepositionClicked(suggestionText: String) {
+    override fun onPrepositionClicked(suggestionText: String) {
         val localizedKeyword = AnnotationTextUtils.getLocalizedKeyword(language, suggestionText)
         if (localizedKeyword.isEmpty()) return
 
         val filtered =
             dataHandler.declensions?.filterKeys { title ->
-                title.contains(localizedKeyword, ignoreCase = true)
+                title.equals(localizedKeyword, ignoreCase = true)
             }
-        if (filtered.isNullOrEmpty()) return
+        if (filtered.isNullOrEmpty()) {
+            Log.d(TAG, "No declension data found for keyword: $localizedKeyword with language: $language and suggestionText: $suggestionText")
+            return
+        }
 
         declensionOutput = filtered
         stateManager.moveToState(ScribeState.SELECT_DECLENSION)

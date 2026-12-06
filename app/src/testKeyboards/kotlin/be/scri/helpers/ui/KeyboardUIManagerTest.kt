@@ -2,6 +2,7 @@
 
 package be.scri.helpers.ui
 
+import DeclensionNode
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -937,5 +938,67 @@ class KeyboardUIManagerTest {
         assertEquals(expectedCardBg, binding.middleTextviewContainer.backgroundTintList?.defaultColor)
         assertEquals(expectedCardBg, binding.buttonLeft.backgroundTintList?.defaultColor)
         assertEquals(expectedCardBg, binding.buttonRight.backgroundTintList?.defaultColor)
+    }
+
+    @Test
+    fun `updateUI SELECT_DECLENSION shows declension grid and prompt`() {
+        val mockDeclensionOutput =
+            mapOf(
+                "Nominative" to
+                    listOf(
+                        DeclensionNode(label = "Nom", value = "N1"),
+                    ),
+            )
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_DECLENSION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = null,
+            conjugateLabels = null,
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = null,
+            declensionOutput = mockDeclensionOutput,
+            currentDeclensionSubNodes = null,
+        )
+        assertEquals(View.VISIBLE, toolbarBar.visibility)
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals("Decline: ", binding.promptText.text.toString())
+    }
+
+    @Test
+    fun `updateUI SELECT_VERB_CONJUNCTION top level view shows prompt title and arrow clicks update index`() {
+        val mockConjugateOutput =
+            mapOf(
+                "Present" to mapOf("all" to listOf("all" to "runs")),
+                "Past" to mapOf("all" to listOf("all" to "ran")),
+            )
+        val sharedPrefs = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
+        sharedPrefs.edit().putInt("conjugate_index", 0).commit()
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = mockConjugateOutput,
+            conjugateLabels = setOf("all"),
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = "run",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+        )
+
+        assertEquals(View.VISIBLE, toolbarBar.visibility)
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals("Present", binding.promptText.text.toString())
+
+        val grid = binding.conjugateGrid
+        val rightArrowBtn = grid.findViewById<Button>(be.scri.R.id.conjugate_arrow_right)
+        assertNotNull(rightArrowBtn)
+        rightArrowBtn.performClick()
+
+        verify { listener.onConjugateClicked() }
+        assertEquals(1, sharedPrefs.getInt("conjugate_index", 0))
     }
 }

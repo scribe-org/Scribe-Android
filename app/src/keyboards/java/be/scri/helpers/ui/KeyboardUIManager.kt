@@ -113,8 +113,6 @@ class KeyboardUIManager(
 
         fun onClipboardSuggestionClicked()
 
-        fun onConjugationCategoryClicked(category: String)
-
         fun onDeclensionNodeClicked(node: DeclensionNode)
 
         fun onGridPageChanged()
@@ -508,6 +506,7 @@ class KeyboardUIManager(
         isDarkMode: Boolean,
         selectedConjugationSubCategory: String?,
         prefIndexName: String,
+        isSubSelection: Boolean = selectedConjugationSubCategory != null,
     ): String? {
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
@@ -522,12 +521,6 @@ class KeyboardUIManager(
         val grid = binding.conjugateGrid
         grid.removeAllViews()
 
-        val isSubSelection =
-            if (prefIndexName == "declension_index") {
-                (listener as? GeneralKeyboardIME)?.currentDeclensionSubNodes != null
-            } else {
-                selectedConjugationSubCategory != null || items.any { it.commitValue != null }
-            }
         val count = items.size
 
         val layoutResId =
@@ -639,7 +632,7 @@ class KeyboardUIManager(
                 val index = getValidatedIndex(prefIndexName, output?.size ?: 0)
                 declensionSectionTitle = output?.keys?.elementAtOrNull(index)
                 val items = extractDeclensionForms(declensionSectionTitle, output, currentDeclensionSubNodes, isDarkMode)
-                promptText = renderGrid(declensionSectionTitle, items, isDarkMode, null, prefIndexName)
+                promptText = renderGrid(declensionSectionTitle, items, isDarkMode, null, prefIndexName, isSubSelection = currentDeclensionSubNodes != null)
             }
             else -> {
                 binding.conjugateGridContainer.visibility = View.GONE
@@ -760,10 +753,8 @@ class KeyboardUIManager(
                             listener.onConjugationSubCategoryDismissed()
                         } else {
                             val isLeft = arrowBtnName.contains("left")
-                            val prefs = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
-                            val current = prefs.getInt(prefIndexName, 0)
-                            val newValue = if (isLeft) current - 1 else current + 1
-                            prefs.edit { putInt(prefIndexName, newValue) }
+                            val delta = if (isLeft) -1 else 1
+                            PreferencesHelper.updateKeyboardIndex(context, prefIndexName, delta)
 
                             if (prefIndexName == "declension_index") {
                                 listener.onGridPageChanged()

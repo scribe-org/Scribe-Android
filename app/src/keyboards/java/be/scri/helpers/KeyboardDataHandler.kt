@@ -111,7 +111,7 @@ class KeyboardDataHandler {
         conjugateLabels = emptySet()
         loadedDataKey = dataKey
 
-        declensions = dbManagers.declensionManager.getDeclensions(languageAlias, dataContract)
+        declensions = dbManagers.declensionManager.getDeclensions(dataContract)
     }
 
     /**

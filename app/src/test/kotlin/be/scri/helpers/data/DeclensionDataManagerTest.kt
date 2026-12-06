@@ -30,7 +30,7 @@ class DeclensionDataManagerTest {
 
         every { mockYamlData.declensions } returns mockDeclensionsMap
 
-        val result = manager.getDeclensions("en", mockYamlData)
+        val result = manager.getDeclensions(mockYamlData)
 
         assertNotNull(result)
         assertTrue(result.containsKey("Test Title"))
@@ -39,7 +39,7 @@ class DeclensionDataManagerTest {
 
     @Test
     fun getDeclensionsReturnsEmptyMapWhenYamlDataIsNull() {
-        val result = manager.getDeclensions("en", null)
+        val result = manager.getDeclensions(null)
 
         assertNotNull(result)
         assertTrue(result.isEmpty())
@@ -53,7 +53,7 @@ class DeclensionDataManagerTest {
 
         every { mockYamlData.declensions } returns mockDeclensionsMap
 
-        val result = manager.getDeclensions("en", mockYamlData)
+        val result = manager.getDeclensions(mockYamlData)
 
         assertNotNull(result)
         assertTrue(result.isEmpty())
@@ -69,7 +69,7 @@ class DeclensionDataManagerTest {
 
         every { mockYamlData.declensions } returns mockDeclensionsMap
 
-        val result = manager.getDeclensions("en", mockYamlData)
+        val result = manager.getDeclensions(mockYamlData)
 
         assertNotNull(result)
         assertTrue(result.containsKey("Section Title"))
@@ -81,7 +81,7 @@ class DeclensionDataManagerTest {
         val mockYamlData = mockk<DataContract>(relaxed = true)
         every { mockYamlData.declensions } returns emptyMap()
 
-        val result = manager.getDeclensions("en", mockYamlData)
+        val result = manager.getDeclensions(mockYamlData)
 
         assertNotNull(result)
         assertTrue(result.isEmpty())
@@ -112,7 +112,7 @@ class DeclensionDataManagerTest {
 
         every { mockYamlData.declensions } returns mockDeclensionsMap
 
-        val result = manager.getDeclensions("en", mockYamlData)
+        val result = manager.getDeclensions(mockYamlData)
 
         assertNotNull(result)
         val keys = result.keys.toList()
