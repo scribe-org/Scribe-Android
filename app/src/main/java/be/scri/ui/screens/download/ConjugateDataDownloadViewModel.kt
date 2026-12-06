@@ -15,6 +15,7 @@ import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
+import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -49,7 +51,11 @@ class ConjugateDataDownloadViewModel(
     @VisibleForTesting
     internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
 
-    private val prefs = getApplication<Application>().getSharedPreferences("scribe_conjugate_prefs", Context.MODE_PRIVATE)
+    private val prefs =
+        getApplication<Application>().getSharedPreferences(
+            PreferencesHelper.CONJUGATE_DOWNLOAD_PREFS,
+            Context.MODE_PRIVATE,
+        )
     private val _checkUpdateState = MutableStateFlow(CheckUpdateState.Idle)
     val checkUpdateState = _checkUpdateState.asStateFlow()
 
@@ -57,6 +63,7 @@ class ConjugateDataDownloadViewModel(
     val toastMessage = _toastMessage.asStateFlow()
 
     private var checkUpdateJob: Job? = null
+    private var updateAllJob: Job? = null
 
     /**
      * Initializes the download states for the provided languages.
@@ -74,7 +81,7 @@ class ConjugateDataDownloadViewModel(
                     ).lowercase()
 
             // Check if a timestamp exists in SharedPreferences.
-            val savedTimestamp = prefs.getString("last_conjugate_update_$langCode", null)
+            val savedTimestamp = prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", null)
 
             if (savedTimestamp != null) {
                 downloadStates[key] = DownloadState.Completed
@@ -192,7 +199,10 @@ class ConjugateDataDownloadViewModel(
 
                     // Save timestamp only if both database and contract saved successfully.
                     if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
-                        prefs.edit().putString("last_conjugate_update_$langCode", serverLastUpdate).apply()
+                        prefs
+                            .edit()
+                            .putString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", serverLastUpdate)
+                            .apply()
                     }
 
                     withContext(Dispatchers.Main) {
@@ -263,6 +273,30 @@ class ConjugateDataDownloadViewModel(
             return
         }
 
+        val activeCheckJobs =
+            checkUpdateJobs.values.filter { it.isActive } +
+                listOfNotNull(checkUpdateJob?.takeIf { it.isActive })
+
+        if (activeCheckJobs.isEmpty()) {
+            executeDownloadAllLanguages()
+        } else if (updateAllJob?.isActive != true) {
+            updateAllJob =
+                viewModelScope.launch {
+                    activeCheckJobs.joinAll()
+                    if (NetworkMonitor.isOnline(getApplication())) {
+                        executeDownloadAllLanguages()
+                    } else {
+                        showToast(
+                            getApplication<Application>().getString(
+                                R.string.i18n_app_download_error_no_network,
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun executeDownloadAllLanguages() {
         val toUpdate =
             downloadStates.keys.filter { key ->
                 downloadStates[key] == DownloadState.Update
@@ -295,7 +329,9 @@ class ConjugateDataDownloadViewModel(
                 .getLanguageAlias(key.replaceFirstChar { it.uppercase() })
                 .lowercase()
 
-        val localLastUpdate = prefs.getString("last_conjugate_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val localLastUpdate =
+            prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", "1970-01-01")
+                ?: "1970-01-01"
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
@@ -306,7 +342,7 @@ class ConjugateDataDownloadViewModel(
                 }
 
             withContext(Dispatchers.Main) {
-                if (prefs.getString("last_conjugate_update_$langCode", null) != null &&
+                if (prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", null) != null &&
                     downloadStates[key] != DownloadState.Downloading
                 ) {
                     downloadStates[key] =
@@ -375,6 +411,8 @@ class ConjugateDataDownloadViewModel(
      * Cancels the ongoing check for available updates.
      */
     fun cancelCheckForNewData() {
+        updateAllJob?.cancel()
+        updateAllJob = null
         checkUpdateJob?.cancel()
         checkUpdateJob = null
         checkUpdateJobs.values.forEach { it.cancel() }
@@ -450,7 +488,7 @@ class ConjugateDataDownloadViewModel(
                 }
             }
 
-            prefs.edit().remove("last_conjugate_update_$langCode").apply()
+            prefs.edit().remove("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode").apply()
 
             withContext(Dispatchers.Main) {
                 downloadStates[key] = DownloadState.Ready

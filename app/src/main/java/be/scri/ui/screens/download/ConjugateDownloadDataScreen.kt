@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import be.scri.R
+import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
@@ -46,7 +47,10 @@ fun ConjugateDownloadDataScreen(
 ) {
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    val sharedPref = remember(context) { context.getSharedPreferences("scribe_conjugate_prefs", Context.MODE_PRIVATE) }
+    val sharedPref =
+        remember(context) {
+            context.getSharedPreferences(PreferencesHelper.CONJUGATE_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+        }
     val regularlyUpdateData = remember { mutableStateOf(true) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
 
@@ -149,7 +153,7 @@ fun ConjugateDownloadDataScreen(
                             state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
                             languageKey = lang.key,
                             prefs = sharedPref,
-                            timestampPrefix = "last_conjugate_update_",
+                            timestampPrefix = PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX,
                         )
                     },
                 )

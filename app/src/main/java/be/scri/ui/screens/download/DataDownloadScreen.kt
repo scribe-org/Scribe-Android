@@ -42,6 +42,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.helpers.LanguageMappingConstants
+import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
@@ -85,8 +86,11 @@ fun DownloadDataScreen(
     val selectedLanguage = remember { mutableStateOf<LanguageItem?>(null) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
     val context = LocalContext.current
-    val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
-    val scribePrefs = remember(context) { context.getSharedPreferences("scribe_prefs", Context.MODE_PRIVATE) }
+    val sharedPref = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
+    val scribePrefs =
+        remember(context) {
+            context.getSharedPreferences(PreferencesHelper.DATA_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+        }
     val installedKeyboardLanguages by viewModel.languages.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -123,9 +127,9 @@ fun DownloadDataScreen(
             }.toImmutableList()
         }
 
-    LaunchedEffect(languages) {
-        val keys = languages.map { it.key }
-        currentInitializeStates(keys)
+    val languageKeys = remember(languages) { languages.map { it.key } }
+    LaunchedEffect(languageKeys) {
+        currentInitializeStates(languageKeys)
     }
 
     ScribeBaseScreen(
@@ -204,7 +208,7 @@ fun DownloadDataScreen(
                                 state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
                                 languageKey = lang.key,
                                 prefs = scribePrefs,
-                                timestampPrefix = "last_update_",
+                                timestampPrefix = PreferencesHelper.LAST_UPDATE_PREFIX,
                             )
                         },
                         onLanguageSelect = { selectedLanguage.value = it },
@@ -353,9 +357,7 @@ internal fun LanguagesListSection(
 ) {
     val (downloadedLanguages, availableLanguages) =
         remember(languages, downloadStates.toMap(), isLanguageDownloaded) {
-            languages
-                .sortedBy { it.displayName }
-                .partition { isLanguageDownloaded(it) }
+            languages.partition { isLanguageDownloaded(it) }
         }
 
     Surface(

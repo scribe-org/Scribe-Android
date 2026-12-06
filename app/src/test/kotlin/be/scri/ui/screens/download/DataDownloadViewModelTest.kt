@@ -7,11 +7,13 @@ import android.content.Context
 import android.content.SharedPreferences
 import be.scri.R
 import be.scri.helpers.NetworkMonitor
+import be.scri.helpers.PreferencesHelper
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -24,6 +26,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,7 +51,9 @@ class DataDownloadViewModelTest {
         sharedPreferences = mockk(relaxed = true)
         sharedPreferencesEditor = mockk(relaxed = true)
 
-        every { application.getSharedPreferences("scribe_prefs", Context.MODE_PRIVATE) } returns sharedPreferences
+        every {
+            application.getSharedPreferences(PreferencesHelper.DATA_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+        } returns sharedPreferences
         every { application.filesDir } returns File(System.getProperty("java.io.tmpdir") ?: "")
         every { sharedPreferences.edit() } returns sharedPreferencesEditor
         every { sharedPreferencesEditor.remove(any()) } returns sharedPreferencesEditor
@@ -242,4 +247,42 @@ class DataDownloadViewModelTest {
         assertTrue(isPackDownloaded(DownloadState.Completed, "german", sharedPreferences, "last_update_"))
         assertTrue(isPackDownloaded(DownloadState.Update, "german", sharedPreferences, "last_update_"))
     }
+
+    @Test
+    fun handleDownloadAllLanguages_waitsForActiveUpdateCheck_beforeStartingUpdates() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            try {
+                every { NetworkMonitor.isOnline(any()) } returns true
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date)
+                } returns "Already up to date!"
+
+                val viewModel = DataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Completed
+
+                val gate = CompletableDeferred<Unit>()
+                viewModel.checkUpdateJobs["german"] =
+                    launch {
+                        gate.await()
+                        viewModel.downloadStates["german"] = DownloadState.Update
+                    }
+
+                viewModel.handleDownloadAllLanguages()
+                runCurrent()
+
+                // Should wait for the in-flight check instead of showing an early "up to date" toast.
+                assertNull(viewModel.toastMessage.value)
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
+
+                gate.complete(Unit)
+                runCurrent()
+
+                assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
+                assertNull(viewModel.toastMessage.value)
+                viewModel.downloadJobs["german"]?.cancel()
+            } finally {
+                unmockkObject(NetworkMonitor)
+            }
+        }
 }

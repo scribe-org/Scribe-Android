@@ -15,6 +15,10 @@ import be.scri.models.ScribeLanguage
 @Suppress("TooManyFunctions")
 object PreferencesHelper {
     const val SCRIBE_PREFS = "app_preferences"
+    const val DATA_DOWNLOAD_PREFS = "scribe_prefs"
+    const val CONJUGATE_DOWNLOAD_PREFS = "scribe_conjugate_prefs"
+    const val LAST_UPDATE_PREFIX = "last_update_"
+    const val LAST_CONJUGATE_UPDATE_PREFIX = "last_conjugate_update_"
     private const val PERIOD_ON_DOUBLE_TAP = "period_on_double_tap"
     private const val AUTO_SPACE_AFTER_PUNCTUATION = "auto_space_after_punctuation"
     private const val VIBRATE_ON_KEYPRESS = "vibrate_on_keypress"
