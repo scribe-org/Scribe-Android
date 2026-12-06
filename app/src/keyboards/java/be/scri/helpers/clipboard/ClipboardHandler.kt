@@ -3,7 +3,8 @@
 package be.scri.helpers.clipboard
 
 import android.view.View
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import be.scri.R
 import be.scri.helpers.KeyboardIMEContext
 import be.scri.helpers.PreferencesHelper
 import be.scri.models.ScribeState
@@ -17,9 +18,12 @@ import kotlinx.coroutines.launch
  *
  * @property ime The [KeyboardIMEContext] instance this handler is associated with.
  */
-class ClipboardHandler(
+class ClipboardHandler internal constructor(
     private val ime: KeyboardIMEContext,
+    private val clipboardRepositoryOverride: ClipboardRepository?,
 ) {
+    constructor(ime: KeyboardIMEContext) : this(ime, null)
+
     var latestClipText: String? = null
         internal set
     var hasNewClip: Boolean = false
@@ -27,7 +31,9 @@ class ClipboardHandler(
 
     private lateinit var clipboardMonitor: ClipboardMonitor
     private var clipboardAdapter: ClipboardAdapter? = null
-    private val clipboardRepository by lazy { ClipboardRepository(ime.imeContext) }
+    private val clipboardRepository by lazy {
+        clipboardRepositoryOverride ?: ClipboardRepository(ime.imeContext)
+    }
 
     fun initClipboardMonitor() {
         clipboardMonitor =
@@ -90,7 +96,8 @@ class ClipboardHandler(
             ClipboardAdapter(
                 items = emptyList(),
                 onItemClick = { item ->
-                    ime.getInputConnection()?.commitText(item.text, 1)
+                    val textToCommit = ClipboardTips.textFor(ime.imeContext, item.tipKey) ?: item.text
+                    ime.getInputConnection()?.commitText(textToCommit, 1)
                     closeClipboardPanel()
                 },
                 onItemDelete = { item ->
@@ -105,9 +112,15 @@ class ClipboardHandler(
                         refreshClipboardContent()
                     }
                 },
+                sectionTitles =
+                    ClipboardSectionTitles(
+                        recent = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_recent),
+                        pinned = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_pinned),
+                        tips = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_tips),
+                    ),
             )
         recyclerView.adapter = clipboardAdapter
-        recyclerView.layoutManager = GridLayoutManager(ime.imeContext, 2)
+        recyclerView.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
 
         ime.binding.clipboardPanelClose.setOnClickListener { closeClipboardPanel() }
         ime.binding.clipboardClearAll.setOnClickListener {
@@ -186,6 +199,10 @@ class ClipboardHandler(
     }
 
     private suspend fun refreshClipboardContent() {
+        if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return
+        if (!PreferencesHelper.getIsClipboardDefaultsSeeded(ime.imeContext)) {
+            clipboardRepository.seedDefaultClipsIfNeeded(ime.imeContext)
+        }
         val items = clipboardRepository.getAllItems()
         clipboardAdapter?.updateItems(items)
         ime.binding.clipboardEmptyText.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE

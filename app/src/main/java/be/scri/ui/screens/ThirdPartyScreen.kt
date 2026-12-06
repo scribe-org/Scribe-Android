@@ -65,6 +65,11 @@ fun ThirdPartyScreen(
                     text = stringResource(id = R.string.i18n_app_about_legal_third_party_entry_simple_keyboard),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(id = R.string.i18n_app_about_legal_third_party_entry_roboto),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
         }
     }

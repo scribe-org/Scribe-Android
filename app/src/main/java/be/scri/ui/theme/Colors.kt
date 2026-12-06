@@ -3,10 +3,13 @@
 package be.scri.ui.theme
 
 import android.content.Context
+import androidx.annotation.ColorRes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import be.scri.R
 
@@ -64,6 +67,20 @@ fun Context.scribeColorScheme(dark: Boolean): ColorScheme {
             onSurfaceVariant = caption,
         )
     }
+}
+
+/**
+ * A shared `scribe_*` color for light or dark, for colors that have no slot in [scribeColorScheme]
+ * or that a screen picks with its own flag instead of the theme.
+ * [dark] is the flag the caller already branches on, so the color stays what it was.
+ */
+@Composable
+fun scribeColorResource(
+    @ColorRes id: Int,
+    dark: Boolean,
+): Color {
+    // scribeColorInt is cached per mode, so there is nothing to remember here.
+    return Color(LocalContext.current.scribeColorInt(id, dark))
 }
 
 private fun Context.scribeColor(id: Int): Color = Color(color = ContextCompat.getColor(this, id))

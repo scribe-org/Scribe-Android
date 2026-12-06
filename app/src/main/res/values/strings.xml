@@ -18,8 +18,19 @@
     <string name="i18n.app.keyboard.clipboard.clipboard_is_off">Clipboard is off</string>
     <string name="i18n.app.keyboard.clipboard.clipboard_is_off_body">Enable the clipboard to save and paste copied text across apps.</string>
     <string name="i18n.app.keyboard.clipboard.clipboard_turn_on">Turn on clipboard</string>
+    <!-- Clipboard onboarding tip strings: fallback until Scribe-i18n is updated. -->
+    <string name="i18n.app.keyboard.clipboard.tip_copied">Copy text in any app and it will show up right here for you.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_tap">Tap any clip to insert it.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_long_press">Long-press a clip to pin or delete.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_expiry">Pinned clips stay saved, while others clear in 1 hour.</string>
+    <!-- Clipboard section header strings: fallback until Scribe-i18n is updated. -->
+    <string name="i18n.app.keyboard.clipboard.section_recent">Recent</string>
+    <string name="i18n.app.keyboard.clipboard.section_pinned">Pinned</string>
+    <string name="i18n.app.keyboard.clipboard.section_tips">Tips</string>
     <!-- Clipboard settings strings: fallback until Scribe-i18n is updated in this repo. -->
     <string name="i18n.app.settings.keyboard.functionality.enable_clipboard">Enable keyboard clipboard</string>
     <string name="i18n.app.settings.keyboard.functionality.enable_clipboard_description">Add the clipboard functionality to the keyboard for saving text.</string>
+    <!-- Third-party license entry for Roboto: fallback until Scribe-i18n is updated. -->
+    <string name="i18n.app.about.legal.third_party.entry_roboto">Roboto\n• Author: The Roboto Project Authors\n• License: OFL 1.1\n• Link: https://github.com/googlefonts/roboto-classic/blob/main/OFL.txt</string>
 </resources>
 
