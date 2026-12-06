@@ -39,12 +39,18 @@ class ScribeTypographyTest {
     }
 
     @Test
-    fun scribeTypographyUsesBundledRobotoAcrossConfiguredStyles() {
+    fun scribeTypographyUsesBundledRobotoAcrossAllMaterialStyles() {
         val styles =
             listOf(
+                ScribeTypography.displayLarge,
+                ScribeTypography.displayMedium,
+                ScribeTypography.displaySmall,
+                ScribeTypography.headlineLarge,
                 ScribeTypography.headlineMedium,
+                ScribeTypography.headlineSmall,
                 ScribeTypography.titleLarge,
                 ScribeTypography.titleMedium,
+                ScribeTypography.titleSmall,
                 ScribeTypography.bodyLarge,
                 ScribeTypography.bodyMedium,
                 ScribeTypography.bodySmall,
@@ -52,6 +58,7 @@ class ScribeTypographyTest {
                 ScribeTypography.labelMedium,
                 ScribeTypography.labelSmall,
             )
+        assertEquals(15, styles.size)
         styles.forEach { style ->
             assertEquals(RobotoFontFamily, style.fontFamily)
         }
