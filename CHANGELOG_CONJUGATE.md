@@ -17,7 +17,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🎨 Design
 
-- The "Choose a conjugation below" section was removed from the Conjugate landing page. It was a temporary link from [#567](https://github.com/scribe-org/Scribe-Android/issues/567) to a dummy German verb, and the same title already appears on the conjugation selection screen after the user picks a verb ([#823](https://github.com/scribe-org/Scribe-Android/issues/823)).
+- The "Choose a conjugation below" section was removed from the Conjugate landing page ([#823](https://github.com/scribe-org/Scribe-Android/issues/823)).
+- Bundled Roboto fonts (regular, medium, semibold, and bold) in `res/font` and pointed `Typography.kt` and XML `fontFamily` at them ([#785](https://github.com/scribe-org/Scribe-Android/issues/785)).
 - Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green, the download button label and the bottom bar grey. Small intentional changes agreed on the pull request: the hint dialog icon uses `scribe_button` like the confirmation dialog (darker orange in dark mode), the "Update all" and "Keyboard settings" links use `scribe_accent_blue` (lighter blue in light mode), and the tutorial's wrong-answer text uses `scribe_delete` instead of `#E53935` ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
 
 ### ♻️ Code Refactoring
