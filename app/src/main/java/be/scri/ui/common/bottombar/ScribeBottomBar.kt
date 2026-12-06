@@ -48,7 +48,8 @@ fun ScribeBottomBar(
                 val isSelected = pagerState.currentPage == index
 
                 val iconSize = if (isSelected) 26.dp else 24.dp
-                val greyColor = colorResource(id = R.color.nav_item_grey)
+                // The same grey in light and dark, so the device night mode can't change it.
+                val greyColor = colorResource(id = R.color.scribe_nav_unselected)
                 val color =
                     if (isSelected) {
                         MaterialTheme.colorScheme.secondary
