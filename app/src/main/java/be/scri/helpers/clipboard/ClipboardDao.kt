@@ -6,12 +6,16 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 
 @Dao
+@Suppress("TooManyFunctions")
 interface ClipboardDao {
     @Query("SELECT * FROM clipboard_items ORDER BY isPinned DESC, timestamp DESC")
     suspend fun getAll(): List<ClipboardItem>
 
     @Query("SELECT * FROM clipboard_items WHERE text = :text LIMIT 1")
     suspend fun getByText(text: String): ClipboardItem?
+
+    @Query("SELECT * FROM clipboard_items WHERE tipKey = :tipKey LIMIT 1")
+    suspend fun getByTipKey(tipKey: String): ClipboardItem?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: ClipboardItem): Long
@@ -26,6 +30,13 @@ interface ClipboardDao {
     suspend fun updatePinned(
         id: Long,
         pinned: Boolean,
+    )
+
+    @Query("UPDATE clipboard_items SET isPinned = :pinned, timestamp = :timestamp WHERE id = :id")
+    suspend fun updatePinnedAndTimestamp(
+        id: Long,
+        pinned: Boolean,
+        timestamp: Long,
     )
 
     @Query("SELECT COUNT(*) FROM clipboard_items WHERE isPinned = 0")

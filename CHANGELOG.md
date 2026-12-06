@@ -18,6 +18,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ✨ New Features
 
 - The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer language data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. The switch stays off if notifications are blocked, and opens the notification settings instead. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
+- Pre-populated the keyboard clipboard with pinned onboarding tip clips on first open ([#802](https://github.com/scribe-org/Scribe-Android/issues/802)).
 
 ### 🎨 Design
 
@@ -27,6 +28,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ♻️ Code Refactoring
 
 - Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
+- The unused Material color swatches (`md_*`), the `AppTheme` swatch styles and the unused `arrays.xml` color lists were removed. The few greys that are still used keep the same hex, so no pixel changes ([#786](https://github.com/scribe-org/Scribe-Android/issues/786)).
 
 ## Scribe-Android v1.1.0
 

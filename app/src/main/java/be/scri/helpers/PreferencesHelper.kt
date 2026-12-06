@@ -32,6 +32,7 @@ object PreferencesHelper {
     private const val REGULARLY_CHECK_FOR_DATA_UPDATES = "regularly_check_for_data_updates"
     private const val LAST_NOTIFIED_DATA_UPDATE_PREFIX = "last_notified_data_update_"
     const val CLIPBOARD_ENABLED = "clipboard_enabled"
+    const val CLIPBOARD_DEFAULTS_SEEDED = "clipboard_defaults_seeded"
 
     /**
      * Sets the translation source language for a given language.
@@ -720,6 +721,31 @@ object PreferencesHelper {
     fun getIsClipboardEnabled(context: Context): Boolean {
         val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
         return sharedPref.getBoolean(CLIPBOARD_ENABLED, true)
+    }
+
+    /**
+     * Saves whether default onboarding clips have been seeded into the clipboard.
+     *
+     * @param context The application context used to access SharedPreferences.
+     * @param seeded `true` if the default clips have already been seeded, `false` otherwise.
+     */
+    fun setClipboardDefaultsSeeded(
+        context: Context,
+        seeded: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit { putBoolean(CLIPBOARD_DEFAULTS_SEEDED, seeded) }
+    }
+
+    /**
+     * Retrieves whether default onboarding clips have been seeded into the clipboard.
+     *
+     * @param context The application context used to access SharedPreferences.
+     * @return `true` if the default clips have been seeded, `false` otherwise.
+     */
+    fun getIsClipboardDefaultsSeeded(context: Context): Boolean {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getBoolean(CLIPBOARD_DEFAULTS_SEEDED, false)
     }
 
     // MARK: Floating Keyboard Preferences

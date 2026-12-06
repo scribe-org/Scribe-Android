@@ -10,15 +10,39 @@ import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import be.scri.R
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
 
+data class ClipboardSectionTitles(
+    val recent: String = "Recent",
+    val pinned: String = "Pinned",
+    val tips: String = "Tips",
+)
+
 class ClipboardAdapter(
-    private var items: List<ClipboardItem>,
+    items: List<ClipboardItem>,
     private val onItemClick: (ClipboardItem) -> Unit,
     private val onItemDelete: (ClipboardItem) -> Unit,
     private val onItemPinToggle: (ClipboardItem) -> Unit,
-) : RecyclerView.Adapter<ClipboardAdapter.ViewHolder>() {
+    private val sectionTitles: ClipboardSectionTitles = ClipboardSectionTitles(),
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    private sealed class ClipboardListEntry {
+        data class Header(
+            val title: String,
+        ) : ClipboardListEntry()
+
+        data class Clip(
+            val item: ClipboardItem,
+        ) : ClipboardListEntry()
+    }
+
+    class HeaderViewHolder(
+        view: View,
+    ) : RecyclerView.ViewHolder(view) {
+        val titleText: TextView = view.findViewById(R.id.clipboard_section_title)
+    }
+
     class ViewHolder(
         view: View,
     ) : RecyclerView.ViewHolder(view) {
@@ -27,26 +51,79 @@ class ClipboardAdapter(
         val pinnedBadge: ImageView = view.findViewById(R.id.pinned_badge)
     }
 
+    companion object {
+        internal const val VIEW_TYPE_HEADER = 0
+        internal const val VIEW_TYPE_CLIP = 1
+    }
+
+    private var entries: List<ClipboardListEntry> = buildEntries(items)
+
+    override fun getItemViewType(position: Int): Int =
+        when (entries[position]) {
+            is ClipboardListEntry.Header -> VIEW_TYPE_HEADER
+            is ClipboardListEntry.Clip -> VIEW_TYPE_CLIP
+        }
+
     override fun onCreateViewHolder(
         parent: ViewGroup,
         viewType: Int,
-    ): ViewHolder {
-        val view =
-            LayoutInflater
-                .from(parent.context)
-                .inflate(R.layout.clipboard_item, parent, false)
-        return ViewHolder(view)
-    }
+    ): RecyclerView.ViewHolder =
+        if (viewType == VIEW_TYPE_HEADER) {
+            val view =
+                LayoutInflater
+                    .from(parent.context)
+                    .inflate(R.layout.clipboard_section_header, parent, false)
+            HeaderViewHolder(view)
+        } else {
+            val view =
+                LayoutInflater
+                    .from(parent.context)
+                    .inflate(R.layout.clipboard_item, parent, false)
+            ViewHolder(view)
+        }
 
     override fun onBindViewHolder(
-        holder: ViewHolder,
+        holder: RecyclerView.ViewHolder,
         position: Int,
     ) {
-        val item = items[position]
-        holder.clipText.text = item.text
-        holder.pinIcon.visibility = View.VISIBLE
+        when (val entry = entries[position]) {
+            is ClipboardListEntry.Header -> bindHeader(holder as HeaderViewHolder, entry)
+            is ClipboardListEntry.Clip -> bindClip(holder as ViewHolder, entry.item)
+        }
+    }
+
+    private fun bindHeader(
+        holder: HeaderViewHolder,
+        entry: ClipboardListEntry.Header,
+    ) {
+        val context = holder.itemView.context
+        val isDarkMode = getIsDarkModeOrNot(context)
+        val headerColor =
+            ContextCompat.getColor(
+                context,
+                if (isDarkMode) R.color.hint_white else R.color.hint_black,
+            )
+        holder.titleText.text = entry.title
+        holder.titleText.setTextColor(headerColor)
+        val params = holder.itemView.layoutParams
+        if (params is StaggeredGridLayoutManager.LayoutParams) {
+            params.isFullSpan = true
+        }
+    }
+
+    private fun bindClip(
+        holder: ViewHolder,
+        item: ClipboardItem,
+    ) {
+        val params = holder.itemView.layoutParams
+        if (params is StaggeredGridLayoutManager.LayoutParams) {
+            params.isFullSpan = false
+        }
 
         val context = holder.itemView.context
+        holder.clipText.text = ClipboardTips.textFor(context, item.tipKey) ?: item.text
+        holder.pinIcon.visibility = View.VISIBLE
+
         val isDarkMode = getIsDarkModeOrNot(context)
         val cardColor =
             ContextCompat.getColor(
@@ -71,8 +148,7 @@ class ClipboardAdapter(
         }
 
         holder.itemView.setOnLongClickListener { view ->
-            val context = view.context
-            val popup = PopupMenu(context, view)
+            val popup = PopupMenu(view.context, view)
             popup.menu.add(if (item.isPinned) "Unpin" else "Pin")
             popup.menu.add("Delete")
 
@@ -88,10 +164,33 @@ class ClipboardAdapter(
         }
     }
 
-    override fun getItemCount(): Int = items.size
+    override fun getItemCount(): Int = entries.size
 
     fun updateItems(newItems: List<ClipboardItem>) {
-        items = newItems
+        entries = buildEntries(newItems)
         notifyDataSetChanged()
+    }
+
+    private fun buildEntries(sourceItems: List<ClipboardItem>): List<ClipboardListEntry> {
+        if (sourceItems.isEmpty()) return emptyList()
+
+        val recentClips = sourceItems.filter { !it.isPinned }
+        val pinnedUserClips = sourceItems.filter { it.isPinned && it.tipKey == null }
+        val tipClips = sourceItems.filter { it.tipKey != null && it.isPinned }
+
+        val result = mutableListOf<ClipboardListEntry>()
+        if (recentClips.isNotEmpty()) {
+            result.add(ClipboardListEntry.Header(sectionTitles.recent))
+            recentClips.forEach { result.add(ClipboardListEntry.Clip(it)) }
+        }
+        if (pinnedUserClips.isNotEmpty()) {
+            result.add(ClipboardListEntry.Header(sectionTitles.pinned))
+            pinnedUserClips.forEach { result.add(ClipboardListEntry.Clip(it)) }
+        }
+        if (tipClips.isNotEmpty()) {
+            result.add(ClipboardListEntry.Header(sectionTitles.tips))
+            tipClips.forEach { result.add(ClipboardListEntry.Clip(it)) }
+        }
+        return result
     }
 }
