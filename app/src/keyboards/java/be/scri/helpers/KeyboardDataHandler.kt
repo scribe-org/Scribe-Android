@@ -97,7 +97,7 @@ class KeyboardDataHandler {
         conjugateOutput = if (tempConjugateOutput?.isEmpty() == true) null else tempConjugateOutput
         conjugateLabels = dbManagers.conjugateDataManager.extractConjugateHeadings(dataContract, "coacha")
 
-        declensions = dbManagers.declensionManager.getDeclensions(languageAlias, dataContract)
+        declensions = dbManagers.declensionManager.getDeclensions(dataContract)
     }
 
     /**

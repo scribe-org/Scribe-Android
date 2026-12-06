@@ -5,11 +5,8 @@ import DeclensionNode
 import be.scri.latin.utils.Log
 
 class DeclensionDataManager {
-    fun getDeclensions(
-        language: String,
-        yamlData: DataContract?,
-    ): LinkedHashMap<String, List<DeclensionNode>> {
-        Log.d(TAG, "Loading declensions for language $language")
+    fun getDeclensions(yamlData: DataContract?): LinkedHashMap<String, List<DeclensionNode>> {
+        Log.d(TAG, "Loading declensions")
         val returnCases = mutableMapOf<String, List<DeclensionNode>>()
 
         val declensionsDictionary = yamlData?.declensions ?: return LinkedHashMap(returnCases)

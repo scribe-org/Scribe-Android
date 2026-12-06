@@ -9,7 +9,6 @@ import be.scri.helpers.AnnotationTextUtils.handleColorAndTextForNounType
 import be.scri.helpers.AnnotationTextUtils.handleTextForCaseAnnotation
 import be.scri.helpers.KeyboardIMEContext
 import be.scri.models.ScribeState
-import be.scri.services.GeneralKeyboardIME
 import be.scri.services.GeneralKeyboardIME.Companion.SUGGESTION_SIZE
 
 /**
@@ -219,9 +218,7 @@ class SuggestionUIHandler(
 
         if (type == "preposition") {
             uiManager.binding.translateBtn.setOnClickListener {
-                if (ime is GeneralKeyboardIME) {
-                    ime.onPrepositionClicked(suggestionText)
-                }
+                ime.onPrepositionClicked(suggestionText)
             }
         }
 
@@ -295,9 +292,7 @@ class SuggestionUIHandler(
                 val rawCaseText = multipleTypeSuggestion?.getOrNull(0)
                 if (rawCaseText != null) {
                     it.setOnClickListener {
-                        if (ime is GeneralKeyboardIME) {
-                            ime.onPrepositionClicked(rawCaseText)
-                        }
+                        ime.onPrepositionClicked(rawCaseText)
                     }
                 }
             }
@@ -314,9 +309,7 @@ class SuggestionUIHandler(
                 val rawCaseText = multipleTypeSuggestion?.getOrNull(1)
                 if (rawCaseText != null) {
                     it.setOnClickListener {
-                        if (ime is GeneralKeyboardIME) {
-                            ime.onPrepositionClicked(rawCaseText)
-                        }
+                        ime.onPrepositionClicked(rawCaseText)
                     }
                 }
             }
