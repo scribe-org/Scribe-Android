@@ -30,6 +30,7 @@ object PreferencesHelper {
     private const val HOLD_FOR_ALT_KEYS = "hold_for_alt_keys"
     private const val INCREASE_TEXT_SIZE = "increase_text_size"
     private const val REGULARLY_CHECK_FOR_DATA_UPDATES = "regularly_check_for_data_updates"
+    const val CLIPBOARD_ENABLED = "clipboard_enabled"
 
     /**
      * Sets the translation source language for a given language.
@@ -670,6 +671,30 @@ object PreferencesHelper {
     fun getRegularlyCheckForDataUpdates(context: Context): Boolean {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
         return sharedPref.getBoolean(REGULARLY_CHECK_FOR_DATA_UPDATES, false)
+    }
+
+    /** Saves the user's "Clipboard Enabled" preference.
+     *
+     * @param context The application context used to access SharedPreferences.
+     * @param enabled `true` to enable the clipboard feature, `false` to disable it.
+     */
+    fun setClipboardEnabled(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
+        sharedPref.edit { putBoolean(CLIPBOARD_ENABLED, enabled) }
+    }
+
+    /**
+     * Retrieves the user's "Clipboard Enabled" preference.
+     *
+     * @param context The application context used to access SharedPreferences.
+     * @return `true` if the clipboard feature is enabled (default), `false` otherwise.
+     */
+    fun getIsClipboardEnabled(context: Context): Boolean {
+        val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
+        return sharedPref.getBoolean(CLIPBOARD_ENABLED, true)
     }
 
     // MARK: Floating Keyboard Preferences

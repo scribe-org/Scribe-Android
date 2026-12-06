@@ -266,8 +266,6 @@ abstract class GeneralKeyboardIME(
         const val SMALLEST_SCREEN_WIDTH_TABLET = 600
         const val TEXT_LENGTH = 20
         const val SUGGESTION_SIZE = 15f
-        const val DARK_THEME = "#aeb3be"
-        const val LIGHT_THEME = "#4b4b4b"
         internal const val MAX_TEXT_LENGTH = 1000
         const val COMMIT_TEXT_CURSOR_POSITION = 1
         internal const val CUSTOM_CURSOR = "│" // special tall cursor character
@@ -533,6 +531,9 @@ abstract class GeneralKeyboardIME(
                 deleteSurroundingText(1, 0)
                 commitText(". ", 1)
             }
+        }
+        if ((keyboardView?.mKeyboard?.mShiftState ?: SHIFT_OFF) == SHIFT_OFF) {
+            keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
         }
     }
 
@@ -874,34 +875,9 @@ abstract class GeneralKeyboardIME(
      * @param isLongPress true` if this is a long press/repeat action, false for single tap.
      */
     override fun handleDelete(isLongPress: Boolean) {
-        val inputConnection = currentInputConnection ?: return
         val effectiveIsCommandBar =
             currentState != ScribeState.IDLE &&
                 currentState != ScribeState.SELECT_COMMAND
-
-        if (!effectiveIsCommandBar) {
-            val selectedText = inputConnection.getSelectedText(0)
-            if (selectedText.isNullOrEmpty()) {
-                // Use BreakIterator to delete full emoji characters.
-                val prevText = inputConnection.getTextBeforeCursor(8, 0)
-                if (!prevText.isNullOrEmpty()) {
-                    val breakIterator =
-                        android.icu.text.BreakIterator
-                            .getCharacterInstance()
-                    breakIterator.setText(prevText.toString())
-                    val end = breakIterator.last()
-                    val start = breakIterator.previous()
-                    val count =
-                        if (start == android.icu.text.BreakIterator.DONE) {
-                            1
-                        } else {
-                            (end - start).coerceAtLeast(1)
-                        }
-                    inputConnection.deleteSurroundingText(count, 0)
-                    return
-                }
-            }
-        }
 
         backspaceHandler.handleBackspace(effectiveIsCommandBar, isLongPress)
     }
@@ -918,6 +894,23 @@ abstract class GeneralKeyboardIME(
      */
     override fun setDeleteRepeating(repeating: Boolean) {
         backspaceHandler.isDeleteRepeating = repeating
+    }
+
+    /**
+     * Returns the repeat interval for the given key code.
+     * For the delete key, returns word-by-word repeat interval when enabled,
+     * or the default repeat interval otherwise.
+     */
+    override fun getRepeatInterval(keyCode: Int): Long {
+        if (keyCode == KeyboardBase.KEYCODE_DELETE) {
+            val effectiveIsCommandBar =
+                currentState != ScribeState.IDLE &&
+                    currentState != ScribeState.SELECT_COMMAND
+            if (!effectiveIsCommandBar) {
+                return backspaceHandler.getRepeatInterval()
+            }
+        }
+        return KeyboardView.DEFAULT_REPEAT_INTERVAL
     }
 
     // MARK: State & Logic Helpers

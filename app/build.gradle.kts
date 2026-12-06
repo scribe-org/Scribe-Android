@@ -39,8 +39,8 @@ android {
         applicationId = "be.scri"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.0"
+        versionCode = 1 // Fallback: Please set in productFlavors
+        versionName = "0.0.1" // Fallback: Please set in productFlavors
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -50,6 +50,8 @@ android {
         create("keyboards") {
             applicationIdSuffix = ".keyboards"
             isDefault = true
+            versionCode = 8
+            versionName = "1.1.0"
             resValue(
                 "string",
                 "app_launcher_name",
@@ -58,6 +60,8 @@ android {
         }
         create("conjugate") {
             applicationIdSuffix = ".conjugate"
+            versionCode = 8
+            versionName = "1.1.0"
             resValue(
                 "string",
                 "app_launcher_name",

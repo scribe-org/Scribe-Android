@@ -3,11 +3,13 @@
 package be.scri.ui.theme
 
 import android.content.Context
-import android.content.res.Configuration
+import androidx.annotation.ColorRes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import be.scri.R
 
@@ -16,7 +18,7 @@ import be.scri.R
  * [dark] follows the app theme argument, not the device night mode.
  */
 fun Context.scribeColorScheme(dark: Boolean): ColorScheme {
-    val themed = configurationContext(dark)
+    val themed = scribeNightContext(dark)
     val button = themed.scribeColor(R.color.scribe_button)
     val onButton = themed.scribeColor(R.color.scribe_on_button)
     val background = themed.scribeColor(R.color.scribe_background)
@@ -67,11 +69,18 @@ fun Context.scribeColorScheme(dark: Boolean): ColorScheme {
     }
 }
 
-private fun Context.configurationContext(dark: Boolean): Context {
-    val nightMode = if (dark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
-    val config = Configuration(resources.configuration)
-    config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightMode
-    return createConfigurationContext(config)
+/**
+ * A shared `scribe_*` color for light or dark, for colors that have no slot in [scribeColorScheme]
+ * or that a screen picks with its own flag instead of the theme.
+ * [dark] is the flag the caller already branches on, so the color stays what it was.
+ */
+@Composable
+fun scribeColorResource(
+    @ColorRes id: Int,
+    dark: Boolean,
+): Color {
+    // scribeColorInt is cached per mode, so there is nothing to remember here.
+    return Color(LocalContext.current.scribeColorInt(id, dark))
 }
 
 private fun Context.scribeColor(id: Int): Color = Color(color = ContextCompat.getColor(this, id))

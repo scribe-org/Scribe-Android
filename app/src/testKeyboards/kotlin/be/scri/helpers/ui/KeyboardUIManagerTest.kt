@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import be.scri.R
 import be.scri.databinding.InputMethodViewBinding
+import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.ui.KeyboardUIManager.KeyboardUIListener
 import be.scri.models.ScribeState
 import io.mockk.every
@@ -759,6 +760,7 @@ class KeyboardUIManagerTest {
         assertEquals(expectedBg, (binding.clipboardContentHolder.background as ColorDrawable).color)
         assertEquals(Color.WHITE, binding.clipboardPanelLabel.currentTextColor)
         assertEquals(Color.WHITE, binding.clipboardEmptyText.currentTextColor)
+        assertEquals(Color.WHITE, binding.clipboardOffTitle.currentTextColor)
     }
 
     @Test
@@ -777,6 +779,22 @@ class KeyboardUIManagerTest {
         assertEquals(expectedBg, (binding.clipboardContentHolder.background as ColorDrawable).color)
         assertEquals(Color.BLACK, binding.clipboardPanelLabel.currentTextColor)
         assertEquals(Color.BLACK, binding.clipboardEmptyText.currentTextColor)
+        assertEquals(Color.BLACK, binding.clipboardOffTitle.currentTextColor)
+    }
+
+    @Test
+    fun `showClipboardSuggestionChip shows chip when clipboard is enabled`() {
+        PreferencesHelper.setClipboardEnabled(context, true)
+        uiManager.showClipboardSuggestionChip("hello world")
+        assertEquals(View.VISIBLE, binding.clipboardSuggestionChip.visibility)
+        assertEquals("hello world", binding.clipboardSuggestionChip.text.toString())
+    }
+
+    @Test
+    fun `showClipboardSuggestionChip does not show chip when clipboard is disabled`() {
+        PreferencesHelper.setClipboardEnabled(context, false)
+        uiManager.showClipboardSuggestionChip("hello world")
+        assertEquals(View.GONE, binding.clipboardSuggestionChip.visibility)
     }
 
     @Test
