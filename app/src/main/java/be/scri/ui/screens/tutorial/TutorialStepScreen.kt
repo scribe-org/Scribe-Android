@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -355,7 +354,7 @@ fun TutorialStepScreen(
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),
                     textStyle =
-                        TextStyle(
+                        MaterialTheme.typography.bodyLarge.copy(
                             color = textColor,
                             fontSize = 16.sp,
                         ),
@@ -432,7 +431,7 @@ fun TutorialStepScreen(
                         stringResource(R.string.i18n_app_keyboard_tutorial_next)
                     },
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
             )
         }
 
