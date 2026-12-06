@@ -5,9 +5,14 @@ package be.scri.ui.screens.download
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Test
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class OpenAppNotificationSettingsTest {
     @Test
     fun opensNotificationSettingsFirst() {
