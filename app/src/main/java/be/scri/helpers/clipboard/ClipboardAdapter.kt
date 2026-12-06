@@ -25,7 +25,6 @@ class ClipboardAdapter(
     private val onItemClick: (ClipboardItem) -> Unit,
     private val onItemDelete: (ClipboardItem) -> Unit,
     private val onItemPinToggle: (ClipboardItem) -> Unit,
-    private val tipTexts: Set<String> = emptySet(),
     private val sectionTitles: ClipboardSectionTitles = ClipboardSectionTitles(),
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private sealed class ClipboardListEntry {
@@ -57,7 +56,6 @@ class ClipboardAdapter(
         internal const val VIEW_TYPE_CLIP = 1
     }
 
-    private var items: List<ClipboardItem> = items
     private var entries: List<ClipboardListEntry> = buildEntries(items)
 
     override fun getItemViewType(position: Int): Int =
@@ -122,10 +120,10 @@ class ClipboardAdapter(
             params.isFullSpan = false
         }
 
-        holder.clipText.text = item.text
+        val context = holder.itemView.context
+        holder.clipText.text = ClipboardTips.textFor(context, item.tipKey) ?: item.text
         holder.pinIcon.visibility = View.VISIBLE
 
-        val context = holder.itemView.context
         val isDarkMode = getIsDarkModeOrNot(context)
         val cardColor =
             ContextCompat.getColor(
@@ -169,7 +167,6 @@ class ClipboardAdapter(
     override fun getItemCount(): Int = entries.size
 
     fun updateItems(newItems: List<ClipboardItem>) {
-        items = newItems
         entries = buildEntries(newItems)
         notifyDataSetChanged()
     }
@@ -177,9 +174,9 @@ class ClipboardAdapter(
     private fun buildEntries(sourceItems: List<ClipboardItem>): List<ClipboardListEntry> {
         if (sourceItems.isEmpty()) return emptyList()
 
-        val recentClips = sourceItems.filter { !it.isPinned && it.text !in tipTexts }
-        val pinnedUserClips = sourceItems.filter { it.isPinned && it.text !in tipTexts }
-        val tipClips = sourceItems.filter { it.text in tipTexts }
+        val recentClips = sourceItems.filter { !it.isPinned }
+        val pinnedUserClips = sourceItems.filter { it.isPinned && it.tipKey == null }
+        val tipClips = sourceItems.filter { it.tipKey != null && it.isPinned }
 
         val result = mutableListOf<ClipboardListEntry>()
         if (recentClips.isNotEmpty()) {

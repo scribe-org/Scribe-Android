@@ -96,7 +96,8 @@ class ClipboardHandler internal constructor(
             ClipboardAdapter(
                 items = emptyList(),
                 onItemClick = { item ->
-                    ime.getInputConnection()?.commitText(item.text, 1)
+                    val textToCommit = ClipboardTips.textFor(ime.imeContext, item.tipKey) ?: item.text
+                    ime.getInputConnection()?.commitText(textToCommit, 1)
                     closeClipboardPanel()
                 },
                 onItemDelete = { item ->
@@ -111,7 +112,6 @@ class ClipboardHandler internal constructor(
                         refreshClipboardContent()
                     }
                 },
-                tipTexts = ClipboardRepository.defaultTipTexts(ime.imeContext).toSet(),
                 sectionTitles =
                     ClipboardSectionTitles(
                         recent = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_recent),
@@ -201,7 +201,7 @@ class ClipboardHandler internal constructor(
     private suspend fun refreshClipboardContent() {
         if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return
         if (!PreferencesHelper.getIsClipboardDefaultsSeeded(ime.imeContext)) {
-            clipboardRepository.seedDefaultClipsIfNeeded(ClipboardRepository.defaultTipTexts(ime.imeContext))
+            clipboardRepository.seedDefaultClipsIfNeeded(ime.imeContext)
         }
         val items = clipboardRepository.getAllItems()
         clipboardAdapter?.updateItems(items)

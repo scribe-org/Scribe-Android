@@ -1,7 +1,6 @@
 package be.scri.helpers.clipboard
 
 import android.content.Context
-import be.scri.R
 import be.scri.helpers.PreferencesHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -21,17 +20,6 @@ class ClipboardRepository internal constructor(
         private const val MAX_ITEMS = 25
         private val seedMutex = Mutex()
 
-        /**
-         * Returns the localized onboarding tip strings used for initial clipboard seeding.
-         */
-        fun defaultTipTexts(context: Context): List<String> =
-            listOf(
-                context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied),
-                context.getString(R.string.i18n_app_keyboard_clipboard_tip_tap),
-                context.getString(R.string.i18n_app_keyboard_clipboard_tip_long_press),
-                context.getString(R.string.i18n_app_keyboard_clipboard_tip_expiry),
-            )
-
         suspend fun clearHistoryOnDisable(context: Context) {
             ClipboardRepository(context).clearAll()
         }
@@ -50,19 +38,10 @@ class ClipboardRepository internal constructor(
 
     /**
      * Seeds the default onboarding clipboard tips once on first use when the clipboard is enabled.
-     */
-    suspend fun seedDefaultClipsIfNeeded() {
-        if (PreferencesHelper.getIsClipboardDefaultsSeeded(appContext)) return
-        if (!PreferencesHelper.getIsClipboardEnabled(appContext)) return
-        seedDefaultClipsIfNeeded(defaultClips = defaultTipTexts(appContext))
-    }
-
-    /**
-     * Seeds the given [defaultClips] as pinned items once when the clipboard is enabled.
      *
      * Marks seeding complete in [PreferencesHelper] only after all inserts succeed.
      */
-    suspend fun seedDefaultClipsIfNeeded(defaultClips: List<String>) =
+    suspend fun seedDefaultClipsIfNeeded(context: Context = appContext) =
         withContext(Dispatchers.IO) {
             seedMutex.withLock {
                 if (PreferencesHelper.getIsClipboardDefaultsSeeded(appContext)) {
@@ -72,28 +51,26 @@ class ClipboardRepository internal constructor(
                     return@withContext
                 }
 
-                val nonBlankClips = defaultClips.filter { it.isNotBlank() }
-                if (nonBlankClips.isEmpty()) {
-                    return@withContext
-                }
-
                 val baseTime = System.currentTimeMillis()
                 var allItemsCount = clipboardDao.getAll().size
-                nonBlankClips.forEachIndexed { index, clipText ->
-                    val existing = clipboardDao.getByText(clipText)
-                    if (existing == null) {
+                ClipboardTips.orderedKeys.forEachIndexed { index, key ->
+                    val fallbackText = ClipboardTips.textFor(context, key)
+                    if (!fallbackText.isNullOrBlank() && clipboardDao.getByTipKey(key) == null) {
                         if (allItemsCount >= MAX_ITEMS) {
                             val oldestUnpinned = clipboardDao.getOldestUnpinned()
                             if (oldestUnpinned != null) {
                                 clipboardDao.deleteById(oldestUnpinned.id)
                                 allItemsCount--
+                            } else {
+                                return@forEachIndexed
                             }
                         }
                         clipboardDao.insert(
                             ClipboardItem(
-                                text = clipText,
+                                text = fallbackText,
                                 timestamp = baseTime - index,
                                 isPinned = true,
+                                tipKey = key,
                             ),
                         )
                         allItemsCount++
@@ -136,7 +113,11 @@ class ClipboardRepository internal constructor(
         id: Long,
         isPinned: Boolean,
     ) = withContext(Dispatchers.IO) {
-        clipboardDao.updatePinned(id, !isPinned)
+        if (isPinned) {
+            clipboardDao.updatePinnedAndTimestamp(id, false, System.currentTimeMillis())
+        } else {
+            clipboardDao.updatePinned(id, true)
+        }
     }
 
     suspend fun clearAll() =

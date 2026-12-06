@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
+import android.view.inputmethod.InputConnection
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -19,6 +20,7 @@ import be.scri.helpers.ui.KeyboardUIManager
 import be.scri.helpers.ui.KeyboardUIManager.KeyboardUIListener
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -166,21 +168,25 @@ class ClipboardHandlerTest {
                     id = 1,
                     text = context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied),
                     isPinned = true,
+                    tipKey = ClipboardTips.KEY_COPIED,
                 ),
                 ClipboardItem(
                     id = 2,
                     text = context.getString(R.string.i18n_app_keyboard_clipboard_tip_tap),
                     isPinned = true,
+                    tipKey = ClipboardTips.KEY_TAP,
                 ),
                 ClipboardItem(
                     id = 3,
                     text = context.getString(R.string.i18n_app_keyboard_clipboard_tip_long_press),
                     isPinned = true,
+                    tipKey = ClipboardTips.KEY_LONG_PRESS,
                 ),
                 ClipboardItem(
                     id = 4,
                     text = context.getString(R.string.i18n_app_keyboard_clipboard_tip_expiry),
                     isPinned = true,
+                    tipKey = ClipboardTips.KEY_EXPIRY,
                 ),
             )
         val adapter =
@@ -189,7 +195,6 @@ class ClipboardHandlerTest {
                 onItemClick = {},
                 onItemDelete = {},
                 onItemPinToggle = {},
-                tipTexts = tips.map { it.text }.toSet(),
             )
         binding.clipboardItemsList.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
 
@@ -256,14 +261,13 @@ class ClipboardHandlerTest {
     fun clipboardAdapter_segregatesRecentPinnedAndTipsWithFullSpanHeaders() {
         val tip1 = context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied)
         val tip2 = context.getString(R.string.i18n_app_keyboard_clipboard_tip_tap)
-        val tipTexts = setOf(tip1, tip2)
         val items =
             listOf(
-                ClipboardItem(id = 1, text = tip1, isPinned = true),
-                ClipboardItem(id = 2, text = tip2, isPinned = true),
-                ClipboardItem(id = 3, text = "Saved note", isPinned = true),
-                ClipboardItem(id = 4, text = "Sisudus", isPinned = false),
-                ClipboardItem(id = 5, text = "S", isPinned = false),
+                ClipboardItem(id = 1, text = tip1, isPinned = true, tipKey = ClipboardTips.KEY_COPIED),
+                ClipboardItem(id = 2, text = tip2, isPinned = true, tipKey = ClipboardTips.KEY_TAP),
+                ClipboardItem(id = 3, text = "Saved note", isPinned = true, tipKey = null),
+                ClipboardItem(id = 4, text = "Sisudus", isPinned = false, tipKey = null),
+                ClipboardItem(id = 5, text = "S", isPinned = false, tipKey = null),
             )
 
         val adapter =
@@ -272,7 +276,6 @@ class ClipboardHandlerTest {
                 onItemClick = {},
                 onItemDelete = {},
                 onItemPinToggle = {},
-                tipTexts = tipTexts,
                 sectionTitles =
                     ClipboardSectionTitles(
                         recent = "Recent",
@@ -306,5 +309,149 @@ class ClipboardHandlerTest {
         adapter.onBindViewHolder(firstRecentHolder, 1)
         assertEquals("Sisudus", firstRecentHolder.clipText.text.toString())
         assertEquals(View.GONE, firstRecentHolder.pinnedBadge.visibility)
+    }
+
+    @Test
+    fun unpinningTip_movesItFromTipsToRecent() {
+        val tip1 = context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied)
+        val tip2 = context.getString(R.string.i18n_app_keyboard_clipboard_tip_tap)
+        val adapter =
+            ClipboardAdapter(
+                items =
+                    listOf(
+                        ClipboardItem(id = 1, text = tip1, isPinned = true, tipKey = ClipboardTips.KEY_COPIED),
+                        ClipboardItem(id = 2, text = tip2, isPinned = true, tipKey = ClipboardTips.KEY_TAP),
+                    ),
+                onItemClick = {},
+                onItemDelete = {},
+                onItemPinToggle = {},
+                sectionTitles =
+                    ClipboardSectionTitles(
+                        recent = "Recent",
+                        pinned = "Pinned",
+                        tips = "Tips",
+                    ),
+            )
+        binding.clipboardItemsList.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+
+        // Initially: Tips header (0), tip1 (1), tip2 (2).
+        assertEquals(3, adapter.itemCount)
+
+        // Unpin tip1 while keeping tipKey set: it must move to Recent, leaving tip2 under Tips.
+        adapter.updateItems(
+            listOf(
+                ClipboardItem(id = 2, text = tip2, isPinned = true, tipKey = ClipboardTips.KEY_TAP),
+                ClipboardItem(id = 1, text = tip1, isPinned = false, tipKey = ClipboardTips.KEY_COPIED),
+            ),
+        )
+
+        // Expected layout: Recent header (0), tip1 (1), Tips header (2), tip2 (3).
+        assertEquals(4, adapter.itemCount)
+        assertEquals(ClipboardAdapter.VIEW_TYPE_HEADER, adapter.getItemViewType(0))
+        assertEquals(ClipboardAdapter.VIEW_TYPE_CLIP, adapter.getItemViewType(1))
+        assertEquals(ClipboardAdapter.VIEW_TYPE_HEADER, adapter.getItemViewType(2))
+        assertEquals(ClipboardAdapter.VIEW_TYPE_CLIP, adapter.getItemViewType(3))
+
+        val recentHeader =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_HEADER,
+            ) as ClipboardAdapter.HeaderViewHolder
+        adapter.onBindViewHolder(recentHeader, 0)
+        assertEquals("Recent", recentHeader.titleText.text.toString())
+
+        val recentClip =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_CLIP,
+            ) as ClipboardAdapter.ViewHolder
+        adapter.onBindViewHolder(recentClip, 1)
+        assertEquals(tip1, recentClip.clipText.text.toString())
+        assertEquals(View.GONE, recentClip.pinnedBadge.visibility)
+
+        val tipsHeader =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_HEADER,
+            ) as ClipboardAdapter.HeaderViewHolder
+        adapter.onBindViewHolder(tipsHeader, 2)
+        assertEquals("Tips", tipsHeader.titleText.text.toString())
+
+        val remainingTip =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_CLIP,
+            ) as ClipboardAdapter.ViewHolder
+        adapter.onBindViewHolder(remainingTip, 3)
+        assertEquals(tip2, remainingTip.clipText.text.toString())
+        assertEquals(View.VISIBLE, remainingTip.pinnedBadge.visibility)
+    }
+
+    @Test
+    fun clipboardAdapter_displaysCurrentLocaleTipTextEvenWhenStoredTextIsStale() {
+        val staleTip =
+            ClipboardItem(
+                id = 1,
+                text = "Texte copié obsolète",
+                isPinned = true,
+                tipKey = ClipboardTips.KEY_COPIED,
+            )
+        val adapter =
+            ClipboardAdapter(
+                items = listOf(staleTip),
+                onItemClick = {},
+                onItemDelete = {},
+                onItemPinToggle = {},
+            )
+        binding.clipboardItemsList.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
+
+        val clipHolder =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_CLIP,
+            ) as ClipboardAdapter.ViewHolder
+        adapter.onBindViewHolder(clipHolder, 1)
+
+        assertEquals(
+            context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied),
+            clipHolder.clipText.text.toString(),
+        )
+    }
+
+    @Test
+    fun clickingTipWithStaleStoredText_commitsResolvedCurrentLocaleText() {
+        PreferencesHelper.setClipboardEnabled(context, true)
+        PreferencesHelper.setClipboardDefaultsSeeded(context, true)
+        val inputConnection = mockk<InputConnection>(relaxed = true)
+        every { ime.getInputConnection() } returns inputConnection
+
+        runBlocking {
+            database.clipboardDao().insert(
+                ClipboardItem(
+                    text = "Texte copié obsolète",
+                    isPinned = true,
+                    tipKey = ClipboardTips.KEY_COPIED,
+                ),
+            )
+        }
+
+        handler.openClipboardPanel()
+        awaitCondition { (binding.clipboardItemsList.adapter?.itemCount ?: 0) == 2 }
+
+        val adapter = binding.clipboardItemsList.adapter as ClipboardAdapter
+        val clipHolder =
+            adapter.onCreateViewHolder(
+                binding.clipboardItemsList,
+                ClipboardAdapter.VIEW_TYPE_CLIP,
+            ) as ClipboardAdapter.ViewHolder
+        adapter.onBindViewHolder(clipHolder, 1)
+        clipHolder.itemView.performClick()
+
+        verify {
+            inputConnection.commitText(
+                context.getString(R.string.i18n_app_keyboard_clipboard_tip_copied),
+                1,
+            )
+        }
     }
 }

@@ -9,4 +9,5 @@ data class ClipboardItem(
     val text: String,
     val timestamp: Long = System.currentTimeMillis(),
     val isPinned: Boolean = false,
+    val tipKey: String? = null,
 )
