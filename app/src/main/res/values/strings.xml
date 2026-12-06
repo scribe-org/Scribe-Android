@@ -30,5 +30,7 @@
     <!-- Clipboard settings strings: fallback until Scribe-i18n is updated in this repo. -->
     <string name="i18n.app.settings.keyboard.functionality.enable_clipboard">Enable keyboard clipboard</string>
     <string name="i18n.app.settings.keyboard.functionality.enable_clipboard_description">Add the clipboard functionality to the keyboard for saving text.</string>
+    <!-- Third-party license entry for Roboto: fallback until Scribe-i18n is updated. -->
+    <string name="i18n.app.about.legal.third_party.entry_roboto">Roboto\n• Author: The Roboto Project Authors\n• License: OFL 1.1\n• Link: https://github.com/googlefonts/roboto-classic/blob/main/OFL.txt</string>
 </resources>
 
