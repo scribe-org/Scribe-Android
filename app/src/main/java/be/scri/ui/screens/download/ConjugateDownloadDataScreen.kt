@@ -35,7 +35,6 @@ import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.components.CircleClickableItemComp
 import be.scri.ui.common.components.LanguageItemComp
-import be.scri.ui.common.components.SwitchableItemComp
 import be.scri.ui.theme.scribeColorResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -50,7 +49,6 @@ fun ConjugateDownloadDataScreen(
 ) {
     val scrollState = rememberScrollState()
     val context = LocalContext.current
-    val regularlyUpdateData = remember { mutableStateOf(true) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
 
     val allLanguages: ImmutableList<LanguageItem> =
@@ -119,11 +117,7 @@ fun ConjugateDownloadDataScreen(
                                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
                             )
                         }
-                        SwitchableItemComp(
-                            title = stringResource(R.string.i18n_app_download_menu_ui_update_data_regular_update),
-                            isChecked = regularlyUpdateData.value,
-                            onCheckedChange = { regularlyUpdateData.value = it },
-                        )
+                        RegularDataCheckSwitch()
                     }
                 }
             }

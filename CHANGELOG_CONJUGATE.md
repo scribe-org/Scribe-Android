@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### ✨ New Features
+
+- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer verb data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. Turning the switch back on reports a pending update right away. If notifications are not allowed, the switch stays off and opens the notification settings. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
+
 ### 🎨 Design
 
 - The "Choose a conjugation below" section was removed from the Conjugate landing page ([#823](https://github.com/scribe-org/Scribe-Android/issues/823)).

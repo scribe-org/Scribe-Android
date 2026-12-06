@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package be.scri.models
 
+import be.scri.R
 import be.scri.ui.models.ScribeItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScribeLanguageTest {
@@ -25,6 +28,35 @@ class ScribeLanguageTest {
         assertEquals("ЙЦУКЕН", ScribeLanguage.fromDisplayName("Russian").defaultLayout)
         assertEquals("QWERTY", ScribeLanguage.fromDisplayName("Spanish").defaultLayout)
         assertEquals("QWERTY", ScribeLanguage.fromDisplayName("Unknown").defaultLayout)
+    }
+
+    @Test
+    fun nameResForIsoCode_mapsIsoCodesAndIgnoresCase() {
+        assertEquals(R.string.i18n_app__global_english, ScribeLanguage.nameResForIsoCode("en"))
+        assertEquals(R.string.i18n_app__global_french, ScribeLanguage.nameResForIsoCode("FR"))
+        assertEquals(R.string.i18n_app__global_swedish, ScribeLanguage.nameResForIsoCode("sv"))
+    }
+
+    @Test
+    fun everyLanguageHasItsOwnLocalizedName() {
+        ScribeLanguage.entries.forEach { language ->
+            assertEquals(language.localizedNameRes, ScribeLanguage.nameResForIsoCode(language.isoCode))
+            assertNotEquals(R.string.i18n_app_settings_menu_app_language, language.localizedNameRes)
+        }
+    }
+
+    @Test
+    fun unknownOrBlankIsoCodeHasNoLocalizedName() {
+        assertNull(ScribeLanguage.nameResForIsoCode("xx"))
+        assertNull(ScribeLanguage.nameResForIsoCode(""))
+        assertNull(ScribeLanguage.nameResForIsoCode(null))
+        assertNull(ScribeLanguage.nameResForIsoCode("  "))
+    }
+
+    @Test
+    fun unknownIsoCodeFallsBackToTheUppercaseCode() {
+        assertEquals("XX", ScribeLanguage.localizedNameOrCode("xx") { error("must not resolve") })
+        assertEquals("French", ScribeLanguage.localizedNameOrCode("fr") { "French" })
     }
 
     @Test
