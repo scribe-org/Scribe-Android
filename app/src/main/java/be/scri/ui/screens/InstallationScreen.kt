@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.screens.tutorial.TutorialNavigator
+import be.scri.ui.theme.scribeColorResource
 
 /**
  * The installation page of the application with details for installing Scribe keyboards and downloading data.
@@ -157,7 +157,7 @@ fun InstallationScreen(
                             )
                             Text(
                                 text = stringResource(R.string.i18n_app_installation_keyboard_keyboard_settings),
-                                color = colorResource(R.color.dark_scribe_blue),
+                                color = scribeColorResource(R.color.scribe_accent_blue, dark = isDark),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium,
                             )
