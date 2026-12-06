@@ -138,7 +138,7 @@ fun TutorialNavigator(
 
             val isLastStepInChapter = currentStepIndex == steps.size - 1
             val isLastChapter = currentChapterIndex == allChapters.size - 1
-            val isLastStep = isLastStepInChapter && (isLastChapter || !isFullTutorial)
+            val isLastStep = tutorialStepButtonIsFinish(isLastChapter, isLastStepInChapter)
 
             TutorialStepScreen(
                 modifier = modifier,
