@@ -2,7 +2,9 @@
 
 package be.scri.helpers.dataupdate
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -40,6 +42,32 @@ class DataVersionComparatorTest {
                 "prepositions" to "2024-08-01",
             )
         assertTrue(DataVersionComparator.anyVersionNewer("2024-02-01", versions))
+    }
+
+    @Test
+    fun latestVersionPicksTheNewestParsableDate() {
+        val versions = mapOf("nouns" to "2024-01-01", "verbs" to "2024-08-01T10:00:00Z", "emoji" to "x", "a" to null)
+        assertEquals("2024-08-01", DataVersionComparator.latestVersion(versions))
+    }
+
+    @Test
+    fun latestVersionIsNullWithoutAParsableDate() {
+        assertNull(DataVersionComparator.latestVersion(mapOf("nouns" to null, "verbs" to "x")))
+        assertNull(DataVersionComparator.latestVersion(emptyMap()))
+    }
+
+    @Test
+    fun neverNotifiedOrUnreadableSavedDateCountsAsNew() {
+        assertTrue(DataVersionComparator.isNewerThanNotified(null, "2024-01-01"))
+        assertTrue(DataVersionComparator.isNewerThanNotified("garbage", "2024-01-01"))
+    }
+
+    @Test
+    fun onlyALaterServerDateIsNewerThanTheNotifiedOne() {
+        assertTrue(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-02"))
+        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-01T23:00:00Z"))
+        assertFalse(DataVersionComparator.isNewerThanNotified("2024-06-01", "2024-01-01"))
+        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", null))
     }
 
     @Test

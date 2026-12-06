@@ -30,6 +30,7 @@ object PreferencesHelper {
     private const val HOLD_FOR_ALT_KEYS = "hold_for_alt_keys"
     private const val INCREASE_TEXT_SIZE = "increase_text_size"
     private const val REGULARLY_CHECK_FOR_DATA_UPDATES = "regularly_check_for_data_updates"
+    private const val LAST_NOTIFIED_DATA_UPDATE_PREFIX = "last_notified_data_update_"
     const val CLIPBOARD_ENABLED = "clipboard_enabled"
 
     /**
@@ -671,6 +672,30 @@ object PreferencesHelper {
     fun getRegularlyCheckForDataUpdates(context: Context): Boolean {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
         return sharedPref.getBoolean(REGULARLY_CHECK_FOR_DATA_UPDATES, false)
+    }
+
+    /**
+     * Saves the server date of the data update the user was last notified about for [languageCode].
+     * It keeps a pending update from being announced again every month.
+     */
+    fun setLastNotifiedDataUpdate(
+        context: Context,
+        languageCode: String,
+        serverDate: String,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit { putString("$LAST_NOTIFIED_DATA_UPDATE_PREFIX$languageCode", serverDate) }
+    }
+
+    /**
+     * Returns the server date of the data update last announced for [languageCode], or null if none was.
+     */
+    fun getLastNotifiedDataUpdate(
+        context: Context,
+        languageCode: String,
+    ): String? {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getString("$LAST_NOTIFIED_DATA_UPDATE_PREFIX$languageCode", null)
     }
 
     /** Saves the user's "Clipboard Enabled" preference.

@@ -26,10 +26,12 @@ class DownloadNavEvents {
         private set
 
     /**
-     * Records [intent]'s navigate extra. An intent without the extra leaves the previous request alone.
+     * Records [intent]'s navigate extra and removes it, so the same intent cannot navigate twice.
+     * An intent without the extra leaves the previous request alone.
      */
     fun publish(intent: Intent) {
         val route = intent.getStringExtra(DataUpdateNotifier.EXTRA_NAVIGATE_TO) ?: return
+        intent.removeExtra(DataUpdateNotifier.EXTRA_NAVIGATE_TO)
         request = DownloadNavRequest(route, System.nanoTime())
     }
 }

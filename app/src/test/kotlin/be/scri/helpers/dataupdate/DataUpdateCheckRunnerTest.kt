@@ -19,6 +19,7 @@ class DataUpdateCheckRunnerTest {
     ) {
         var checks = 0
         val notified = mutableListOf<List<String>>()
+        val lastNotified = mutableMapOf<String, String>()
         var nextSlotScheduled = 0
         var batterySaverScheduled = 0
 
@@ -31,10 +32,22 @@ class DataUpdateCheckRunnerTest {
                     checks++
                     onCheck()
                 },
-                notify = {
-                    onNotify(it)
-                    notified.add(it)
-                },
+                notifications =
+                    object : UpdateNotifications {
+                        override fun show(languageCodes: List<String>) {
+                            onNotify(languageCodes)
+                            notified.add(languageCodes)
+                        }
+
+                        override fun lastNotified(languageCode: String) = lastNotified[languageCode]
+
+                        override fun save(
+                            languageCode: String,
+                            serverDate: String,
+                        ) {
+                            lastNotified[languageCode] = serverDate
+                        }
+                    },
                 scheduleFollowUp = {
                     when (it) {
                         DataUpdateFollowUp.NEXT_SLOT -> nextSlotScheduled++
@@ -249,11 +262,66 @@ class DataUpdateCheckRunnerTest {
         }
 
     @Test
+    fun aPendingUpdateIsAnnouncedOnceAndNotAgainNextMonth() =
+        runTest {
+            val h = Harness(onCheck = { withDates("fr" to "2025-01-10") })
+
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            assertEquals(listOf(listOf("fr")), h.notified)
+            assertEquals(mapOf("fr" to "2025-01-10"), h.lastNotified)
+            assertEquals(2, h.nextSlotScheduled)
+        }
+
+    @Test
+    fun aNewerServerDateIsAnnouncedAgain() =
+        runTest {
+            val h = Harness(onCheck = { withDates("fr" to "2025-01-10") })
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            h.onCheck = { withDates("fr" to "2025-03-02") }
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            assertEquals(listOf(listOf("fr"), listOf("fr")), h.notified)
+            assertEquals("2025-03-02", h.lastNotified["fr"])
+        }
+
+    @Test
+    fun onlyTheLanguagesWithAnUnannouncedDateAreNamed() =
+        runTest {
+            val h = Harness(onCheck = { withDates("fr" to "2025-01-10", "de" to "2025-02-01") })
+            h.lastNotified["fr"] = "2025-01-10"
+
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            assertEquals(listOf(listOf("de")), h.notified)
+            assertEquals(mapOf("fr" to "2025-01-10", "de" to "2025-02-01"), h.lastNotified)
+        }
+
+    @Test
+    fun theDateIsNotSavedWhenPostingTheNotificationFails() =
+        runTest {
+            val h =
+                Harness(
+                    onCheck = { withDates("fr" to "2025-01-10") },
+                    onNotify = { throw IllegalStateException("channel") },
+                )
+
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            assertEquals(emptyMap<String, String>(), h.lastNotified)
+        }
+
+    @Test
     fun attemptCapIsThree() {
         assertEquals(3, DataUpdateCheckRunner.MAX_ATTEMPTS)
     }
 
     private companion object {
         fun ok(updates: List<String>) = DataUpdateCheckResult(updates, checkedCount = 2, failedCount = 0)
+
+        fun withDates(vararg updates: Pair<String, String>) =
+            DataUpdateCheckResult(updates.map { it.first }, checkedCount = 2, failedCount = 0, latestServerDates = mapOf(*updates))
     }
 }

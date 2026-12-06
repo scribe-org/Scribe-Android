@@ -14,7 +14,7 @@ import be.scri.helpers.PreferencesHelper
 
 /**
  * Runs one data-version check through [DataUpdateCheckRunner], which holds the rules for
- * battery saver, missing notification permission and the retry limit.
+ * battery saver, missing notification permission, the retry limit and one notification per server date.
  */
 class DataUpdateCheckWorker(
     context: Context,
@@ -28,7 +28,17 @@ class DataUpdateCheckWorker(
                 isBatterySaverOn = { isBatterySaverOn(context) },
                 canPostNotifications = { NotificationManagerCompat.from(context).areNotificationsEnabled() },
                 check = { buildChecker(context).check() },
-                notify = { languages -> DataUpdateNotifier.show(context, languages) },
+                notifications =
+                    object : UpdateNotifications {
+                        override fun show(languageCodes: List<String>) = DataUpdateNotifier.show(context, languageCodes)
+
+                        override fun lastNotified(languageCode: String) = PreferencesHelper.getLastNotifiedDataUpdate(context, languageCode)
+
+                        override fun save(
+                            languageCode: String,
+                            serverDate: String,
+                        ) = PreferencesHelper.setLastNotifiedDataUpdate(context, languageCode, serverDate)
+                    },
                 scheduleFollowUp = { followUp ->
                     val delay =
                         when (followUp) {

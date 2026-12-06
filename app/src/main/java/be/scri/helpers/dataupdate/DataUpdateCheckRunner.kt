@@ -28,6 +28,24 @@ enum class DataUpdateFollowUp {
 }
 
 /**
+ * Posts the update notification and remembers, per language, the server date of the update
+ * the user was last notified about.
+ */
+interface UpdateNotifications {
+    /** Posts one notification naming [languageCodes]. */
+    fun show(languageCodes: List<String>)
+
+    /** The date saved for [languageCode], or null if it was never notified about. */
+    fun lastNotified(languageCode: String): String?
+
+    /** Saves [serverDate] as the update announced for [languageCode]. */
+    fun save(
+        languageCode: String,
+        serverDate: String,
+    )
+}
+
+/**
  * The decisions of one data-version check, kept free of Android classes so they can be unit tested.
  * [DataUpdateCheckWorker] supplies the real implementations.
  *
@@ -38,13 +56,15 @@ enum class DataUpdateFollowUp {
  * - If every language check fails, the run is retried until [MAX_ATTEMPTS] runs have been made,
  *   then it gives up and falls through to the next monthly slot.
  *   Some languages failing is not a failed run: updates that were found are still reported.
+ * - A language is reported once per server date. A later run stays quiet about it until the server has
+ *   something newer than the date we last notified about.
  */
 class DataUpdateCheckRunner(
     private val isEnabled: () -> Boolean,
     private val isBatterySaverOn: () -> Boolean,
     private val canPostNotifications: () -> Boolean,
     private val check: suspend () -> DataUpdateCheckResult,
-    private val notify: (List<String>) -> Unit,
+    private val notifications: UpdateNotifications,
     private val scheduleFollowUp: (DataUpdateFollowUp) -> Unit,
 ) {
     /**
@@ -80,18 +100,31 @@ class DataUpdateCheckRunner(
         if (result == null || result.allFailed) {
             if (runAttemptCount + 1 < MAX_ATTEMPTS) return DataUpdateRunOutcome.RETRY
             Log.w(TAG, "Giving up after $MAX_ATTEMPTS attempts. Waiting for the next monthly check.")
-        } else if (result.languagesWithUpdates.isNotEmpty() && isEnabled()) {
-            try {
-                notify(result.languagesWithUpdates)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not post the update notification", e)
-            }
+        } else if (isEnabled()) {
+            notifyNewUpdates(result)
         }
 
         if (isEnabled()) scheduleFollowUp(DataUpdateFollowUp.NEXT_SLOT)
         return DataUpdateRunOutcome.DONE
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private fun notifyNewUpdates(result: DataUpdateCheckResult) {
+        val newLanguages =
+            result.languagesWithUpdates.filter { code ->
+                DataVersionComparator.isNewerThanNotified(notifications.lastNotified(code), result.latestServerDates[code])
+            }
+        if (newLanguages.isEmpty()) return
+        try {
+            notifications.show(newLanguages)
+            newLanguages.forEach { code ->
+                result.latestServerDates[code]?.let { notifications.save(code, it) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not post the update notification", e)
+        }
     }
 
     companion object {

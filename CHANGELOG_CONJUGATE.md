@@ -17,7 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
-- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer verb data immediately and once during the second week of each month, then posts a local notification. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
+- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer verb data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. The switch stays off if notifications are blocked, and opens the notification settings instead. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
 
 ### 🎨 Design
 

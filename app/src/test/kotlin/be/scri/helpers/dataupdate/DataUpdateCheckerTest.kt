@@ -42,6 +42,7 @@ class DataUpdateCheckerTest {
             val result = DataUpdateChecker(prefs, source).check()
 
             assertEquals(listOf("fr"), result.languagesWithUpdates)
+            assertEquals(mapOf("fr" to "2025-01-01"), result.latestServerDates)
             assertEquals(3, result.checkedCount)
             assertEquals(1, result.failedCount)
             assertFalse(result.allFailed)

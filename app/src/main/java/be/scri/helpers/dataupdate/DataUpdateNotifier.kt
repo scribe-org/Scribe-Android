@@ -12,10 +12,13 @@ import be.scri.R
 import be.scri.activities.MainActivity
 import be.scri.helpers.AppFlavor
 import be.scri.helpers.FlavorProvider
+import be.scri.models.ScribeLanguage
+import be.scri.ui.screens.settings.SettingsUtil
 
 /**
  * Posts one local notification naming the languages that have newer data.
  * The wording uses strings that already exist in Scribe-i18n.
+ * The channel is low importance, so it shows quietly without a sound.
  */
 object DataUpdateNotifier {
     const val EXTRA_NAVIGATE_TO = "navigate_to"
@@ -41,7 +44,7 @@ object DataUpdateNotifier {
             android.app.NotificationChannel(
                 CHANNEL_ID,
                 channelName,
-                android.app.NotificationManager.IMPORTANCE_DEFAULT,
+                android.app.NotificationManager.IMPORTANCE_LOW,
             )
         manager.createNotificationChannel(channel)
 
@@ -89,22 +92,17 @@ object DataUpdateNotifier {
         )
     }
 
+    /**
+     * Returns the localized string resource for [isoCode], or null when Scribe has no such language.
+     * The name comes from [ScribeLanguage], so a newly added language is picked up here too.
+     */
+    internal fun languageNameRes(isoCode: String): Int? =
+        ScribeLanguage.entries
+            .firstOrNull { it.isoCode.equals(isoCode, ignoreCase = true) }
+            ?.let { SettingsUtil.getLocalizedLanguageName(it.displayName) }
+
     private fun languageName(
         context: Context,
         isoCode: String,
-    ): String {
-        val resId =
-            when (isoCode.lowercase()) {
-                "en" -> R.string.i18n_app__global_english
-                "fr" -> R.string.i18n_app__global_french
-                "de" -> R.string.i18n_app__global_german
-                "it" -> R.string.i18n_app__global_italian
-                "pt" -> R.string.i18n_app__global_portuguese
-                "ru" -> R.string.i18n_app__global_russian
-                "es" -> R.string.i18n_app__global_spanish
-                "sv" -> R.string.i18n_app__global_swedish
-                else -> 0
-            }
-        return if (resId == 0) isoCode.uppercase() else context.getString(resId)
-    }
+    ): String = languageNameRes(isoCode)?.let(context::getString) ?: isoCode.uppercase()
 }

@@ -20,11 +20,13 @@ fun interface DataVersionSource {
 /**
  * What one pass over the downloaded languages found.
  * [checkedCount] counts the languages that were asked, and [failedCount] the ones that did not answer.
+ * [latestServerDates] holds the newest server date (`yyyy-MM-dd`) of each language in [languagesWithUpdates].
  */
 data class DataUpdateCheckResult(
     val languagesWithUpdates: List<String>,
     val checkedCount: Int,
     val failedCount: Int,
+    val latestServerDates: Map<String, String> = emptyMap(),
 ) {
     /**
      * True when at least one language was asked and none of them answered.
@@ -51,6 +53,7 @@ class DataUpdateChecker(
     @Suppress("TooGenericExceptionCaught")
     suspend fun check(): DataUpdateCheckResult {
         val updates = mutableListOf<String>()
+        val serverDates = mutableMapOf<String, String>()
         var checked = 0
         var failed = 0
         for (code in downloadedLanguageCodes()) {
@@ -60,6 +63,7 @@ class DataUpdateChecker(
                 val response = source.getDataVersion(code)
                 if (DataVersionComparator.anyVersionNewer(localUpdatedAt, response.versions)) {
                     updates.add(code)
+                    DataVersionComparator.latestVersion(response.versions)?.let { serverDates[code] = it }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -68,7 +72,7 @@ class DataUpdateChecker(
                 Log.w(TAG, "Version check failed for $code", e)
             }
         }
-        return DataUpdateCheckResult(updates, checked, failed)
+        return DataUpdateCheckResult(updates, checked, failed, serverDates)
     }
 
     private fun downloadedLanguageCodes(): List<String> =
