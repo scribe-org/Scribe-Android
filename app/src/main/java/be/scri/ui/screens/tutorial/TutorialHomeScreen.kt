@@ -223,7 +223,7 @@ fun TutorialHomeScreen(
                 Text(
                     text = stringResource(R.string.i18n_app_keyboard_tutorial_start_full_tutorial),
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         } else {
