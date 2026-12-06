@@ -52,7 +52,6 @@ class ScribeComposeColorHelpersTest {
         for (dark in listOf(false, true)) {
             val scheme = context.scribeColorScheme(dark)
             for (state in readyStates) {
-                // Was `if (isDarkTheme) colorScheme.outline else Color.Black`.
                 val old = if (dark) scheme.outline else Color.Black
                 assertEquals("$state dark=$dark", old.toArgb(), getTextColor(state, dark, scheme).toArgb())
             }
