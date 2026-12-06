@@ -223,7 +223,7 @@ fun TutorialHomeScreen(
                 Text(
                     text = stringResource(R.string.i18n_app_keyboard_tutorial_start_full_tutorial),
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         } else {
@@ -237,7 +237,7 @@ fun TutorialHomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = stringResource(R.string.i18n_app_download_menu_ui_no_keyboards_installed),
+                        text = stringResource(R.string.i18n_app__global_no_keyboards_installed),
                         color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         style = MaterialTheme.typography.bodyMedium,
                     )

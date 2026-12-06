@@ -474,7 +474,7 @@ private fun ConjugationCell(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             )
             Image(

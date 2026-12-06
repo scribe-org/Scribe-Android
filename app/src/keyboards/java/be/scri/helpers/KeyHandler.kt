@@ -389,7 +389,7 @@ class KeyHandler(
             }
 
         val charCode = code.toChar()
-        val isPunctuation = charCode in listOf('.', ',', '!', '?')
+        val isPunctuation = charCode in punctuationToCheck
         val isAutoSpaceEnabled =
             !isCommandBarActive &&
                 isPunctuation &&
@@ -400,7 +400,7 @@ class KeyHandler(
             val textBefore = ic?.getTextBeforeCursor(2, 0)?.toString()
             if (textBefore != null && textBefore.length == 2 && textBefore.endsWith(" ")) {
                 val charBeforeSpace = textBefore[0]
-                if (charBeforeSpace in listOf('.', ',', '!', '?')) {
+                if (charBeforeSpace in punctuationToCheck) {
                     ic.deleteSurroundingText(1, 0)
                 }
             }
@@ -414,8 +414,11 @@ class KeyHandler(
             if (textBefore != null && textBefore.length == 2) {
                 val prevChar = textBefore[0]
                 val typedPunct = textBefore[1]
-                if (typedPunct in listOf('.', ',', '!', '?') && !prevChar.isWhitespace() && prevChar !in listOf('.', ',', '!', '?')) {
+                if (typedPunct in punctuationToCheck && !prevChar.isWhitespace() && prevChar !in punctuationToCheck) {
                     ic.commitText(" ", 1)
+                    if (typedPunct in punctuationFollowedByCapitalization) {
+                        ime.keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
+                    }
                 }
             }
         }

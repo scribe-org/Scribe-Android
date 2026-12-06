@@ -3,8 +3,10 @@
 package be.scri.helpers.clipboard
 
 import android.view.View
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import be.scri.R
 import be.scri.helpers.KeyboardIMEContext
+import be.scri.helpers.PreferencesHelper
 import be.scri.models.ScribeState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,9 +18,12 @@ import kotlinx.coroutines.launch
  *
  * @property ime The [KeyboardIMEContext] instance this handler is associated with.
  */
-class ClipboardHandler(
+class ClipboardHandler internal constructor(
     private val ime: KeyboardIMEContext,
+    private val clipboardRepositoryOverride: ClipboardRepository?,
 ) {
+    constructor(ime: KeyboardIMEContext) : this(ime, null)
+
     var latestClipText: String? = null
         internal set
     var hasNewClip: Boolean = false
@@ -26,11 +31,14 @@ class ClipboardHandler(
 
     private lateinit var clipboardMonitor: ClipboardMonitor
     private var clipboardAdapter: ClipboardAdapter? = null
-    private val clipboardRepository by lazy { ClipboardRepository(ime.imeContext) }
+    private val clipboardRepository by lazy {
+        clipboardRepositoryOverride ?: ClipboardRepository(ime.imeContext)
+    }
 
     fun initClipboardMonitor() {
         clipboardMonitor =
             ClipboardMonitor(ime.imeContext) { text ->
+                if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return@ClipboardMonitor
                 latestClipText = text
                 hasNewClip = true
                 if (ime.currentState == ScribeState.IDLE && ime.isUiManagerInitialized) {
@@ -40,6 +48,11 @@ class ClipboardHandler(
     }
 
     fun startMonitoring() {
+        if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) {
+            hideClipboardSuggestionChip()
+            stopMonitoring()
+            return
+        }
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.startMonitoring()
         }
@@ -78,45 +91,62 @@ class ClipboardHandler(
         ime.uiManager.showClipboardPanel()
 
         val recyclerView = ime.binding.clipboardItemsList
-        val emptyText = ime.binding.clipboardEmptyText
 
         clipboardAdapter =
             ClipboardAdapter(
                 items = emptyList(),
                 onItemClick = { item ->
-                    ime.getInputConnection()?.commitText(item.text, 1)
+                    val textToCommit = ClipboardTips.textFor(ime.imeContext, item.tipKey) ?: item.text
+                    ime.getInputConnection()?.commitText(textToCommit, 1)
                     closeClipboardPanel()
                 },
                 onItemDelete = { item ->
                     CoroutineScope(Dispatchers.Main).launch {
                         clipboardRepository.deleteItem(item.id)
-                        refreshClipboardPanel()
+                        refreshClipboardContent()
                     }
                 },
                 onItemPinToggle = { item ->
                     CoroutineScope(Dispatchers.Main).launch {
                         clipboardRepository.togglePin(item.id, item.isPinned)
-                        refreshClipboardPanel()
+                        refreshClipboardContent()
                     }
                 },
+                sectionTitles =
+                    ClipboardSectionTitles(
+                        recent = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_recent),
+                        pinned = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_pinned),
+                        tips = ime.imeContext.getString(R.string.i18n_app_keyboard_clipboard_section_tips),
+                    ),
             )
         recyclerView.adapter = clipboardAdapter
-        recyclerView.layoutManager = GridLayoutManager(ime.imeContext, 2)
+        recyclerView.layoutManager = StaggeredGridLayoutManager(2, StaggeredGridLayoutManager.VERTICAL)
 
         ime.binding.clipboardPanelClose.setOnClickListener { closeClipboardPanel() }
         ime.binding.clipboardClearAll.setOnClickListener {
             CoroutineScope(Dispatchers.Main).launch {
                 clipboardRepository.clearAll()
-                refreshClipboardPanel()
+                refreshClipboardContent()
             }
         }
 
-        CoroutineScope(Dispatchers.Main).launch {
-            val items = clipboardRepository.getAllItems()
-            clipboardAdapter?.updateItems(items)
-            emptyText.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-            recyclerView.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+        ime.binding.clipboardTurnOnButton.setOnClickListener {
+            ime.binding.clipboardPanelSwitch.isChecked = true
         }
+
+        refreshClipboardPanel()
+    }
+
+    fun setClipboardFeatureEnabled(enabled: Boolean) {
+        PreferencesHelper.setClipboardEnabled(ime.imeContext, enabled)
+        if (!enabled) {
+            clearHistoryOnDisable()
+            stopMonitoring()
+            hideClipboardSuggestionChip()
+        } else {
+            startMonitoring()
+        }
+        refreshClipboardPanel()
     }
 
     fun closeClipboardPanel() {
@@ -132,7 +162,47 @@ class ClipboardHandler(
         clipboardAdapter?.notifyDataSetChanged()
     }
 
-    private suspend fun refreshClipboardPanel() {
+    /**
+     * Clears stored clipboard history when the clipboard feature is disabled.
+     */
+    private fun clearHistoryOnDisable() {
+        CoroutineScope(Dispatchers.Main).launch {
+            clipboardRepository.clearAll()
+        }
+    }
+
+    fun refreshClipboardPanel() {
+        val isEnabled = PreferencesHelper.getIsClipboardEnabled(ime.imeContext)
+        val offState = ime.binding.clipboardOffState
+        val recyclerView = ime.binding.clipboardItemsList
+        val emptyText = ime.binding.clipboardEmptyText
+        val clearAll = ime.binding.clipboardClearAll
+
+        ime.binding.clipboardPanelSwitch.setOnCheckedChangeListener(null)
+        ime.binding.clipboardPanelSwitch.isChecked = isEnabled
+        ime.binding.clipboardPanelSwitch.setOnCheckedChangeListener { _, isChecked ->
+            setClipboardFeatureEnabled(isChecked)
+        }
+
+        if (!isEnabled) {
+            offState.visibility = View.VISIBLE
+            recyclerView.visibility = View.GONE
+            emptyText.visibility = View.GONE
+            clearAll.visibility = View.GONE
+        } else {
+            offState.visibility = View.GONE
+            clearAll.visibility = View.VISIBLE
+            CoroutineScope(Dispatchers.Main).launch {
+                refreshClipboardContent()
+            }
+        }
+    }
+
+    private suspend fun refreshClipboardContent() {
+        if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return
+        if (!PreferencesHelper.getIsClipboardDefaultsSeeded(ime.imeContext)) {
+            clipboardRepository.seedDefaultClipsIfNeeded(ime.imeContext)
+        }
         val items = clipboardRepository.getAllItems()
         clipboardAdapter?.updateItems(items)
         ime.binding.clipboardEmptyText.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE

@@ -93,7 +93,7 @@ fun CircleClickableItemComp(
                                         .size(28.dp)
                                         .border(
                                             width = 2.dp,
-                                            color = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.md_grey_600),
+                                            color = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.grey_icon),
                                             shape = CircleShape,
                                         ),
                             )
@@ -109,7 +109,7 @@ fun CircleClickableItemComp(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.i18n_app_settings_option_cancel),
-                                tint = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.md_grey_600),
+                                tint = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.grey_icon),
                                 modifier = Modifier.size(20.dp),
                             )
                         }

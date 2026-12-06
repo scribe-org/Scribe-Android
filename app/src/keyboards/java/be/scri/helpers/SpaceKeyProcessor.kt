@@ -76,7 +76,7 @@ class SpaceKeyProcessor(
         val isPunctuationOrSpaceBefore =
             charBeforeSpace == null ||
                 charBeforeSpace.isWhitespace() ||
-                charBeforeSpace in listOf('.', '?', '!', ',')
+                charBeforeSpace in punctuationToCheck
 
         var shouldEnableAutoCapitalization = false
 
@@ -95,15 +95,16 @@ class SpaceKeyProcessor(
             if (textAfterSpace?.length == 2) {
                 val punctuationChar = textAfterSpace[0]
                 val spaceChar = textAfterSpace[1]
-                if (spaceChar == ' ' && punctuationChar in listOf('.', '?', '!')) {
+                if (spaceChar == ' ' && punctuationChar in punctuationFollowedByCapitalization) {
                     shouldEnableAutoCapitalization = true
                 }
             }
         }
 
-        if (shouldEnableAutoCapitalization) {
-            ime.keyboard?.mShiftState = SHIFT_ON_ONE_CHAR
-            ime.keyboardView?.invalidateAllKeys()
+        if (shouldEnableAutoCapitalization &&
+            (ime.keyboardView?.mKeyboard?.mShiftState ?: SHIFT_OFF) == SHIFT_OFF
+        ) {
+            ime.keyboardView?.setShifted(SHIFT_ON_ONE_CHAR)
         }
 
         suggestionHandler.processLinguisticSuggestions(wordBeforeSpace)

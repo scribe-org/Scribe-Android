@@ -6,6 +6,7 @@ import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,9 +17,13 @@ import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
+import be.scri.helpers.dataupdate.DataVersionComparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,10 +31,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
+import java.io.File
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.coroutineContext
 
 /** ViewModel to manage conjugate data download states and actions. */
 @Suppress("TooManyFunctions")
@@ -38,8 +45,14 @@ class ConjugateDataDownloadViewModel(
 ) : AndroidViewModel(application) {
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
-    private val downloadJobs = ConcurrentHashMap<String, Job>()
-    private val prefs = getApplication<Application>().getSharedPreferences("scribe_conjugate_prefs", Context.MODE_PRIVATE)
+
+    @VisibleForTesting
+    internal val downloadJobs = ConcurrentHashMap<String, Job>()
+
+    @VisibleForTesting
+    internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
+
+    private val prefs = getApplication<Application>().getSharedPreferences(CONJUGATE_DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
     private val _checkUpdateState = MutableStateFlow(CheckUpdateState.Idle)
     val checkUpdateState = _checkUpdateState.asStateFlow()
 
@@ -64,7 +77,7 @@ class ConjugateDataDownloadViewModel(
                     ).lowercase()
 
             // Check if a timestamp exists in SharedPreferences.
-            val savedTimestamp = prefs.getString("last_conjugate_update_$langCode", null)
+            val savedTimestamp = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null)
 
             if (savedTimestamp != null) {
                 downloadStates[key] = DownloadState.Completed
@@ -88,12 +101,7 @@ class ConjugateDataDownloadViewModel(
     private fun isUpdateAvailable(
         localUpdatedAt: String,
         serverUpdatedAt: String?,
-    ): Boolean {
-        val localDate = LocalDate.parse(localUpdatedAt.take(10))
-        val serverDate = LocalDate.parse(serverUpdatedAt.orEmpty().take(10))
-
-        return serverDate.isAfter(localDate)
-    }
+    ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     private fun isValidTimestamp(value: String?): Boolean = runCatching { LocalDate.parse(value.orEmpty().take(10)) }.isSuccess
 
@@ -141,7 +149,7 @@ class ConjugateDataDownloadViewModel(
                     key.replaceFirstChar { it.uppercase() },
                 ).lowercase()
 
-        val localLastUpdate = prefs.getString("last_conjugate_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         // Store the job so we can cancel it later if needed.
         downloadJobs[key] =
@@ -154,6 +162,11 @@ class ConjugateDataDownloadViewModel(
                             RetrofitClient.apiService.getData(langCode)
                         }
                     val serverLastUpdate = response.contract.updatedAt
+
+                    // Comparator treats a bad timestamp as "not newer", which would skip the download.
+                    if (!forceDownload && !isValidTimestamp(serverLastUpdate)) {
+                        throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
+                    }
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
@@ -182,7 +195,7 @@ class ConjugateDataDownloadViewModel(
 
                     // Save timestamp only if both database and contract saved successfully.
                     if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
-                        prefs.edit().putString("last_conjugate_update_$langCode", serverLastUpdate).apply()
+                        prefs.edit().putString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", serverLastUpdate).apply()
                     }
 
                     withContext(Dispatchers.Main) {
@@ -238,7 +251,7 @@ class ConjugateDataDownloadViewModel(
                 } finally {
                     // Clean up the job reference when done.
                     downloadSemaphore.release()
-                    downloadJobs.remove(key)
+                    coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
                 }
             }
     }
@@ -276,7 +289,7 @@ class ConjugateDataDownloadViewModel(
                 .getLanguageAlias(key.replaceFirstChar { it.uppercase() })
                 .lowercase()
 
-        val localLastUpdate = prefs.getString("last_conjugate_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
@@ -287,8 +300,12 @@ class ConjugateDataDownloadViewModel(
                 }
 
             withContext(Dispatchers.Main) {
-                downloadStates[key] =
-                    if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&
+                    downloadStates[key] != DownloadState.Downloading
+                ) {
+                    downloadStates[key] =
+                        if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                }
             }
         } catch (e: IOException) {
             Log.w("ConjugateDownloadVM", "Network error while checking updates for $key: ${e.message}")
@@ -296,8 +313,8 @@ class ConjugateDataDownloadViewModel(
             Log.w("ConjugateDownloadVM", "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
-        } catch (e: DateTimeParseException) {
-            Log.w("ConjugateDownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
+        } finally {
+            coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
     }
 
@@ -308,7 +325,8 @@ class ConjugateDataDownloadViewModel(
         downloadStates.keys.forEach { key ->
             // Only check languages that have been downloaded before.
             if (downloadStates[key] == DownloadState.Completed) {
-                viewModelScope.launch { checkForUpdates(key) }
+                val job = viewModelScope.launch { checkForUpdates(key) }
+                checkUpdateJobs[key] = job
             }
         }
     }
@@ -336,7 +354,10 @@ class ConjugateDataDownloadViewModel(
         checkUpdateJob =
             viewModelScope.launch {
                 coroutineScope {
-                    keysToCheck.forEach { key -> launch { checkForUpdates(key) } }
+                    keysToCheck.forEach { key ->
+                        val job = launch { checkForUpdates(key) }
+                        checkUpdateJobs[key] = job
+                    }
                 }
                 _checkUpdateState.value = CheckUpdateState.Done
             }
@@ -348,6 +369,8 @@ class ConjugateDataDownloadViewModel(
     fun cancelCheckForNewData() {
         checkUpdateJob?.cancel()
         checkUpdateJob = null
+        checkUpdateJobs.values.forEach { it.cancel() }
+        checkUpdateJobs.clear()
         _checkUpdateState.value = CheckUpdateState.Idle
     }
 
@@ -375,6 +398,63 @@ class ConjugateDataDownloadViewModel(
         super.onCleared()
         downloadJobs.values.forEach { it.cancel() }
         downloadJobs.clear()
+        checkUpdateJobs.values.forEach { it.cancel() }
+        checkUpdateJobs.clear()
+    }
+
+    /**
+     * Deletes the downloaded conjugate data for the given language.
+     * Clears local conjugate database, cached contract, and timestamp preference,
+     * then resets state to Ready.
+     *
+     * @param key The key identifying the download item.
+     * @param dispatcher The coroutine dispatcher for file/database I/O operations.
+     */
+    fun deleteLanguageData(
+        key: String,
+        dispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    ) {
+        // Block new downloads immediately so Update or Update all cannot start a new download in this gap.
+        downloadStates[key] = DownloadState.Downloading
+
+        // Cancel any in-flight version check for this language.
+        checkUpdateJobs.remove(key)?.cancel()
+
+        val langCode =
+            LanguageMappingConstants
+                .getLanguageAlias(
+                    key.replaceFirstChar { it.uppercase() },
+                ).lowercase()
+
+        viewModelScope.launch(dispatcher) {
+            downloadJobs.remove(key)?.cancelAndJoin()
+
+            val dbName = "${langCode.uppercase()}ConjugateData.sqlite"
+            getApplication<Application>().deleteDatabase(dbName)
+
+            val languageDb =
+                getApplication<Application>().getDatabasePath("${langCode.uppercase()}LanguageData.sqlite")
+            if (!languageDb.exists()) {
+                val contractDir = File(getApplication<Application>().filesDir, "data-contracts")
+                val contractFile = File(contractDir, "$langCode.yaml")
+                if (contractFile.exists()) {
+                    contractFile.delete()
+                }
+            }
+
+            prefs.edit().remove("$CONJUGATE_LAST_UPDATE_PREFIX$langCode").apply()
+
+            withContext(Dispatchers.Main) {
+                downloadStates[key] = DownloadState.Ready
+                val displayLang = key.replaceFirstChar { it.uppercase() }
+                val template =
+                    getApplication<Application>().getString(
+                        R.string.i18n_app_download_menu_ui_download_data_delete_success,
+                    )
+                val msg = StringUtils.formatStringWithParams(template, displayLang)
+                showToast(msg)
+            }
+        }
     }
 
     private fun showToast(msg: String) {
