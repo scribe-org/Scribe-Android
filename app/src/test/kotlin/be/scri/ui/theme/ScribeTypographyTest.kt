@@ -31,7 +31,6 @@ class ScribeTypographyTest {
             listOf(
                 R.font.roboto_regular to FontWeight.Normal,
                 R.font.roboto_medium to FontWeight.Medium,
-                R.font.roboto_semibold to FontWeight.SemiBold,
                 R.font.roboto_bold to FontWeight.Bold,
             ),
             fonts,

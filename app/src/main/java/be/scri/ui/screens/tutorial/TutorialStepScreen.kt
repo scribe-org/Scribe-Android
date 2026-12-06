@@ -431,7 +431,7 @@ fun TutorialStepScreen(
                         stringResource(R.string.i18n_app_keyboard_tutorial_next)
                     },
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
             )
         }
 
