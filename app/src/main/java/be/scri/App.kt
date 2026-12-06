@@ -323,6 +323,7 @@ fun ScribeApp(
                             onTutorialExit = {
                                 navController.popBackStack()
                             },
+                            isDarkTheme = isDarkTheme,
                             modifier = Modifier.padding(innerPadding),
                         )
                     }
