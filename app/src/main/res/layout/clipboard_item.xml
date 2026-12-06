@@ -3,18 +3,19 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_margin="5dp"
     android:background="@drawable/clipboard_item_bg"
     android:clickable="true"
     android:elevation="3dp"
     android:focusable="true"
     android:orientation="vertical"
     android:outlineProvider="background"
-    android:padding="8dp">
+    android:padding="12dp">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp">
+        android:layout_marginBottom="8dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -59,12 +60,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:maxLines="2"
-        android:gravity="center"
-        android:textColor="@color/text_color"
-        android:textSize="16sp"
-        android:textStyle="bold"
+        android:gravity="start"
+        android:lineSpacingExtra="2dp"
+        android:maxLines="5"
         android:paddingTop="2dp"
-        android:paddingBottom="4dp" />
+        android:paddingBottom="4dp"
+        android:textColor="@color/text_color"
+        android:textSize="14sp" />
 
 </LinearLayout>

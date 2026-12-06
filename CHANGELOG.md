@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Pre-populated the keyboard clipboard with pinned onboarding tip clips on first open ([#802](https://github.com/scribe-org/Scribe-Android/issues/802)).
+
 ### 🎨 Design
 
 - Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
