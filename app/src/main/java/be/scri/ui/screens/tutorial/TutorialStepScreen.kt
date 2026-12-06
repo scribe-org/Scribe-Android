@@ -7,7 +7,6 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +50,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.scri.R
-import be.scri.ui.theme.scribeColorResource
+import be.scri.ui.theme.scribeColorInt
 import kotlinx.coroutines.delay
 
 /**
@@ -103,6 +102,26 @@ fun isScribeKeyboardActive(context: Context): Boolean {
 }
 
 /**
+ * The tutorial success, error and next-button colors for [isDarkTheme].
+ * These follow Scribe's own dark setting, not the phone's night mode.
+ */
+internal data class TutorialStepColors(
+    val success: Color,
+    val error: Color,
+    val buttonLabel: Color,
+)
+
+internal fun tutorialStepColors(
+    context: Context,
+    isDarkTheme: Boolean,
+): TutorialStepColors =
+    TutorialStepColors(
+        success = Color(context.scribeColorInt(R.color.scribe_success, isDarkTheme)),
+        error = Color(context.scribeColorInt(R.color.scribe_delete, isDarkTheme)),
+        buttonLabel = Color(context.scribeColorInt(R.color.scribe_text, isDarkTheme)),
+    )
+
+/**
  * The reusable tutorial step screen component (Screens 1.1-4.0 from Figma).
  * This is the interactive lesson screen used by all tutorial chapters.
  * It displays an instruction, a text input field, validates the user's input,
@@ -115,6 +134,7 @@ fun isScribeKeyboardActive(context: Context): Boolean {
  * @param step The [TutorialStep] data for the current step.
  * @param onBackPress Callback when the back button is pressed.
  * @param onNextPress Callback when the Next/Finish button is pressed.
+ * @param isDarkTheme Whether Scribe's own dark mode setting is on, not the phone's night mode.
  * @param modifier Modifier for this composable.
  * @param isLastStep Whether this is the final step in the entire tutorial.
  */
@@ -124,6 +144,7 @@ fun TutorialStepScreen(
     step: TutorialStep,
     onBackPress: () -> Unit,
     onNextPress: () -> Unit,
+    isDarkTheme: Boolean,
     modifier: Modifier = Modifier,
     isLastStep: Boolean = false,
 ) {
@@ -158,7 +179,7 @@ fun TutorialStepScreen(
         return
     }
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val stepColors = tutorialStepColors(context, isDarkTheme)
     val backgroundColor = MaterialTheme.colorScheme.background
     val cardBackground = MaterialTheme.colorScheme.surface
     val textColor = MaterialTheme.colorScheme.onSurface
@@ -166,9 +187,9 @@ fun TutorialStepScreen(
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val primaryColor = MaterialTheme.colorScheme.primary
     val headerColor = MaterialTheme.colorScheme.onBackground
-    val successColor = scribeColorResource(R.color.scribe_success, dark = isDarkTheme)
-    val buttonContentColor = scribeColorResource(R.color.scribe_text, dark = isDarkTheme)
-    val errorColor = scribeColorResource(R.color.scribe_delete, dark = isDarkTheme)
+    val successColor = stepColors.success
+    val buttonContentColor = stepColors.buttonLabel
+    val errorColor = stepColors.error
 
     var userInput by rememberSaveable(step) { mutableStateOf("") }
 

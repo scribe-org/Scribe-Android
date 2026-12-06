@@ -43,10 +43,12 @@ private fun getCurrentScribeLanguage(context: Context): String {
  * Handles forward/backward navigation and tracks the user's current position.
  *
  * @param onTutorialExit Callback when the user exits the tutorial (back to About tab).
+ * @param isDarkTheme Whether Scribe's own dark mode setting is on, not the phone's night mode.
  */
 @Composable
 fun TutorialNavigator(
     onTutorialExit: () -> Unit,
+    isDarkTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var currentScreen by remember { mutableStateOf("home") }
@@ -143,6 +145,7 @@ fun TutorialNavigator(
                 chapterTitle = chapterTitle,
                 step = step,
                 isLastStep = isLastStep,
+                isDarkTheme = isDarkTheme,
                 onBackPress = {
                     when {
                         currentStepIndex > 0 -> {
