@@ -168,7 +168,7 @@ fun TutorialStepScreen(
     val headerColor = MaterialTheme.colorScheme.onBackground
     val successColor = scribeColorResource(R.color.scribe_success, dark = isDarkTheme)
     val buttonContentColor = scribeColorResource(R.color.scribe_text, dark = isDarkTheme)
-    val errorColor = Color(0xFFE53935)
+    val errorColor = scribeColorResource(R.color.scribe_delete, dark = isDarkTheme)
 
     var userInput by rememberSaveable(step) { mutableStateOf("") }
 

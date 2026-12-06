@@ -67,16 +67,37 @@ class ScribeComposeColorsTest {
     }
 
     @Test
+    fun hintDialogIconIsScribeButtonLikeTheConfirmationDialog() {
+        // Was #FDAD0D in both modes. Light is unchanged, dark moves to the button orange as Andrew asked on #812.
+        assertShared(R.color.scribe_button, light = 0xFFFDAD0D.toInt(), dark = 0xFFD17B0F.toInt())
+    }
+
+    @Test
+    fun linksAreAccentBlueInBothModes() {
+        // Update all and Keyboard settings were #4CADE6 in both modes. Dark is unchanged, light moves to #75CEFA.
+        assertShared(R.color.scribe_accent_blue, light = 0xFF75CEFA.toInt(), dark = 0xFF4CADE6.toInt())
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun hintIconLinksAndErrorFollowTheFlagOnANightDevice() {
+        assertShared(R.color.scribe_button, light = 0xFFFDAD0D.toInt(), dark = 0xFFD17B0F.toInt())
+        assertShared(R.color.scribe_accent_blue, light = 0xFF75CEFA.toInt(), dark = 0xFF4CADE6.toInt())
+    }
+
+    @Test
+    fun tutorialErrorIsScribeDeleteInBothModes() {
+        // Was #E53935 in both modes. Andrew asked for scribe_delete on #812, so one red for delete and errors.
+        assertShared(R.color.scribe_delete, light = 0xFFE4572E.toInt(), dark = 0xFFD11149.toInt())
+    }
+
+    @Test
     fun colorsKeptAsTheyAreStillDifferFromTheirNearestSharedName() {
         val context = context()
-        // The update-all and keyboard-settings links are #4CADE6 in both modes, scribe_accent_blue is lighter in light.
-        assertEquals(0xFF75CEFA.toInt(), context.scribeColorInt(R.color.scribe_accent_blue, dark = false))
-        // The confirmation dialog change button, scribe_key_special is the Figma value from #783.
-        // The change button is #AEB3BE in light and #202020 in dark.
+        // The confirmation dialog change button is #AEB3BE in light and #202020 in dark,
+        // scribe_key_special is the Figma value from #783.
         assertEquals(0xFFADB3BD.toInt(), context.scribeColorInt(R.color.scribe_key_special, dark = false))
         assertEquals(0xFF2D2D2D.toInt(), context.scribeColorInt(R.color.scribe_key_special, dark = true))
-        // The dialog icon tint is #FDAD0D in both modes, scribe_button is the darker orange in dark.
-        assertEquals(0xFFD17B0F.toInt(), context.scribeColorInt(R.color.scribe_button, dark = true))
     }
 
     private fun assertShared(

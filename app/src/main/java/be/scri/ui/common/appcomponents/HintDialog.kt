@@ -119,6 +119,7 @@ fun HintDialogContent(
     modifier: Modifier = Modifier,
 ) {
     val buttonColor = scribeColorResource(R.color.scribe_accent_blue, dark = isUserDarkMode)
+    val iconTint = scribeColorResource(R.color.scribe_button, dark = isUserDarkMode)
 
     val shadowColor = colorResource(R.color.light_key_shadow_color)
 
@@ -149,7 +150,7 @@ fun HintDialogContent(
                 Icon(
                     painter = painterResource(R.drawable.light_bulb_icon),
                     contentDescription = stringResource(R.string.i18n_app__global_hint),
-                    tint = Color(0xFFFDAD0D),
+                    tint = iconTint,
                     modifier =
                         Modifier
                             .padding(start = 8.dp, end = 12.dp)
