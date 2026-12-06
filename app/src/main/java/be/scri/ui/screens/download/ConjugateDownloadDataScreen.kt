@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +36,7 @@ import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.components.CircleClickableItemComp
 import be.scri.ui.common.components.LanguageItemComp
 import be.scri.ui.common.components.SwitchableItemComp
+import be.scri.ui.theme.scribeColorResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -170,7 +170,7 @@ fun ConjugateDownloadDataScreen(
                         )
                         Text(
                             text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
-                            color = colorResource(R.color.dark_scribe_blue),
+                            color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Medium,
                             modifier =
