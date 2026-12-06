@@ -4,10 +4,10 @@ package be.scri.ui.screens.tutorial
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +50,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.scri.R
-import be.scri.ui.theme.scribeColorResource
+import be.scri.ui.theme.scribeColorInt
+import be.scri.ui.theme.scribeColorScheme
 import kotlinx.coroutines.delay
 
 /**
@@ -102,6 +103,67 @@ fun isScribeKeyboardActive(context: Context): Boolean {
 }
 
 /**
+ * The tutorial success and error colors for [isDarkTheme].
+ * These follow Scribe's own dark setting, not the phone's night mode.
+ */
+internal data class TutorialStepColors(
+    val success: Color,
+    val error: Color,
+)
+
+internal fun tutorialStepColors(
+    context: Context,
+    isDarkTheme: Boolean,
+): TutorialStepColors =
+    TutorialStepColors(
+        success = Color(context.scribeColorInt(R.color.scribe_success, isDarkTheme)),
+        error = Color(context.scribeColorInt(R.color.scribe_delete, isDarkTheme)),
+    )
+
+/**
+ * The bottom step-button colors for [isDarkTheme].
+ * Same CTA recipe as "Start full tutorial": surfaceContainer, onPrimary and outline,
+ * following Scribe's own dark setting, not the phone's night mode.
+ */
+internal data class TutorialStepButtonColors(
+    val container: Color,
+    val label: Color,
+    val border: Color,
+)
+
+internal fun tutorialStepButtonColors(
+    context: Context,
+    isDarkTheme: Boolean,
+): TutorialStepButtonColors {
+    val scheme = context.scribeColorScheme(isDarkTheme)
+    return TutorialStepButtonColors(
+        container = scheme.surfaceContainer,
+        label = scheme.onPrimary,
+        border = scheme.outline,
+    )
+}
+
+/**
+ * The bottom button says Finish tutorial only on the last step of the last chapter
+ * (Noun plurals). Every other stage says Next, including the last step of an
+ * earlier chapter opened on its own.
+ */
+internal fun tutorialStepButtonIsFinish(
+    isLastChapter: Boolean,
+    isLastStepInChapter: Boolean,
+): Boolean = isLastChapter && isLastStepInChapter
+
+internal fun tutorialStepButtonLabelRes(
+    isLastChapter: Boolean,
+    isLastStepInChapter: Boolean,
+): Int =
+    if (tutorialStepButtonIsFinish(isLastChapter, isLastStepInChapter)) {
+        R.string.i18n_app_keyboard_tutorial_finish_tutorial
+    } else {
+        R.string.i18n_app_keyboard_tutorial_next
+    }
+
+/**
  * The reusable tutorial step screen component (Screens 1.1-4.0 from Figma).
  * This is the interactive lesson screen used by all tutorial chapters.
  * It displays an instruction, a text input field, validates the user's input,
@@ -114,6 +176,7 @@ fun isScribeKeyboardActive(context: Context): Boolean {
  * @param step The [TutorialStep] data for the current step.
  * @param onBackPress Callback when the back button is pressed.
  * @param onNextPress Callback when the Next/Finish button is pressed.
+ * @param isDarkTheme Whether Scribe's own dark mode setting is on, not the phone's night mode.
  * @param modifier Modifier for this composable.
  * @param isLastStep Whether this is the final step in the entire tutorial.
  */
@@ -123,6 +186,7 @@ fun TutorialStepScreen(
     step: TutorialStep,
     onBackPress: () -> Unit,
     onNextPress: () -> Unit,
+    isDarkTheme: Boolean,
     modifier: Modifier = Modifier,
     isLastStep: Boolean = false,
 ) {
@@ -157,17 +221,16 @@ fun TutorialStepScreen(
         return
     }
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val stepColors = tutorialStepColors(context, isDarkTheme)
+    val buttonColors = tutorialStepButtonColors(context, isDarkTheme)
     val backgroundColor = MaterialTheme.colorScheme.background
     val cardBackground = MaterialTheme.colorScheme.surface
     val textColor = MaterialTheme.colorScheme.onSurface
     val textSecondaryColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
     val dividerColor = MaterialTheme.colorScheme.outlineVariant
-    val primaryColor = MaterialTheme.colorScheme.primary
     val headerColor = MaterialTheme.colorScheme.onBackground
-    val successColor = scribeColorResource(R.color.scribe_success, dark = isDarkTheme)
-    val buttonContentColor = scribeColorResource(R.color.scribe_text, dark = isDarkTheme)
-    val errorColor = scribeColorResource(R.color.scribe_delete, dark = isDarkTheme)
+    val successColor = stepColors.success
+    val errorColor = stepColors.error
 
     var userInput by rememberSaveable(step) { mutableStateOf("") }
 
@@ -337,15 +400,21 @@ fun TutorialStepScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         // Next / Finish button
+        val buttonEnabled = validationState == InputValidationState.CORRECT
         Button(
             onClick = onNextPress,
-            enabled = validationState == InputValidationState.CORRECT,
+            enabled = buttonEnabled,
             colors =
                 ButtonDefaults.buttonColors(
-                    containerColor = primaryColor,
-                    contentColor = buttonContentColor,
-                    disabledContainerColor = primaryColor.copy(alpha = 0.5f),
-                    disabledContentColor = buttonContentColor.copy(alpha = 0.5f),
+                    containerColor = buttonColors.container,
+                    contentColor = buttonColors.label,
+                    disabledContainerColor = buttonColors.container.copy(alpha = 0.5f),
+                    disabledContentColor = buttonColors.label.copy(alpha = 0.5f),
+                ),
+            border =
+                BorderStroke(
+                    1.dp,
+                    buttonColors.border.copy(alpha = if (buttonEnabled) 1f else 0.5f),
                 ),
             shape = RoundedCornerShape(12.dp),
             modifier =

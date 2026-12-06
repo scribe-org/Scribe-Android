@@ -72,6 +72,7 @@ fun InstallationScreen(
     if (showTutorial) {
         TutorialNavigator(
             onTutorialExit = { showTutorial = false },
+            isDarkTheme = isDark,
         )
         return
     }
