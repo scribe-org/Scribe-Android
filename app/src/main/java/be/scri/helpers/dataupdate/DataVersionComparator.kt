@@ -2,6 +2,7 @@
 
 package be.scri.helpers.dataupdate
 
+import android.util.Log
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
@@ -60,8 +61,11 @@ object DataVersionComparator {
         if (value.isNullOrBlank()) return null
         return try {
             LocalDate.parse(value.take(DATE_LENGTH))
-        } catch (ignored: DateTimeParseException) {
+        } catch (e: DateTimeParseException) {
+            Log.w(TAG, "Ignoring unparseable data-version date: $value", e)
             null
         }
     }
+
+    private const val TAG = "DataVersionComparator"
 }

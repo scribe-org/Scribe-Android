@@ -300,7 +300,7 @@ class ConjugateDataDownloadViewModel(
                 }
 
             withContext(Dispatchers.Main) {
-                if (prefs.getString("last_conjugate_update_$langCode", null) != null &&
+                if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&
                     downloadStates[key] != DownloadState.Downloading
                 ) {
                     downloadStates[key] =
@@ -313,8 +313,6 @@ class ConjugateDataDownloadViewModel(
             Log.w("ConjugateDownloadVM", "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
-        } catch (e: DateTimeParseException) {
-            Log.w("ConjugateDownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
@@ -444,7 +442,7 @@ class ConjugateDataDownloadViewModel(
                 }
             }
 
-            prefs.edit().remove("last_conjugate_update_$langCode").apply()
+            prefs.edit().remove("$CONJUGATE_LAST_UPDATE_PREFIX$langCode").apply()
 
             withContext(Dispatchers.Main) {
                 downloadStates[key] = DownloadState.Ready

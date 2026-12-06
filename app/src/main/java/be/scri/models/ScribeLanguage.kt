@@ -60,7 +60,7 @@ enum class ScribeLanguage(
          * Returns the localized name resource for [isoCode], or null when Scribe has no such language.
          * Unlike [fromIsoCode], an unknown code is not treated as English.
          */
-        fun localizedNameRes(isoCode: String?): Int? {
+        fun nameResForIsoCode(isoCode: String?): Int? {
             if (isoCode.isNullOrBlank()) return null
             return entries
                 .firstOrNull { it.isoCode.equals(isoCode.trim(), ignoreCase = true) }
@@ -73,6 +73,6 @@ enum class ScribeLanguage(
         fun localizedNameOrCode(
             isoCode: String,
             localizedName: (Int) -> String,
-        ): String = localizedNameRes(isoCode)?.let(localizedName) ?: isoCode.uppercase()
+        ): String = nameResForIsoCode(isoCode)?.let(localizedName) ?: isoCode.uppercase()
     }
 }

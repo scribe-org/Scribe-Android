@@ -5,10 +5,11 @@ package be.scri.ui.screens.download
 /**
  * Decides when the "Regularly update data" switch may actually turn on.
  * A check whose result can never be shown is pointless, so turning it on needs notifications to be allowed:
- * the notification permission on Android 13 and newer, and notifications not blocked for the app in the
- * system settings on every version. When they are blocked, or the permission is denied, the switch stays off and the app notification
- * settings open instead. The change is applied only once notifications work, so nothing is saved or
- * scheduled for a blocked switch. Turning it off never needs anything.
+ * the notification permission on Android 13 and newer, and notifications not blocked for the app
+ * in the system settings on every version. When they are blocked, or the permission is denied,
+ * the switch stays off and the app notification settings open instead. The change is applied only
+ * once notifications work, so nothing is saved or scheduled for a blocked switch. Turning it off
+ * never needs anything.
  */
 internal class NotificationGatedToggle(
     private val needsPermission: () -> Boolean,

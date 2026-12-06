@@ -301,7 +301,7 @@ class DataDownloadViewModel(
 
             withContext(Dispatchers.Main) {
                 // Do not update state if data was deleted or is currently downloading.
-                if (prefs.getString("last_update_$langCode", null) != null &&
+                if (prefs.getString("$LAST_UPDATE_PREFIX$langCode", null) != null &&
                     downloadStates[key] != DownloadState.Downloading
                 ) {
                     downloadStates[key] =
@@ -314,8 +314,6 @@ class DataDownloadViewModel(
             Log.w("DownloadVM", "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             Log.w("DownloadVM", "Database error while checking updates for $key: ${e.message}")
-        } catch (e: DateTimeParseException) {
-            Log.w("DownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
@@ -445,7 +443,7 @@ class DataDownloadViewModel(
                 }
             }
 
-            prefs.edit().remove("last_update_$langCode").apply()
+            prefs.edit().remove("$LAST_UPDATE_PREFIX$langCode").apply()
 
             withContext(Dispatchers.Main) {
                 downloadStates[key] = DownloadState.Ready

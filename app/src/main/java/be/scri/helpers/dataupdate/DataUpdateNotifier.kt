@@ -2,6 +2,8 @@
 
 package be.scri.helpers.dataupdate
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -40,10 +42,10 @@ object DataUpdateNotifier {
         val manager = NotificationManagerCompat.from(context)
         val channelName = context.getString(R.string.i18n_app_download_menu_ui_update_data)
         val channel =
-            android.app.NotificationChannel(
+            NotificationChannel(
                 CHANNEL_ID,
                 channelName,
-                android.app.NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_LOW,
             )
         manager.createNotificationChannel(channel)
 

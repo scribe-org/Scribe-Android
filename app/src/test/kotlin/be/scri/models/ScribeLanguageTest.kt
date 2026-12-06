@@ -31,26 +31,26 @@ class ScribeLanguageTest {
     }
 
     @Test
-    fun localizedNameRes_mapsIsoCodesAndIgnoresCase() {
-        assertEquals(R.string.i18n_app__global_english, ScribeLanguage.localizedNameRes("en"))
-        assertEquals(R.string.i18n_app__global_french, ScribeLanguage.localizedNameRes("FR"))
-        assertEquals(R.string.i18n_app__global_swedish, ScribeLanguage.localizedNameRes("sv"))
+    fun nameResForIsoCode_mapsIsoCodesAndIgnoresCase() {
+        assertEquals(R.string.i18n_app__global_english, ScribeLanguage.nameResForIsoCode("en"))
+        assertEquals(R.string.i18n_app__global_french, ScribeLanguage.nameResForIsoCode("FR"))
+        assertEquals(R.string.i18n_app__global_swedish, ScribeLanguage.nameResForIsoCode("sv"))
     }
 
     @Test
     fun everyLanguageHasItsOwnLocalizedName() {
         ScribeLanguage.entries.forEach { language ->
-            assertEquals(language.localizedNameRes, ScribeLanguage.localizedNameRes(language.isoCode))
+            assertEquals(language.localizedNameRes, ScribeLanguage.nameResForIsoCode(language.isoCode))
             assertNotEquals(R.string.i18n_app_settings_menu_app_language, language.localizedNameRes)
         }
     }
 
     @Test
     fun unknownOrBlankIsoCodeHasNoLocalizedName() {
-        assertNull(ScribeLanguage.localizedNameRes("xx"))
-        assertNull(ScribeLanguage.localizedNameRes(""))
-        assertNull(ScribeLanguage.localizedNameRes(null))
-        assertNull(ScribeLanguage.localizedNameRes("  "))
+        assertNull(ScribeLanguage.nameResForIsoCode("xx"))
+        assertNull(ScribeLanguage.nameResForIsoCode(""))
+        assertNull(ScribeLanguage.nameResForIsoCode(null))
+        assertNull(ScribeLanguage.nameResForIsoCode("  "))
     }
 
     @Test

@@ -64,12 +64,11 @@ object DataUpdateScheduler {
     fun enqueueFollowUp(
         context: Context,
         delay: Duration,
-        userInitiated: Boolean,
     ) {
         WorkManager.getInstance(context).enqueueUniqueWork(
             WORK_NAME,
             ExistingWorkPolicy.APPEND_OR_REPLACE,
-            request(delay, userInitiated),
+            request(delay, userInitiated = false),
         )
     }
 

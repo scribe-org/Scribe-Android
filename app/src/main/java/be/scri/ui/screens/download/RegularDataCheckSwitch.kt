@@ -13,6 +13,8 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.scri.R
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.dataupdate.DataUpdateScheduler
@@ -32,6 +37,7 @@ import be.scri.ui.common.components.SwitchableItemComp
  * The label stays on the existing i18n string. Turning it on checks now, then once each month.
  * If the notification permission is denied on Android 13 and newer, the switch stays off.
  * If notifications are blocked for the app in the system settings, it stays off and those settings open.
+ * The switch also looks off, even if it was previously enabled, until notifications are allowed again.
  */
 @Composable
 fun RegularDataCheckSwitch(modifier: Modifier = Modifier) {
@@ -39,15 +45,27 @@ fun RegularDataCheckSwitch(modifier: Modifier = Modifier) {
     var enabled by remember {
         mutableStateOf(PreferencesHelper.getRegularlyCheckForDataUpdates(context))
     }
+    var notificationsAllowed by remember {
+        mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    enabled = PreferencesHelper.getRegularlyCheckForDataUpdates(context)
+                    notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val toggleHolder = remember { ToggleHolder() }
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (!granted) {
-                Log.i(TAG, "Notification permission denied. Data checks stay off.")
-            }
             toggleHolder.toggle?.onPermissionResult(granted)
         }
-    toggleHolder.toggle =
+    val toggle =
         remember(context, permissionLauncher) {
             NotificationGatedToggle(
                 needsPermission = { needsNotificationPermission(context) },
@@ -60,14 +78,21 @@ fun RegularDataCheckSwitch(modifier: Modifier = Modifier) {
                 },
             )
         }
+    SideEffect { toggleHolder.toggle = toggle }
 
     SwitchableItemComp(
         title = stringResource(R.string.i18n_app_download_menu_ui_update_data_regular_update),
-        isChecked = enabled,
+        isChecked = isRegularDataCheckSwitchOn(enabled, notificationsAllowed),
         onCheckedChange = { checked -> toggleHolder.toggle?.onUserToggle(checked) },
         modifier = modifier,
     )
 }
+
+/** The switch looks on only when it is saved on and notifications are still allowed. */
+internal fun isRegularDataCheckSwitchOn(
+    enabled: Boolean,
+    notificationsEnabled: Boolean,
+): Boolean = enabled && notificationsEnabled
 
 private fun needsNotificationPermission(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false

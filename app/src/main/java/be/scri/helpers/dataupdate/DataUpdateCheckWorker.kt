@@ -32,12 +32,12 @@ class DataUpdateCheckWorker(
                     object : UpdateNotifications {
                         override fun show(languageCodes: List<String>) = DataUpdateNotifier.show(context, languageCodes)
 
-                        override fun lastNotified(languageCode: String) = PreferencesHelper.getLastNotifiedDataUpdate(context, languageCode)
+                        override fun lastNotified(languageCode: String) = lastNotifiedDate(context, languageCode)
 
                         override fun save(
                             languageCode: String,
                             serverDate: String,
-                        ) = PreferencesHelper.setLastNotifiedDataUpdate(context, languageCode, serverDate)
+                        ) = saveNotifiedDate(context, languageCode, serverDate)
                     },
                 scheduleFollowUp = { followUp ->
                     val delay =
@@ -45,7 +45,7 @@ class DataUpdateCheckWorker(
                             DataUpdateFollowUp.NEXT_SLOT -> DataUpdateCalendar.delayUntilNextSlot(context)
                             DataUpdateFollowUp.AFTER_BATTERY_SAVER -> DataUpdateCalendar.batterySaverDelay(context)
                         }
-                    DataUpdateScheduler.enqueueFollowUp(context, delay, userInitiated = false)
+                    DataUpdateScheduler.enqueueFollowUp(context, delay)
                 },
             ).run(
                 userInitiated = inputData.getBoolean(DataUpdateScheduler.KEY_USER_INITIATED, false),
@@ -67,6 +67,17 @@ class DataUpdateCheckWorker(
             keyPrefix,
         )
     }
+
+    private fun lastNotifiedDate(
+        context: Context,
+        languageCode: String,
+    ): String? = PreferencesHelper.getLastNotifiedDataUpdate(context, languageCode)
+
+    private fun saveNotifiedDate(
+        context: Context,
+        languageCode: String,
+        serverDate: String,
+    ) = PreferencesHelper.setLastNotifiedDataUpdate(context, languageCode, serverDate)
 
     private fun isBatterySaverOn(context: Context): Boolean {
         val powerManager = context.getSystemService(PowerManager::class.java)

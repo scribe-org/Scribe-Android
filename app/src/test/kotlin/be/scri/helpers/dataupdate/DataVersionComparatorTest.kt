@@ -30,6 +30,13 @@ class DataVersionComparatorTest {
         assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01", ""))
         assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01", "not-a-date"))
         assertFalse(DataVersionComparator.isUpdateAvailable("not-a-date", "2024-06-01"))
+        // Unparseable values are ignored rather than thrown, including in a mixed version map.
+        assertFalse(
+            DataVersionComparator.anyVersionNewer(
+                "2024-01-01",
+                mapOf("verbs" to "not-a-date", "nouns" to "2024-01-01"),
+            ),
+        )
     }
 
     @Test
