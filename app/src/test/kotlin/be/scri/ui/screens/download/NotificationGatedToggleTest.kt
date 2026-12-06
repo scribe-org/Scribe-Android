@@ -52,17 +52,18 @@ class NotificationGatedToggleTest {
         h.toggle.onPermissionResult(granted = true)
 
         assertEquals(listOf(true), h.applied)
+        assertEquals(0, h.settingsOpened)
     }
 
     @Test
-    fun deniedPermissionLeavesTheSwitchOffAndSchedulesNothing() {
+    fun deniedPermissionLeavesTheSwitchOffAndOpensTheSettings() {
         val h = Harness(permissionMissing = true)
 
         h.toggle.onUserToggle(true)
         h.toggle.onPermissionResult(granted = false)
 
         assertEquals(emptyList<Boolean>(), h.applied)
-        assertEquals(0, h.settingsOpened)
+        assertEquals(1, h.settingsOpened)
     }
 
     @Test

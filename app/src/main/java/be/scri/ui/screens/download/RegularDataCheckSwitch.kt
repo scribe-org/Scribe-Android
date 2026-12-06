@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Log
@@ -75,10 +76,26 @@ private fun needsNotificationPermission(context: Context): Boolean {
 }
 
 private fun openNotificationSettings(context: Context) {
-    val intent =
+    openAppNotificationSettings(context.packageName, context::startActivity)
+}
+
+/**
+ * Opens the app's notification settings, or the app details screen if that one is missing.
+ * A device with neither does not crash.
+ */
+internal fun openAppNotificationSettings(
+    packageName: String,
+    startActivity: (Intent) -> Unit,
+) {
+    val notificationSettings =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    context.startActivity(intent)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    val appDetails =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+    runCatching { startActivity(notificationSettings) }
+        .recoverCatching { startActivity(appDetails) }
+        .onFailure { Log.w(TAG, "Could not open notification settings", it) }
 }
 
 /** Lets the permission callback reach the toggle that is created after the launcher. */

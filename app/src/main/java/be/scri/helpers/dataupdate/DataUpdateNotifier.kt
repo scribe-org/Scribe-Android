@@ -13,7 +13,6 @@ import be.scri.activities.MainActivity
 import be.scri.helpers.AppFlavor
 import be.scri.helpers.FlavorProvider
 import be.scri.models.ScribeLanguage
-import be.scri.ui.screens.settings.SettingsUtil
 
 /**
  * Posts one local notification naming the languages that have newer data.
@@ -92,17 +91,8 @@ object DataUpdateNotifier {
         )
     }
 
-    /**
-     * Returns the localized string resource for [isoCode], or null when Scribe has no such language.
-     * The name comes from [ScribeLanguage], so a newly added language is picked up here too.
-     */
-    internal fun languageNameRes(isoCode: String): Int? =
-        ScribeLanguage.entries
-            .firstOrNull { it.isoCode.equals(isoCode, ignoreCase = true) }
-            ?.let { SettingsUtil.getLocalizedLanguageName(it.displayName) }
-
     private fun languageName(
         context: Context,
         isoCode: String,
-    ): String = languageNameRes(isoCode)?.let(context::getString) ?: isoCode.uppercase()
+    ): String = ScribeLanguage.localizedNameOrCode(isoCode, context::getString)
 }

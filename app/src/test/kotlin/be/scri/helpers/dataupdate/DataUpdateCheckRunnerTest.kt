@@ -300,6 +300,29 @@ class DataUpdateCheckRunnerTest {
         }
 
     @Test
+    fun turningTheSwitchOnReportsAPendingUpdateAgain() =
+        runTest {
+            val h = Harness(onCheck = { withDates("fr" to "2025-01-10") })
+            h.lastNotified["fr"] = "2025-01-10"
+
+            h.runner().run(userInitiated = true, runAttemptCount = 0)
+
+            assertEquals(listOf(listOf("fr")), h.notified)
+            assertEquals("2025-01-10", h.lastNotified["fr"])
+        }
+
+    @Test
+    fun aScheduledRunStillSkipsAnAlreadyAnnouncedDate() =
+        runTest {
+            val h = Harness(onCheck = { withDates("fr" to "2025-01-10") })
+            h.lastNotified["fr"] = "2025-01-10"
+
+            h.runner().run(userInitiated = false, runAttemptCount = 0)
+
+            assertEquals(0, h.notified.size)
+        }
+
+    @Test
     fun theDateIsNotSavedWhenPostingTheNotificationFails() =
         runTest {
             val h =

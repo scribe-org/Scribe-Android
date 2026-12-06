@@ -17,7 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
-- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer language data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. The switch stays off if notifications are blocked, and opens the notification settings instead. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
+- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer language data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. Turning the switch back on reports a pending update right away. If notifications are not allowed, the switch stays off and opens the notification settings. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
 - Pre-populated the keyboard clipboard with pinned onboarding tip clips on first open ([#802](https://github.com/scribe-org/Scribe-Android/issues/802)).
 
 ### 🎨 Design

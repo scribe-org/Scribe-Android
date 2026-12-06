@@ -56,8 +56,9 @@ interface UpdateNotifications {
  * - If every language check fails, the run is retried until [MAX_ATTEMPTS] runs have been made,
  *   then it gives up and falls through to the next monthly slot.
  *   Some languages failing is not a failed run: updates that were found are still reported.
- * - A language is reported once per server date. A later run stays quiet about it until the server has
- *   something newer than the date we last notified about.
+ * - A scheduled run reports a language once per server date, and stays quiet about it until the server
+ *   has something newer than the date we last notified about. A run from the switch skips that filter,
+ *   so turning it back on reports a pending update right away.
  */
 class DataUpdateCheckRunner(
     private val isEnabled: () -> Boolean,
@@ -101,7 +102,7 @@ class DataUpdateCheckRunner(
             if (runAttemptCount + 1 < MAX_ATTEMPTS) return DataUpdateRunOutcome.RETRY
             Log.w(TAG, "Giving up after $MAX_ATTEMPTS attempts. Waiting for the next monthly check.")
         } else if (isEnabled()) {
-            notifyNewUpdates(result)
+            notifyNewUpdates(result, skipNotifiedFilter = userInitiated)
         }
 
         if (isEnabled()) scheduleFollowUp(DataUpdateFollowUp.NEXT_SLOT)
@@ -109,10 +110,20 @@ class DataUpdateCheckRunner(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun notifyNewUpdates(result: DataUpdateCheckResult) {
+    private fun notifyNewUpdates(
+        result: DataUpdateCheckResult,
+        skipNotifiedFilter: Boolean,
+    ) {
         val newLanguages =
-            result.languagesWithUpdates.filter { code ->
-                DataVersionComparator.isNewerThanNotified(notifications.lastNotified(code), result.latestServerDates[code])
+            if (skipNotifiedFilter) {
+                result.languagesWithUpdates
+            } else {
+                result.languagesWithUpdates.filter { code ->
+                    DataVersionComparator.isNewerThanNotified(
+                        notifications.lastNotified(code),
+                        result.latestServerDates[code],
+                    )
+                }
             }
         if (newLanguages.isEmpty()) return
         try {
