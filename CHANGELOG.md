@@ -15,13 +15,19 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🎨 Design
+
+- Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
+
+## Scribe-Android v1.2.0
+
 ### ✨ New Features
 
+- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer language data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. Turning the switch back on reports a pending update right away. If notifications are not allowed, the switch stays off and opens the notification settings. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
 - Pre-populated the keyboard clipboard with pinned onboarding tip clips on first open ([#802](https://github.com/scribe-org/Scribe-Android/issues/802)).
 
 ### 🎨 Design
 
-- Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Bundled Roboto fonts (regular, medium and bold) in `res/font` and pointed `Typography.kt` and XML `fontFamily` at them ([#785](https://github.com/scribe-org/Scribe-Android/issues/785)).
 - Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green, the download button label and the bottom bar grey. Small intentional changes agreed on the pull request: the hint dialog icon uses `scribe_button` like the confirmation dialog (darker orange in dark mode), the "Update all" and "Keyboard settings" links use `scribe_accent_blue` (lighter blue in light mode), and the tutorial's wrong-answer text uses `scribe_delete` instead of `#E53935` ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
 - The tutorial's success and error colors, and the step button (container, label and border), follow Scribe's own dark mode setting instead of the phone's night mode. The step button uses the same dark CTA styling as "Start full tutorial", and its label is Next on every stage except the last step of Noun plurals, which is Finish tutorial ([#818](https://github.com/scribe-org/Scribe-Android/issues/818)).

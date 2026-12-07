@@ -28,12 +28,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import be.scri.R
-import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
+import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.components.CircleClickableItemComp
-import be.scri.ui.common.components.SwitchableItemComp
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -49,9 +49,8 @@ fun ConjugateDownloadDataScreen(
     val context = LocalContext.current
     val sharedPref =
         remember(context) {
-            context.getSharedPreferences(PreferencesHelper.CONJUGATE_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+            context.getSharedPreferences(CONJUGATE_DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
         }
-    val regularlyUpdateData = remember { mutableStateOf(true) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
 
     val allLanguages: ImmutableList<LanguageItem> =
@@ -120,11 +119,7 @@ fun ConjugateDownloadDataScreen(
                                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
                             )
                         }
-                        SwitchableItemComp(
-                            title = stringResource(R.string.i18n_app_download_menu_ui_update_data_regular_update),
-                            isChecked = regularlyUpdateData.value,
-                            onCheckedChange = { regularlyUpdateData.value = it },
-                        )
+                        RegularDataCheckSwitch()
                     }
                 }
             }
@@ -153,7 +148,7 @@ fun ConjugateDownloadDataScreen(
                             state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
                             languageKey = lang.key,
                             prefs = sharedPref,
-                            timestampPrefix = PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX,
+                            timestampPrefix = CONJUGATE_LAST_UPDATE_PREFIX,
                         )
                     },
                 )

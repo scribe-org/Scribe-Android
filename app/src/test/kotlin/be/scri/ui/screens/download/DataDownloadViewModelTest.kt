@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import be.scri.R
 import be.scri.helpers.NetworkMonitor
-import be.scri.helpers.PreferencesHelper
+import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -52,7 +52,7 @@ class DataDownloadViewModelTest {
         sharedPreferencesEditor = mockk(relaxed = true)
 
         every {
-            application.getSharedPreferences(PreferencesHelper.DATA_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+            application.getSharedPreferences(DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
         } returns sharedPreferences
         every { application.filesDir } returns File(System.getProperty("java.io.tmpdir") ?: "")
         every { sharedPreferences.edit() } returns sharedPreferencesEditor

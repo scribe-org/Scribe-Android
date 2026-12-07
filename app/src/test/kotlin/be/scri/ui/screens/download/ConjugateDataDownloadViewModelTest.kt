@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import be.scri.R
 import be.scri.helpers.NetworkMonitor
-import be.scri.helpers.PreferencesHelper
+import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -51,7 +51,7 @@ class ConjugateDataDownloadViewModelTest {
         sharedPreferencesEditor = mockk(relaxed = true)
 
         every {
-            application.getSharedPreferences(PreferencesHelper.CONJUGATE_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+            application.getSharedPreferences(CONJUGATE_DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
         } returns sharedPreferences
         every { application.filesDir } returns File(System.getProperty("java.io.tmpdir") ?: "")
         every { sharedPreferences.edit() } returns sharedPreferencesEditor

@@ -44,12 +44,13 @@ import be.scri.R
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
+import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.LAST_UPDATE_PREFIX
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.appcomponents.InstallKeyboardButton
 import be.scri.ui.common.components.CircleClickableItemComp
 import be.scri.ui.common.components.LanguageItemComp
-import be.scri.ui.common.components.SwitchableItemComp
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
@@ -82,14 +83,13 @@ fun DownloadDataScreen(
 ) {
     val currentInitializeStates by rememberUpdatedState(downloadActions.initializeStates)
     val scrollState = rememberScrollState()
-    val regularlyUpdateData = remember { mutableStateOf(true) }
     val selectedLanguage = remember { mutableStateOf<LanguageItem?>(null) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
     val context = LocalContext.current
     val sharedPref = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
     val scribePrefs =
         remember(context) {
-            context.getSharedPreferences(PreferencesHelper.DATA_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
+            context.getSharedPreferences(DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
         }
     val installedKeyboardLanguages by viewModel.languages.collectAsState()
 
@@ -177,11 +177,7 @@ fun DownloadDataScreen(
                                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
                             )
                         }
-                        SwitchableItemComp(
-                            title = stringResource(R.string.i18n_app_download_menu_ui_update_data_regular_update),
-                            isChecked = regularlyUpdateData.value,
-                            onCheckedChange = { regularlyUpdateData.value = it },
-                        )
+                        RegularDataCheckSwitch()
                     }
                 }
             }
@@ -208,7 +204,7 @@ fun DownloadDataScreen(
                                 state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
                                 languageKey = lang.key,
                                 prefs = scribePrefs,
-                                timestampPrefix = PreferencesHelper.LAST_UPDATE_PREFIX,
+                                timestampPrefix = LAST_UPDATE_PREFIX,
                             )
                         },
                         onLanguageSelect = { selectedLanguage.value = it },

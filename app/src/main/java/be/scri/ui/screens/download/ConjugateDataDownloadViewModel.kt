@@ -15,9 +15,11 @@ import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
-import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
+import be.scri.helpers.dataupdate.DataVersionComparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -52,10 +54,7 @@ class ConjugateDataDownloadViewModel(
     internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
 
     private val prefs =
-        getApplication<Application>().getSharedPreferences(
-            PreferencesHelper.CONJUGATE_DOWNLOAD_PREFS,
-            Context.MODE_PRIVATE,
-        )
+        getApplication<Application>().getSharedPreferences(CONJUGATE_DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
     private val _checkUpdateState = MutableStateFlow(CheckUpdateState.Idle)
     val checkUpdateState = _checkUpdateState.asStateFlow()
 
@@ -81,7 +80,7 @@ class ConjugateDataDownloadViewModel(
                     ).lowercase()
 
             // Check if a timestamp exists in SharedPreferences.
-            val savedTimestamp = prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", null)
+            val savedTimestamp = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null)
 
             if (savedTimestamp != null) {
                 downloadStates[key] = DownloadState.Completed
@@ -105,12 +104,7 @@ class ConjugateDataDownloadViewModel(
     private fun isUpdateAvailable(
         localUpdatedAt: String,
         serverUpdatedAt: String?,
-    ): Boolean {
-        val localDate = LocalDate.parse(localUpdatedAt.take(10))
-        val serverDate = LocalDate.parse(serverUpdatedAt.orEmpty().take(10))
-
-        return serverDate.isAfter(localDate)
-    }
+    ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     private fun isValidTimestamp(value: String?): Boolean = runCatching { LocalDate.parse(value.orEmpty().take(10)) }.isSuccess
 
@@ -158,7 +152,7 @@ class ConjugateDataDownloadViewModel(
                     key.replaceFirstChar { it.uppercase() },
                 ).lowercase()
 
-        val localLastUpdate = prefs.getString("last_conjugate_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         // Store the job so we can cancel it later if needed.
         downloadJobs[key] =
@@ -171,6 +165,11 @@ class ConjugateDataDownloadViewModel(
                             RetrofitClient.apiService.getData(langCode)
                         }
                     val serverLastUpdate = response.contract.updatedAt
+
+                    // Comparator treats a bad timestamp as "not newer", which would skip the download.
+                    if (!forceDownload && !isValidTimestamp(serverLastUpdate)) {
+                        throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
+                    }
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
@@ -199,10 +198,7 @@ class ConjugateDataDownloadViewModel(
 
                     // Save timestamp only if both database and contract saved successfully.
                     if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
-                        prefs
-                            .edit()
-                            .putString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", serverLastUpdate)
-                            .apply()
+                        prefs.edit().putString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", serverLastUpdate).apply()
                     }
 
                     withContext(Dispatchers.Main) {
@@ -329,9 +325,7 @@ class ConjugateDataDownloadViewModel(
                 .getLanguageAlias(key.replaceFirstChar { it.uppercase() })
                 .lowercase()
 
-        val localLastUpdate =
-            prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", "1970-01-01")
-                ?: "1970-01-01"
+        val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
@@ -342,7 +336,7 @@ class ConjugateDataDownloadViewModel(
                 }
 
             withContext(Dispatchers.Main) {
-                if (prefs.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode", null) != null &&
+                if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&
                     downloadStates[key] != DownloadState.Downloading
                 ) {
                     downloadStates[key] =
@@ -355,8 +349,6 @@ class ConjugateDataDownloadViewModel(
             Log.w("ConjugateDownloadVM", "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
-        } catch (e: DateTimeParseException) {
-            Log.w("ConjugateDownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
@@ -488,7 +480,7 @@ class ConjugateDataDownloadViewModel(
                 }
             }
 
-            prefs.edit().remove("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}$langCode").apply()
+            prefs.edit().remove("$CONJUGATE_LAST_UPDATE_PREFIX$langCode").apply()
 
             withContext(Dispatchers.Main) {
                 downloadStates[key] = DownloadState.Ready

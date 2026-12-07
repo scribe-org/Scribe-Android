@@ -15,10 +15,6 @@ import be.scri.models.ScribeLanguage
 @Suppress("TooManyFunctions")
 object PreferencesHelper {
     const val SCRIBE_PREFS = "app_preferences"
-    const val DATA_DOWNLOAD_PREFS = "scribe_prefs"
-    const val CONJUGATE_DOWNLOAD_PREFS = "scribe_conjugate_prefs"
-    const val LAST_UPDATE_PREFIX = "last_update_"
-    const val LAST_CONJUGATE_UPDATE_PREFIX = "last_conjugate_update_"
     private const val PERIOD_ON_DOUBLE_TAP = "period_on_double_tap"
     private const val AUTO_SPACE_AFTER_PUNCTUATION = "auto_space_after_punctuation"
     private const val VIBRATE_ON_KEYPRESS = "vibrate_on_keypress"
@@ -33,6 +29,8 @@ object PreferencesHelper {
     private const val DEFAULT_KEYBOARD_LAYOUT = "default_keyboard_layout"
     private const val HOLD_FOR_ALT_KEYS = "hold_for_alt_keys"
     private const val INCREASE_TEXT_SIZE = "increase_text_size"
+    private const val REGULARLY_CHECK_FOR_DATA_UPDATES = "regularly_check_for_data_updates"
+    private const val LAST_NOTIFIED_DATA_UPDATE_PREFIX = "last_notified_data_update_"
     const val CLIPBOARD_ENABLED = "clipboard_enabled"
     const val CLIPBOARD_DEFAULTS_SEEDED = "clipboard_defaults_seeded"
 
@@ -655,6 +653,50 @@ object PreferencesHelper {
     fun getIncreaseTextSizePreference(context: Context): Boolean {
         val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
         return sharedPref.getBoolean(INCREASE_TEXT_SIZE, false)
+    }
+
+    /**
+     * Saves whether this install should check for new language data in the background.
+     * The default is off. The check notifies the user and does not download the data.
+     */
+    fun setRegularlyCheckForDataUpdates(
+        context: Context,
+        enabled: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit { putBoolean(REGULARLY_CHECK_FOR_DATA_UPDATES, enabled) }
+    }
+
+    /**
+     * Returns whether background data checks are enabled. Missing values are off.
+     */
+    fun getRegularlyCheckForDataUpdates(context: Context): Boolean {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getBoolean(REGULARLY_CHECK_FOR_DATA_UPDATES, false)
+    }
+
+    /**
+     * Saves the server date of the data update the user was last notified about for [languageCode].
+     * It keeps a pending update from being announced again every month.
+     */
+    fun setLastNotifiedDataUpdate(
+        context: Context,
+        languageCode: String,
+        serverDate: String,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit { putString("$LAST_NOTIFIED_DATA_UPDATE_PREFIX$languageCode", serverDate) }
+    }
+
+    /**
+     * Returns the server date of the data update last announced for [languageCode], or null if none was.
+     */
+    fun getLastNotifiedDataUpdate(
+        context: Context,
+        languageCode: String,
+    ): String? {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getString("$LAST_NOTIFIED_DATA_UPDATE_PREFIX$languageCode", null)
     }
 
     /** Saves the user's "Clipboard Enabled" preference.

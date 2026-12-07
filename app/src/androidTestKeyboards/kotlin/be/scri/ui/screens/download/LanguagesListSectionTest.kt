@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.scri.R
-import be.scri.helpers.PreferencesHelper
+import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.ImmutableList
@@ -48,7 +48,7 @@ class LanguagesListSectionTest {
                         state = states[lang.key] ?: DownloadState.Ready,
                         languageKey = lang.key,
                         prefs = sharedPreferences,
-                        timestampPrefix = PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX,
+                        timestampPrefix = CONJUGATE_LAST_UPDATE_PREFIX,
                     )
                 },
             )
@@ -76,10 +76,10 @@ class LanguagesListSectionTest {
     @Test
     fun withDownloadingPackHavingTimestamp_groupsAboveUpdateAll() {
         every {
-            sharedPreferences.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}de", null)
+            sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null)
         } returns "2026-01-01"
         every {
-            sharedPreferences.getString("${PreferencesHelper.LAST_CONJUGATE_UPDATE_PREFIX}en", null)
+            sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}en", null)
         } returns null
 
         setSection(
