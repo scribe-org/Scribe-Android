@@ -6,8 +6,13 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
+import be.scri.data.remote.ApiService
+import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -16,8 +21,11 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -25,7 +33,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,6 +41,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -220,6 +229,9 @@ class ConjugateDataDownloadViewModelTest {
                 every {
                     application.getString(R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date)
                 } returns "Already up to date!"
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_checking_updates)
+                } returns "Checking for updates..."
 
                 val viewModel = ConjugateDataDownloadViewModel(application)
                 viewModel.downloadStates["german"] = DownloadState.Completed
@@ -234,16 +246,149 @@ class ConjugateDataDownloadViewModelTest {
                 viewModel.handleDownloadAllLanguages()
                 runCurrent()
 
-                assertNull(viewModel.toastMessage.value)
+                assertEquals("Checking for updates...", viewModel.toastMessage.value)
+                assertEquals(CheckUpdateState.Checking, viewModel.checkUpdateState.value)
                 assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
 
                 gate.complete(Unit)
                 runCurrent()
 
                 assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
-                assertNull(viewModel.toastMessage.value)
+                assertEquals(CheckUpdateState.Idle, viewModel.checkUpdateState.value)
                 viewModel.downloadJobs["german"]?.cancel()
             } finally {
+                unmockkObject(NetworkMonitor)
+            }
+        }
+
+    @Test
+    fun handleDownloadAction_whenUpdateFails_keepsUpdateStateSoUpdateAllRetries() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            mockkObject(RetrofitClient)
+            try {
+                val apiService = mockk<ApiService>()
+                every { NetworkMonitor.isOnline(any()) } returns true
+                every { RetrofitClient.apiService } returns apiService
+                every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null) } returns "2026-01-01"
+                every {
+                    application.getString(R.string.i18n_app_download_error_network)
+                } returns "Network error: {error}"
+                coEvery { apiService.getData("de") } throws IOException("Network down")
+
+                val viewModel = ConjugateDataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Update
+                val toasts = mutableListOf<String>()
+                val toastCollector =
+                    launch(UnconfinedTestDispatcher(testScheduler)) {
+                        viewModel.toastMessage.collect { msg -> if (msg != null) toasts.add(msg) }
+                    }
+
+                viewModel.handleDownloadAllLanguages()
+                viewModel.downloadJobs["german"]?.join()
+                runCurrent()
+                toastCollector.cancel()
+
+                assertEquals(DownloadState.Update, viewModel.downloadStates["german"])
+                assertTrue(toasts.contains("Network error: Network down"))
+
+                val downloadGate = CompletableDeferred<be.scri.data.model.DataResponse>()
+                coEvery { apiService.getData("de") } coAnswers { downloadGate.await() }
+                viewModel.handleDownloadAllLanguages()
+                assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
+                viewModel.downloadJobs["german"]?.cancelAndJoin()
+            } finally {
+                unmockkObject(RetrofitClient)
+                unmockkObject(NetworkMonitor)
+            }
+        }
+
+    @Test
+    fun handleDownloadAllLanguages_whenCheckForNewDataStartsWhileWaiting_waitsForNewCheck() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            mockkObject(RetrofitClient)
+            try {
+                val apiService = mockk<ApiService>()
+                every { NetworkMonitor.isOnline(any()) } returns true
+                every { RetrofitClient.apiService } returns apiService
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_checking_updates)
+                } returns "Checking for updates..."
+                every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", any()) } returns "2026-01-01"
+                every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}fr", any()) } returns "2026-01-01"
+
+                val initGate = CompletableDeferred<Unit>()
+                val manualCheckGate = CompletableDeferred<DataVersionResponse>()
+                coEvery { apiService.getDataVersion("de") } returns
+                    DataVersionResponse("de", mapOf("verbs" to "2026-01-01"))
+                coEvery { apiService.getDataVersion("fr") } coAnswers { manualCheckGate.await() }
+                coEvery { apiService.getData("fr") } coAnswers { awaitCancellation() }
+
+                val viewModel = ConjugateDataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Completed
+                viewModel.downloadStates["french"] = DownloadState.Completed
+                viewModel.checkUpdateJobs["init"] = launch { initGate.await() }
+
+                viewModel.handleDownloadAllLanguages()
+                runCurrent()
+                assertEquals("Checking for updates...", viewModel.toastMessage.value)
+
+                viewModel.checkForNewData()
+                initGate.complete(Unit)
+                runCurrent()
+
+                assertEquals(CheckUpdateState.Checking, viewModel.checkUpdateState.value)
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["french"])
+
+                manualCheckGate.complete(DataVersionResponse("fr", mapOf("verbs" to "2026-02-01")))
+                runCurrent()
+
+                assertEquals(CheckUpdateState.Done, viewModel.checkUpdateState.value)
+                assertEquals(DownloadState.Downloading, viewModel.downloadStates["french"])
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
+                viewModel.downloadJobs["french"]?.cancelAndJoin()
+            } finally {
+                unmockkObject(RetrofitClient)
+                unmockkObject(NetworkMonitor)
+            }
+        }
+
+    @Test
+    fun handleDownloadAllLanguages_whenVersionCheckFails_showsCheckFailedToastInsteadOfUpToDate() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor)
+            mockkObject(RetrofitClient)
+            try {
+                val apiService = mockk<ApiService>()
+                every { NetworkMonitor.isOnline(any()) } returns true
+                every { RetrofitClient.apiService } returns apiService
+                every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null) } returns "2026-01-01"
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date)
+                } returns "Already up to date!"
+                every {
+                    application.getString(R.string.i18n_app_download_menu_ui_download_data_checking_updates)
+                } returns "Checking for updates..."
+                every {
+                    application.getString(R.string.i18n_app_download_error_update_check_failed)
+                } returns "Could not check for updates. Please try again."
+                coEvery { apiService.getDataVersion("de") } throws IOException("Timeout")
+
+                val viewModel = ConjugateDataDownloadViewModel(application)
+                viewModel.initializeStates(listOf("german"))
+                runCurrent()
+
+                assertTrue(viewModel.failedUpdateCheckKeys.contains("german"))
+
+                viewModel.handleDownloadAllLanguages()
+                runCurrent()
+
+                assertNotEquals("Already up to date!", viewModel.toastMessage.value)
+                assertEquals("Could not check for updates. Please try again.", viewModel.toastMessage.value)
+                assertEquals(CheckUpdateState.Idle, viewModel.checkUpdateState.value)
+            } finally {
+                unmockkObject(RetrofitClient)
                 unmockkObject(NetworkMonitor)
             }
         }

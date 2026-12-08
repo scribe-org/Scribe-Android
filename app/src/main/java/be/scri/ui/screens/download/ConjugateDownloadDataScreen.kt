@@ -143,6 +143,7 @@ fun ConjugateDownloadDataScreen(
                             { lang -> languagePendingDeletion.value = lang }
                         },
                     isDarkTheme = isDarkTheme,
+                    isCheckingUpdates = checkUpdateActions.checkUpdateState == CheckUpdateState.Checking,
                     isLanguageDownloaded = { lang ->
                         isPackDownloaded(
                             state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,

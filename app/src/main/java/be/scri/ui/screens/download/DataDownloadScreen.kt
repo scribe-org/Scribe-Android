@@ -7,14 +7,18 @@ import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -199,6 +203,7 @@ fun DownloadDataScreen(
                         languages = languages,
                         downloadStates = downloadActions.downloadStates,
                         isDarkTheme = isDarkTheme,
+                        isCheckingUpdates = checkUpdateActions.checkUpdateState == CheckUpdateState.Checking,
                         isLanguageDownloaded = { lang ->
                             isPackDownloaded(
                                 state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
@@ -346,6 +351,7 @@ internal fun LanguagesListSection(
     onDownloadAction: (String, Boolean) -> Unit,
     onDeleteAction: ((LanguageItem) -> Unit)? = null,
     isDarkTheme: Boolean = false,
+    isCheckingUpdates: Boolean = false,
     isLanguageDownloaded: (LanguageItem) -> Boolean = { lang ->
         val state = downloadStates[lang.key] ?: DownloadState.Ready
         state == DownloadState.Completed || state == DownloadState.Update
@@ -379,19 +385,30 @@ internal fun LanguagesListSection(
                     thickness = 1.dp,
                     modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
                 )
-                Text(
-                    text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
-                    color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Medium,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier =
                         Modifier
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
                             .align(Alignment.End)
                             .clickable {
                                 onDownloadAll()
-                            },
-                )
+                            }.padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    if (isCheckingUpdates) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
+                        color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
             }
             if (availableLanguages.isNotEmpty()) {
                 LanguageGroupRows(
