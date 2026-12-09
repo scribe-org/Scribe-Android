@@ -16,6 +16,9 @@ private const val DEFAULT_SHIFT_PERM_TOGGLE_SPEED = 500
 class ShiftHandler(
     private val ime: GeneralKeyboardIME,
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
+    private val keyboardFactory: (Context, Int, Int, Int) -> KeyboardBase = { context, xml, enterKeyType, width ->
+        KeyboardBase(context, xml, enterKeyType, width)
+    },
 ) {
     var lastShiftPressTS: Long
         get() = ime.lastShiftPressTS
@@ -56,12 +59,16 @@ class ShiftHandler(
                     ime.getPrimarySymbolKeyboardLayoutXML()
                 }
             ime.keyboard =
-                KeyboardBase(ime, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
-                    .also {
-                        keyboardView?.setKeyboard(it)
-                    }
+                keyboardFactory(ime, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
+                    .also { keyboardView?.setKeyboard(it) }
+
+            // Fix: previously this called handleModeChange(keyboardMode, ...) with the *old* mode.
+            // When coming from keyboardSymbolShift that mode is not keyboardLetters, so handleModeChange
+            // fell into its else-branch and switched to the letters keyboard, making it impossible to
+            // return from the "=\<" page to the "123" page. The only thing that call was needed for was
+            // the currency symbol setup, so we do that directly and stay on the symbols page.
             if (keyboardXml == R.xml.keys_symbols) {
-                handleModeChange(keyboardMode, keyboardView, ime)
+                ime.uiManager.setupCurrencySymbol(ime.language)
             }
         }
     }
@@ -87,7 +94,7 @@ class ShiftHandler(
                 ime.getKeyboardLayoutXML()
             }
         ime.keyboard =
-            KeyboardBase(context, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
+            keyboardFactory(context, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
                 .also {
                     if (ime.keyboardMode == ime.keyboardLetters) {
                         val wasShifted = it.mShiftState == SHIFT_ON_ONE_CHAR || it.mShiftState == SHIFT_ON_PERMANENT
