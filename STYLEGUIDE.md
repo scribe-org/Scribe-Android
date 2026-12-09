@@ -47,7 +47,7 @@ Use these named values for corners, borders and shadows instead of writing new n
 | Strong border | `ScribeBorderWidth.Strong` | `shape_border_width_strong` | 2dp |
 | Elevation | `ScribeElevation.None` to `.Large` | `shape_elevation_none` to `_large` | 0, 1, 2, 4, 8dp |
 
-`rounded_corner_radius_standard` (14dp) and `rounded_corner_radius_small` (4dp) stay as names for the large and extra small corners. `rounded_corner_radius_big` (10dp) is deprecated and has no uses. `command_button_corner_radius` and `bottom_sheet_corner_radius` keep their own values for each screen size.
+`rounded_corner_radius_standard` (14dp) and `rounded_corner_radius_small` stay as names for the large and extra small corners. `rounded_corner_radius_small` is 4dp by default, but 3dp in landscape and 6dp on w1240dp screens. `rounded_corner_radius_big` (10dp) is deprecated and has no uses. `command_button_corner_radius` and `bottom_sheet_corner_radius` keep their own values for each screen size.
 
 <sub><a href="#top">Back to top.</a></sub>
 

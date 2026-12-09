@@ -25,7 +25,7 @@ class ScribeShapesTest {
     // At 1x density, one dp is one px.
     private val density = Density(1f)
 
-    private fun cornerDp(shape: CornerBasedShape): Float = shape.topStart.toPx(Size(100f, 100f), density)
+    private fun cornerDp(shape: CornerBasedShape): Dp = shape.topStart.toPx(Size(100f, 100f), density).dp
 
     private fun dimenDp(
         @DimenRes id: Int,
@@ -38,11 +38,11 @@ class ScribeShapesTest {
 
     @Test
     fun cornerShapesHaveTheNamedSizes() {
-        assertEquals(4f, cornerDp(ScribeShapes.extraSmall), 0f)
-        assertEquals(8f, cornerDp(ScribeShapes.small), 0f)
-        assertEquals(12f, cornerDp(ScribeShapes.medium), 0f)
-        assertEquals(14f, cornerDp(ScribeShapes.large), 0f)
-        assertEquals(24f, cornerDp(ScribeShapes.extraLarge), 0f)
+        assertEquals(4.dp, cornerDp(ScribeShapes.extraSmall))
+        assertEquals(8.dp, cornerDp(ScribeShapes.small))
+        assertEquals(12.dp, cornerDp(ScribeShapes.medium))
+        assertEquals(14.dp, cornerDp(ScribeShapes.large))
+        assertEquals(24.dp, cornerDp(ScribeShapes.extraLarge))
     }
 
     @Test
@@ -69,11 +69,11 @@ class ScribeShapesTest {
 
     @Test
     fun dimensMatchTheComposeValues() {
-        assertDimen(4.dp, R.dimen.shape_corner_extra_small)
-        assertDimen(8.dp, R.dimen.shape_corner_small)
-        assertDimen(12.dp, R.dimen.shape_corner_medium)
-        assertDimen(14.dp, R.dimen.shape_corner_large)
-        assertDimen(24.dp, R.dimen.shape_corner_extra_large)
+        assertDimen(cornerDp(ScribeShapes.extraSmall), R.dimen.shape_corner_extra_small)
+        assertDimen(cornerDp(ScribeShapes.small), R.dimen.shape_corner_small)
+        assertDimen(cornerDp(ScribeShapes.medium), R.dimen.shape_corner_medium)
+        assertDimen(cornerDp(ScribeShapes.large), R.dimen.shape_corner_large)
+        assertDimen(cornerDp(ScribeShapes.extraLarge), R.dimen.shape_corner_extra_large)
         assertDimen(ScribeBorderWidth.Default, R.dimen.shape_border_width)
         assertDimen(ScribeBorderWidth.Strong, R.dimen.shape_border_width_strong)
         assertDimen(ScribeElevation.None, R.dimen.shape_elevation_none)
@@ -85,8 +85,8 @@ class ScribeShapesTest {
 
     @Test
     fun existingRadiusNamesKeepTheirValues() {
-        assertDimen(14.dp, R.dimen.rounded_corner_radius_standard)
-        assertDimen(4.dp, R.dimen.rounded_corner_radius_small)
+        assertDimen(cornerDp(ScribeShapes.large), R.dimen.rounded_corner_radius_standard)
+        assertDimen(cornerDp(ScribeShapes.extraSmall), R.dimen.rounded_corner_radius_small)
         assertDimen(10.dp, R.dimen.rounded_corner_radius_big)
         assertDimen(14.dp, R.dimen.command_button_corner_radius)
         assertDimen(24.dp, R.dimen.bottom_sheet_corner_radius)
