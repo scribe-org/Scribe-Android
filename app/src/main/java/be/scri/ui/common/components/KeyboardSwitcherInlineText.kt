@@ -71,7 +71,7 @@ fun KeyboardSwitcherInlineText(
                     InlineTextContent(
                         Placeholder(
                             width = 1.15.em,
-                            height = 1.15.em,
+                            height = 1.0.em,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                         ),
                     ) {
@@ -85,13 +85,13 @@ fun KeyboardSwitcherInlineText(
                 KEYBOARD_ICON_ID to
                     InlineTextContent(
                         Placeholder(
-                            width = 1.65.em,
-                            height = 1.0.em,
+                            width = 1.80.em,
+                            height = 0.90.em,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                         ),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.keyboard_light),
+                            painter = painterResource(R.drawable.ic_keyboard_switcher),
                             contentDescription = keyboardIconDescription,
                             tint = color,
                             modifier = Modifier.fillMaxSize(),
@@ -100,8 +100,8 @@ fun KeyboardSwitcherInlineText(
                 MIC_ICON_ID to
                     InlineTextContent(
                         Placeholder(
-                            width = 1.15.em,
-                            height = 1.15.em,
+                            width = 0.80.em,
+                            height = 1.05.em,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                         ),
                     ) {
