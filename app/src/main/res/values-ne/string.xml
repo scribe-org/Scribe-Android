@@ -90,6 +90,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">किबोर्ड सेटिङ्स खोल्नुहोस्</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">किबोर्डहरू</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">स्क्राइब सेटिङ्स खोल्नुहोस्</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">टाइप गर्दा, थिच्नुहोस् {globe_icon}/{keyboard_icon} किबोर्ड चयन गर्न (वा केही उपकरणहरूमा {mic_icon} लामो समय थिचिराख्नुहोस्)</string>
     <string name="i18n.app.installation.keyboard.text_1">चयन गर्नुहोस्</string>
     <string name="i18n.app.installation.keyboard.text_2">तपाईंले प्रयोग गर्न चाहनुभएका किबोर्डहरू सक्रिय गर्नुहोस्</string>
     <string name="i18n.app.installation.keyboard.text_3">टाइप गर्दा, थिच्नुहोस्</string>

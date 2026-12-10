@@ -136,6 +136,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">ಕೀಬೋರ್ಡ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">ಕೀಬೋರ್ಡ್‌ಗಳು</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Scribe ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">ಟೈಪ್ ಮಾಡುವಾಗ, ಒತ್ತಿರಿ {globe_icon}/{keyboard_icon} ಕೀಬೋರ್ಡ್‌ಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು (ಅಥವಾ ಕೆಲವು ಸಾಧನಗಳಲ್ಲಿ {mic_icon} ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ)</string>
     <string name="i18n.app.installation.keyboard.text_1">ಆಯ್ಕೆಮಾಡಿ</string>
     <string name="i18n.app.installation.keyboard.text_2">ನೀವು ಬಳಸಲು ಬಯಸುವ ಕೀಬೋರ್ಡ್‌ಗಳನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ</string>
     <string name="i18n.app.installation.keyboard.text_3">ಟೈಪ್ ಮಾಡುವಾಗ, ಒತ್ತಿರಿ</string>
@@ -149,7 +150,8 @@
     <string name="i18n.app.keyboard.scribe_key">Scribe ಕೀ</string>
     <string name="i18n.app.keyboard.suggestion">ಸಲಹೆ</string>
     <string name="i18n.app.keyboard.tutorial.chapters">ಟ್ಯುಟೋರಿಯಲ್ ಅಧ್ಯಾಯಗಳು</string>
-    <string name="i18n.app.keyboard.tutorial.description">ಈ ತ್ವರಿತ ಟ್ಯುಟೋರಿಯಲ್ ನಿಮ್ಮ ಎರಡನೇ ಭಾಷೆಯಲ್ಲಿ ಬರೆಯಲು ಬೆಂಬಲಿಸಲು Scribe ಅನ್ನು ಹೇಗೆ ಬಳಸುವುದು ಎಂಬುದನ್ನು ತೋರಿಸುತ್ತದೆ.\n\nಟೈಪ್ ಮಾಡುವಾಗ 🌐 ಒತ್ತುವ ಮೂಲಕ ನೀವು ಬಯಸಿದ Scribe ಕೀಬೋರ್ಡ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿರುವುದನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.</string>
+    <string name="i18n.app.keyboard.tutorial.description_android">ಈ ತ್ವರಿತ ಟ್ಯುಟೋರಿಯಲ್ ನಿಮ್ಮ ಎರಡನೇ ಭಾಷೆಯಲ್ಲಿ ಬರೆಯಲು ಬೆಂಬಲಿಸಲು Scribe ಅನ್ನು ಹೇಗೆ ಬಳಸುವುದು ಎಂಬುದನ್ನು ತೋರಿಸುತ್ತದೆ.\n\nಟೈಪ್ ಮಾಡುವಾಗ {globe_icon}/{keyboard_icon} ಒತ್ತುವ ಮೂಲಕ ನೀವು ಬಯಸಿದ Scribe ಕೀಬೋರ್ಡ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿರುವುದನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ (ಅಥವಾ ಕೆಲವು ಸಾಧನಗಳಲ್ಲಿ {mic_icon} ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ).</string>
+    <string name="i18n.app.keyboard.tutorial.description_ios">ಈ ತ್ವರಿತ ಟ್ಯುಟೋರಿಯಲ್ ನಿಮ್ಮ ಎರಡನೇ ಭಾಷೆಯಲ್ಲಿ ಬರೆಯಲು ಬೆಂಬಲಿಸಲು Scribe ಅನ್ನು ಹೇಗೆ ಬಳಸುವುದು ಎಂಬುದನ್ನು ತೋರಿಸುತ್ತದೆ.\n\nಟೈಪ್ ಮಾಡುವಾಗ {globe_icon} ಒತ್ತುವ ಮೂಲಕ ನೀವು ಬಯಸಿದ Scribe ಕೀಬೋರ್ಡ್ ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿರುವುದನ್ನು ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.</string>
     <string name="i18n.app.keyboard.tutorial.finish_tutorial">ಟ್ಯುಟೋರಿಯಲ್ ಮುಗಿಸಿ</string>
     <string name="i18n.app.keyboard.tutorial.next">ಮುಂದೆ</string>
     <string name="i18n.app.keyboard.tutorial.non_scribe_keyboard">ಸ್ಕ್ರೈಬ್ ಅಲ್ಲದ ಕೀಬೋರ್ಡ್</string>
@@ -161,7 +163,8 @@
     <string name="i18n.app.keyboard.tutorial.noun_plurals">ನಾಮಪದ ಬಹುವಚನ</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.instruction">Wikidata ನಲ್ಲಿರುವ ಯಾವುದೇ ನಾಮಪದದ ಬಹುವಚನವನ್ನು Scribe ಸುಲಭವಾಗಿ ಕಂಡುಹಿಡಿಯಬಹುದು. ನಿಮ್ಮ ಕೀಬೋರ್ಡ್‌ನ ಮೇಲಿನ-ಎಡ ಮೂಲೆಯಲ್ಲಿರುವ ಪೆನ್ಸಿಲ್‌ನಂತಹ Scribe ಕೀಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಮತ್ತು {plural} ಆಯ್ಕೆಮಾಡಿ.\n\nನಂತರ ನೀವು ಬಹುವಚನ ಬಯಸುವ ನಾಮಪದವನ್ನು ಬರೆಯಿರಿ, ▶ ಒತ್ತಿ, ಮತ್ತು ಬಹುವಚನ ನಿಮಗೆ ಸಿಗುತ್ತದೆ.</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.invalid_language">{language} ಗೆ ನಾಮಪದ ಬಹುವಚನಗಳು ಲಭ್ಯವಿಲ್ಲ ಏಕೆಂದರೆ ನಾಮಪದಗಳಿಗೆ ವ್ಯಾಕರಣ ವಚನ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಮುಂದಿನ ಟ್ಯುಟೋರಿಯಲ್‌ಗೆ ಮುಂದುವರಿಯಿರಿ.</string>
-    <string name="i18n.app.keyboard.tutorial.select_keyboard">Scribe ಕೀಬೋರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಲು 🌐 ಬಟನ್ ಒತ್ತಿ.</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_android">Scribe ಕೀಬೋರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಲು {globe_icon}/{keyboard_icon} ಒತ್ತಿ (ಅಥವಾ ಕೆಲವು ಸಾಧನಗಳಲ್ಲಿ {mic_icon} ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ).</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_ios">Scribe ಕೀಬೋರ್ಡ್ ಆಯ್ಕೆ ಮಾಡಲು {globe_icon} ಬಟನ್ ಒತ್ತಿ.</string>
     <string name="i18n.app.keyboard.tutorial.start_full_tutorial">ಪೂರ್ಣ ಟ್ಯುಟೋರಿಯಲ್ ಪ್ರಾರಂಭಿಸಿ</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation">ಕ್ರಿಯಾಪದ ಸಂಯೋಜನೆ</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation.instruction">Scribe Wikidata ನಲ್ಲಿ ಯಾವುದೇ ಕ್ರಿಯಾಪದವನ್ನು ಸಂಯೋಜಿಸಬಹುದು! ನಿಮ್ಮ ಕೀಬೋರ್ಡ್‌ನ ಮೇಲಿನ-ಎಡ ಮೂಲೆಯಲ್ಲಿರುವ ಪೆನ್ಸಿಲ್‌ನಂತಹ Scribe ಕೀಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ, ಮತ್ತು {conjugate} ಆಯ್ಕೆಮಾಡಿ.\n\nನೀವು ಸಂಯೋಜಿಸಲು ಬಯಸುವ ಕ್ರಿಯಾಪದವನ್ನು ಬರೆಯಿರಿ, ▶ ಒತ್ತಿ, ಮತ್ತು ಎಲ್ಲಾ ಕ್ರಿಯಾಪದ ಕಾಲಗಳ ಕೋಷ್ಟಕವನ್ನು ನೀವು ನೋಡುತ್ತೀರಿ. ನಿಮಗೆ ಬೇಕಾದುದನ್ನು ಆಯ್ಕೆಮಾಡಿ, ಅದು ಸೇರ್ಪಡೆಯಾಗುತ್ತದೆ!</string>
