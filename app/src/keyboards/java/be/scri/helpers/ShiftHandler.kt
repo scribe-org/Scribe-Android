@@ -62,11 +62,7 @@ class ShiftHandler(
                 keyboardFactory(ime, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
                     .also { keyboardView?.setKeyboard(it) }
 
-            // Fix: previously this called handleModeChange(keyboardMode, ...) with the *old* mode.
-            // When coming from keyboardSymbolShift that mode is not keyboardLetters, so handleModeChange
-            // fell into its else-branch and switched to the letters keyboard, making it impossible to
-            // return from the "=\<" page to the "123" page. The only thing that call was needed for was
-            // the currency symbol setup, so we do that directly and stay on the symbols page.
+            // Handle switching back to the primary number and symbols layout when on secondary.
             if (keyboardXml == R.xml.keys_symbols) {
                 ime.uiManager.setupCurrencySymbol(ime.language)
             }
