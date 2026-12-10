@@ -70,8 +70,8 @@ fun KeyboardSwitcherInlineText(
                 GLOBE_ICON_ID to
                     InlineTextContent(
                         Placeholder(
-                            width = 1.15.em,
-                            height = 1.0.em,
+                            width = 1.18.em,
+                            height = 1.08.em,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                         ),
                     ) {
@@ -85,8 +85,8 @@ fun KeyboardSwitcherInlineText(
                 KEYBOARD_ICON_ID to
                     InlineTextContent(
                         Placeholder(
-                            width = 1.80.em,
-                            height = 0.90.em,
+                            width = 1.18.em,
+                            height = 0.84.em,
                             placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
                         ),
                     ) {

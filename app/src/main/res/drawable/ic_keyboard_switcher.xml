@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="21dp"
-    android:height="11dp"
-    android:viewportWidth="42"
-    android:viewportHeight="22">
-    <!-- Top row of 5 dots -->
+    android:width="13dp"
+    android:height="10dp"
+    android:viewportWidth="26"
+    android:viewportHeight="20">
+    <!-- Top row of 4 dots -->
     <path
         android:fillColor="#000000"
-        android:pathData="M2,3.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M10.5,3.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M19,3.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M27.5,3.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M36,3.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
-    <!-- Middle row of 5 dots -->
+        android:pathData="M2,4 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M8,4 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M14,4 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M20,4 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+    <!-- Middle row of 4 dots -->
     <path
         android:fillColor="#000000"
-        android:pathData="M2,11 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M10.5,11 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M19,11 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M27.5,11 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M36,11 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+        android:pathData="M2,10 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M8,10 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M14,10 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M20,10 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
     <!-- Bottom row: side dots and spacebar pill -->
     <path
         android:fillColor="#000000"
-        android:pathData="M2,18.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M12.5,16.5 L29.5,16.5 A2,2 0 0,1 29.5,20.5 L12.5,20.5 A2,2 0 0,1 12.5,16.5 Z M36,18.5 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
+        android:pathData="M2,16 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z M10,14 L16,14 A2,2 0 0,1 16,18 L10,18 A2,2 0 0,1 10,14 Z M20,16 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 Z" />
 </vector>
