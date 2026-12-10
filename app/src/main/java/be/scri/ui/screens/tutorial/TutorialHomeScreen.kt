@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.appcomponents.InstallKeyboardButton
+import be.scri.ui.common.components.KeyboardSwitcherInlineText
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
@@ -145,8 +146,8 @@ fun TutorialHomeScreen(
             colors = CardDefaults.cardColors(containerColor = cardBackground),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = stringResource(R.string.i18n_app_keyboard_tutorial_description),
+            KeyboardSwitcherInlineText(
+                text = stringResource(R.string.i18n_app_keyboard_tutorial_description_android),
                 color = textColor,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(16.dp),

@@ -40,13 +40,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.scri.R
+import be.scri.ui.common.components.KeyboardSwitcherInlineText
 
 /**
  * Screen displayed when the user has a non-Scribe keyboard active during the tutorial.
- * Prompts the user to press the globe button to switch to a Scribe keyboard.
+ * Prompts the user to press the globe/keyboard icon (or long-hold the mic icon) to switch to a Scribe keyboard.
  *
  * The screen includes a focused text input field that automatically requests focus
- * on launch, ensuring the system keyboard appears so the user can tap the globe icon
+ * on launch, ensuring the system keyboard appears so the user can tap the switcher icon
  * to switch keyboards. Without this field, the keyboard would never appear and the
  * user would be stuck on this screen.
  *
@@ -132,8 +133,8 @@ fun WrongKeyboardScreen(
                 modifier = Modifier.padding(16.dp),
             ) {
                 // Instruction text
-                Text(
-                    text = stringResource(R.string.i18n_app_keyboard_tutorial_select_keyboard),
+                KeyboardSwitcherInlineText(
+                    text = stringResource(R.string.i18n_app_keyboard_tutorial_select_keyboard_android),
                     color = textColor,
                     fontSize = 15.sp,
                     lineHeight = 22.sp,
