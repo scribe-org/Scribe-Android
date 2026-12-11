@@ -81,8 +81,11 @@
     <string name="i18n.app.accessibility.clear">Clear</string>
     <string name="i18n.app.accessibility.copy_conjugation">Copy conjugation</string>
     <string name="i18n.app.accessibility.expand_tenses">Expand tenses</string>
+    <string name="i18n.app.accessibility.globe_icon">globe icon</string>
     <string name="i18n.app.accessibility.go_to_chapter">Go to {title}</string>
+    <string name="i18n.app.accessibility.keyboard_icon">keyboard icon</string>
     <string name="i18n.app.accessibility.leading_icon">Leading icon</string>
+    <string name="i18n.app.accessibility.mic_icon">microphone icon</string>
     <string name="i18n.app.accessibility.play_button">Play button</string>
     <string name="i18n.app.accessibility.right_arrow">Right Arrow</string>
     <string name="i18n.app.accessibility.search">Search</string>
