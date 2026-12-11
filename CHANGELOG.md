@@ -19,6 +19,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
 
+### 🐛 Bug Fixes
+
+- Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
+
 ## Scribe-Android v1.2.0
 
 ### ✨ New Features
