@@ -18,6 +18,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🎨 Design
 
 - Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
+- Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
+
+### 🌐 Localization
+
+- Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
 
 ## Scribe-Android v1.2.0
 
@@ -59,6 +64,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Word-by-word deletion now works properly on long backspace press when enabled in settings ([#774](https://github.com/scribe-org/Scribe-Android/issues/774)).
 - Auto-capitalization now activates after sentence-ending punctuation (`.`, `!`, `?`) when typing a space manually ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
 - Inconsistencies in BackspaceHandler were resolved so emojis delete as complete grapheme clusters without corrupting surrogate pairs, contractions with curly apostrophes delete as single words, and the shift state updates the keyboard view when backspace is pressed ([#807](https://github.com/scribe-org/Scribe-Android/issues/807)).
+- Tapping `?123` on the secondary symbols layout (`=\<`) now returns to the primary symbols layout instead of switching back to letters ([#830](https://github.com/scribe-org/Scribe-Android/pull/830)).
 
 ### 🔒 Security
 

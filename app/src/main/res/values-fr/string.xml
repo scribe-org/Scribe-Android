@@ -65,6 +65,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">Ouvrez les paramètres du clavier</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">Claviers</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Ouvrez les paramètres de Scribe</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">Lors de la saisie, appuyez sur {globe_icon}/{keyboard_icon} pour sélectionner le clavier (ou maintenez appuyé sur {mic_icon} sur certains appareils)</string>
     <string name="i18n.app.installation.keyboard.text_1">Sélectionner</string>
     <string name="i18n.app.installation.keyboard.text_2">Activez les claviers que vous souhaitez utiliser</string>
     <string name="i18n.app.installation.keyboard.text_3">Lors de la saisie, appuyez sur</string>
