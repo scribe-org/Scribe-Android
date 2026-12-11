@@ -47,4 +47,10 @@ class SqlIdentifierTest {
     fun quote_wrapsInDoubleQuotes() {
         assertEquals("\"columnName\"", SqlIdentifier.quote("columnName"))
     }
+
+    @Test
+    fun quote_escapesEmbeddedDoubleQuotes() {
+        assertEquals("\"col\"\" OR \"\"1\"\"=\"\"1\"", SqlIdentifier.quote("col\" OR \"1\"=\"1"))
+        assertEquals("\"\"\"\"\"\"", SqlIdentifier.quote("\"\""))
+    }
 }

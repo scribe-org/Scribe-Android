@@ -162,14 +162,15 @@ private fun getBackgroundColor(
         }
     }
 
-private fun getTextColor(
+internal fun getTextColor(
     downloadState: DownloadState,
     isDarkTheme: Boolean,
     colorScheme: androidx.compose.material3.ColorScheme,
 ): Color =
     when (downloadState) {
         DownloadState.Ready, DownloadState.Downloading, DownloadState.Update -> {
-            if (isDarkTheme) colorScheme.outline else Color.Black
+            // `scribe_on_button`: black in light and orange in dark.
+            colorScheme.onPrimary
         }
 
         DownloadState.Completed -> {

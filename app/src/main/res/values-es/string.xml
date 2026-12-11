@@ -65,6 +65,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">Abrir los ajustes del teclado</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">Teclados</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Abrir la configuración de Scribe</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">Al escribir, presiona {globe_icon}/{keyboard_icon} para seleccionar teclados (o mantén presionado {mic_icon} en algunos dispositivos)</string>
     <string name="i18n.app.installation.keyboard.text_1">Seleccionar</string>
     <string name="i18n.app.installation.keyboard.text_2">Activa los teclados que quieras utilizar</string>
     <string name="i18n.app.installation.keyboard.text_3">Al escribir, presiona</string>

@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -53,7 +52,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
+import be.scri.ui.common.components.KeyboardSwitcherInlineText
 import be.scri.ui.screens.tutorial.TutorialNavigator
+import be.scri.ui.theme.scribeColorResource
 
 /**
  * The installation page of the application with details for installing Scribe keyboards and downloading data.
@@ -72,18 +73,13 @@ fun InstallationScreen(
     if (showTutorial) {
         TutorialNavigator(
             onTutorialExit = { showTutorial = false },
+            isDarkTheme = isDark,
         )
         return
     }
 
     val layoutDirection = LocalLayoutDirection.current
     val localConfiguration = LocalConfiguration.current
-    val resource: Int =
-        if (isDark) {
-            R.drawable.keyboard_dark
-        } else {
-            R.drawable.keyboard_light
-        }
     val scrollState = rememberScrollState()
 
     val dynamicSpacing = localConfiguration.screenHeightDp.dp * 0.1f
@@ -157,7 +153,7 @@ fun InstallationScreen(
                             )
                             Text(
                                 text = stringResource(R.string.i18n_app_installation_keyboard_keyboard_settings),
-                                color = colorResource(R.color.dark_scribe_blue),
+                                color = scribeColorResource(R.color.scribe_accent_blue, dark = isDark),
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium,
                             )
@@ -176,7 +172,7 @@ fun InstallationScreen(
                             )
                         }
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                            verticalAlignment = Alignment.Top,
                             modifier = Modifier.padding(top = Dimensions.PaddingSmall),
                         ) {
                             Text(
@@ -184,23 +180,8 @@ fun InstallationScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
                             )
-                            Text(
-                                text = stringResource(R.string.i18n_app_installation_keyboard_text_3),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Image(
-                                painter = painterResource(resource),
-                                contentDescription = stringResource(R.string.i18n_app_installation_select_keyboard_icon_description),
-                                modifier =
-                                    Modifier
-                                        .size(30.dp)
-                                        .alpha(Alpha.HIGH)
-                                        .padding(horizontal = Dimensions.PaddingSmall),
-                                contentScale = ContentScale.Fit,
-                            )
-                            Text(
-                                text = stringResource(R.string.i18n_app_installation_keyboard_text_4),
+                            KeyboardSwitcherInlineText(
+                                text = stringResource(R.string.i18n_app_installation_keyboard_select_keyboards_android),
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
                             )

@@ -6,7 +6,7 @@
                 android:left="@dimen/normal_margin" android:right="@dimen/normal_margin"
                 android:state_pressed="true" android:top="@dimen/normal_margin">
                 <shape android:shape="rectangle">
-                    <solid android:color="@color/md_grey_600" />
+                    <solid android:color="@color/grey_icon" />
                     <corners android:radius="@dimen/medium_margin" />
                 </shape>
             </item>
