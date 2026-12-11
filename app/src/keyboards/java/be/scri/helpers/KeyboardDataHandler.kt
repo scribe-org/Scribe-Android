@@ -55,19 +55,32 @@ class KeyboardDataHandler {
     val isInitialized: Boolean
         get() = this::dbManagers.isInitialized
 
+    // Language and data version of the last load, so unchanged data is not reloaded on every field focus.
+    private var loadedDataKey: String? = null
+
     /**
      * Initializes the database managers using the given [context].
      */
-    fun initialize(context: Context) {
-        dbManagers = DatabaseManagers(context)
+    fun initialize(context: Context) = initialize(DatabaseManagers(context))
+
+    /**
+     * Initializes the handler with the given [managers]; also used by tests.
+     */
+    internal fun initialize(managers: DatabaseManagers) {
+        dbManagers = managers
         autocompletionManager = dbManagers.autocompletionManager
+        loadedDataKey = null
     }
 
     /**
-     * Loads dictionary, emoji, plural, gender, preposition, and conjugate data for [language].
+     * Loads dictionary, emoji, plural, gender, preposition, and autocompletion data for [language].
+     * Does nothing if this language's data is already loaded and its files have not changed since.
      */
     fun loadLanguageData(language: String) {
         val languageAlias = getLanguageAlias(language)
+        val dataKey = "$languageAlias|${dbManagers.getLanguageDataVersion(languageAlias)}"
+        if (dataKey == loadedDataKey) return
+
         dataContract = dbManagers.getLanguageContract(languageAlias)
         profanity = dbManagers.getProfanity(languageAlias)
         emojiKeywords = dbManagers.emojiManager.getEmojiKeywords(languageAlias)
@@ -89,9 +102,10 @@ class KeyboardDataHandler {
         autocompletionManager.loadWords(languageAlias, numbersColumns, profanity)
         caseAnnotation = dbManagers.prepositionManager.getCaseAnnotations(languageAlias)
 
-        val tempConjugateOutput = dbManagers.conjugateDataManager.getStructuredConjugations(languageAlias, dataContract, "describe")
-        conjugateOutput = if (tempConjugateOutput?.isEmpty() == true) null else tempConjugateOutput
-        conjugateLabels = dbManagers.conjugateDataManager.extractConjugateHeadings(dataContract, "coacha")
+        // Conjugations are looked up when the user conjugates a verb (see CommandHandler).
+        conjugateOutput = null
+        conjugateLabels = emptySet()
+        loadedDataKey = dataKey
     }
 
     /**
