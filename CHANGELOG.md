@@ -18,6 +18,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🎨 Design
 
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
+- Keyboard rows are 52dp instead of 58dp on phones in portrait, the extra space under the keyboard is 4dp instead of 10dp so the bottom row lines up with other keyboards, and the small number hints on the top row are smaller and sit in the top right corner of the key ([#792](https://github.com/scribe-org/Scribe-Android/issues/792)).
 
 ## Scribe-Android v1.2.0
 
