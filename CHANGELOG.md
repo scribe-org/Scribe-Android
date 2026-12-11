@@ -35,7 +35,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ♻️ Code Refactoring
 
 - Punctuation character sets were centralized in `Constants.kt` to avoid duplication and ensure consistent usage across `KeyHandler` and `SpaceKeyProcessor` ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
+<<<<<<< HEAD
+- Data managers now quote dynamic table and column names with `SqlIdentifier` for consistency, and `PluralFormsManager` and `GenderDataManager` have unit tests ([#811](https://github.com/scribe-org/Scribe-Android/issues/811)).
+=======
 - The unused Material color swatches (`md_*`), the `AppTheme` swatch styles and the unused `arrays.xml` color lists were removed. The few greys that are still used keep the same hex, so no pixel changes ([#786](https://github.com/scribe-org/Scribe-Android/issues/786)).
+>>>>>>> upstream/main
 
 ## Scribe-Android v1.1.0
 

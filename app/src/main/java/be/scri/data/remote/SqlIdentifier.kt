@@ -7,5 +7,9 @@ internal object SqlIdentifier {
 
     fun isValid(name: String): Boolean = VALID_IDENTIFIER.matches(name)
 
-    fun quote(name: String): String = "\"$name\""
+    /**
+     * Wraps [name] in double quotes for use as an SQL identifier.
+     * Embedded double quotes are doubled, as SQL requires, so the name can never end the quoted identifier early.
+     */
+    fun quote(name: String): String = "\"" + name.replace("\"", "\"\"") + "\""
 }

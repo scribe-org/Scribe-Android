@@ -31,9 +31,19 @@ class PluralFormsManagerTest {
         every { mockDatabaseFileManager.getLanguageDatabase("EN") } returns mockDatabase
         every { mockDataContract.nouns } returns mockNouns
         every { mockNouns.numbers } returns mapOf(1 to NumberPair("singular", "plural"))
+
+        // Mock: PRAGMA table_info(nouns) lists the "singular" and "plural" columns.
+        every { mockDatabase.rawQuery("PRAGMA table_info(nouns)", null) } answers {
+            mockk<Cursor>(relaxed = true) {
+                every { moveToFirst() } returns true
+                every { getColumnIndex("name") } returns 0
+                every { getString(0) } returnsMany listOf("singular", "plural")
+                every { moveToNext() } returnsMany listOf(true, false)
+            }
+        }
         every {
             mockDatabase.rawQuery(
-                "SELECT `singular`, `plural` FROM nouns WHERE `singular` = ? COLLATE NOCASE",
+                "SELECT \"singular\", \"plural\" FROM nouns WHERE \"singular\" = ? COLLATE NOCASE",
                 arrayOf(testWord),
             )
         } returns mockCursor
