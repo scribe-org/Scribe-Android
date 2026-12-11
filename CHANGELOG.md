@@ -23,6 +23,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
 
+### 🔒 Security
+
+- The keyboard no longer shows the typed word, autocompletions or suggestions in password and no-suggestions fields, and no longer looks up what is typed there ([#839](https://github.com/scribe-org/Scribe-Android/issues/839)).
+
 ## Scribe-Android v1.2.0
 
 ### ✨ New Features

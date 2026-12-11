@@ -38,6 +38,7 @@ class SuggestionHandler(
      */
     fun processLinguisticSuggestions(completedWord: String?) {
         linguisticSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         linguisticSuggestionRunnable =
             Runnable {
@@ -81,6 +82,7 @@ class SuggestionHandler(
 
     fun processWordSuggestions(completedWord: String?) {
         wordSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         wordSuggestionRunnable =
             Runnable {
@@ -135,6 +137,7 @@ class SuggestionHandler(
      */
     fun processEmojiSuggestions(currentWord: String?) {
         emojiSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         emojiSuggestionRunnable =
             Runnable {

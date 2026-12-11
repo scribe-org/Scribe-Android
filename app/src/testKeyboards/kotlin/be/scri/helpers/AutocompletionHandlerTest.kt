@@ -79,6 +79,19 @@ class AutocompletionHandlerTest {
     }
 
     @Test
+    fun processAutocomplete_sensitiveField_showsNothingAndSkipsLookup() {
+        every { ime.currentState } returns ScribeState.IDLE
+        every { ime.isSensitiveInput } returns true
+
+        autocompletionHandler.processAutocomplete("secret")
+
+        verify { ime.clearAutocomplete() }
+        verify(exactly = 0) { ime.updateTypedWordSuggestion(any()) }
+        verify(exactly = 0) { handler.postDelayed(any<Runnable>(), any()) }
+        verify(exactly = 0) { ime.getAutocompletions(any(), any(), any()) }
+    }
+
+    @Test
     fun processAutocomplete_withWord_updatesTypedWordSuggestion() {
         val runnableSlot = slot<Runnable>()
         every { handler.postDelayed(capture(runnableSlot), any()) } returns true
