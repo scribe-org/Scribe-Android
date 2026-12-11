@@ -3,7 +3,6 @@
 package be.scri.helpers
 
 import android.content.Context
-import android.util.Log
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import be.scri.helpers.KeyboardIMEContext.Companion.COMMIT_TEXT_CURSOR_POSITION
@@ -341,7 +340,6 @@ class KeyHandler(
         editor.apply()
 
         ime.updateUI()
-        Log.d(TAG, "New conjugate_index: $currentValue")
     }
 
     /**

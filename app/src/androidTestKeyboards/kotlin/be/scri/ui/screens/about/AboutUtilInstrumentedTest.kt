@@ -165,8 +165,6 @@ class AboutUtilInstrumentedTest {
      */
     @Test
     fun testGetFeedbackAndSupportList() {
-        println("Testing getFeedbackAndSupportList...")
-
         var tutorialClicked = false
         var rateClicked = false
         var mailClicked = false
@@ -233,8 +231,6 @@ class AboutUtilInstrumentedTest {
         assertThat(rateClicked).isTrue()
         assertThat(mailClicked).isTrue()
         assertThat(resetHintsClicked).isTrue()
-
-        println("getFeedbackAndSupportList test passed!")
     }
 
     /**
@@ -243,8 +239,6 @@ class AboutUtilInstrumentedTest {
      */
     @Test
     fun testGetLegalListItems() {
-        println("Testing getLegalListItems...")
-
         var privacyPolicyClicked = false
         var thirdPartyLicensesClicked = false
         var extractedItems: List<ScribeItem> = emptyList()
@@ -292,8 +286,6 @@ class AboutUtilInstrumentedTest {
         // Verify callbacks were triggered.
         assertThat(privacyPolicyClicked).isTrue()
         assertThat(thirdPartyLicensesClicked).isTrue()
-
-        println("getLegalListItems test passed!")
     }
 
     /**
@@ -301,15 +293,11 @@ class AboutUtilInstrumentedTest {
      */
     @Test
     fun testExternalLinksConstants() {
-        println("Testing ExternalLinks constants...")
-
         // Test that external links are properly defined.
         assertThat(ExternalLinks.GITHUB_SCRIBE).isNotEmpty()
         assertThat(ExternalLinks.GITHUB_ISSUES).isNotEmpty()
         assertThat(ExternalLinks.GITHUB_RELEASES).isNotEmpty()
         assertThat(ExternalLinks.MATRIX).isNotEmpty()
         assertThat(ExternalLinks.MASTODON).isNotEmpty()
-
-        println("ExternalLinks constants test passed!")
     }
 }
