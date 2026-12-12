@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-
 package be.scri.ui.screens.download
 
 import android.app.Application
@@ -10,31 +8,35 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import be.scri.R
-import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
-import be.scri.helpers.data.ContractDataLoader
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
+import be.scri.helpers.dataupdate.DataDownloadWorker
 import be.scri.helpers.dataupdate.DataVersionComparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
 
@@ -44,8 +46,6 @@ class ConjugateDataDownloadViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     val downloadStates = mutableStateMapOf<String, DownloadState>()
-    private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
-
     @VisibleForTesting
     internal val downloadJobs = ConcurrentHashMap<String, Job>()
 
@@ -61,6 +61,15 @@ class ConjugateDataDownloadViewModel(
 
     private var checkUpdateJob: Job? = null
 
+    private val workManager: WorkManager? = try {
+        WorkManager.getInstance(application)
+    } catch (_: Exception) {
+        null
+    }
+    private val observedWorkIds = ConcurrentHashMap<String, UUID>()
+    private val observerJobs = ConcurrentHashMap<String, Job>()
+    private var activeDownloadsObserverStarted = false
+
     /**
      * Initializes the download states for the provided languages.
      *
@@ -70,11 +79,7 @@ class ConjugateDataDownloadViewModel(
         languages.forEach { key ->
             if (downloadStates.containsKey(key)) return@forEach
 
-            val langCode =
-                LanguageMappingConstants
-                    .getLanguageAlias(
-                        key.replaceFirstChar { it.uppercase() },
-                    ).lowercase()
+            val langCode = langCodeFor(key)
 
             // Check if a timestamp exists in SharedPreferences.
             val savedTimestamp = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null)
@@ -89,6 +94,7 @@ class ConjugateDataDownloadViewModel(
         // After initializing, check for updates on all Completed languages.
         checkAllForUpdates()
         _checkUpdateState.value = CheckUpdateState.Idle
+        observeActiveDownloads()
     }
 
     /**
@@ -103,7 +109,11 @@ class ConjugateDataDownloadViewModel(
         serverUpdatedAt: String?,
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
-    private fun isValidTimestamp(value: String?): Boolean = runCatching { LocalDate.parse(value.orEmpty().take(10)) }.isSuccess
+    private fun langCodeFor(key: String): String =
+        LanguageMappingConstants
+            .getLanguageAlias(
+                key.replaceFirstChar { it.uppercase() },
+            ).lowercase()
 
     /**
      * Handles the download action for conjugate data (verbs only).
@@ -122,9 +132,7 @@ class ConjugateDataDownloadViewModel(
 
         val currentState = downloadStates[key] ?: DownloadState.Ready
         val displayLang = key.replaceFirstChar { it.uppercase() }
-        if (forceDownload) {
-            downloadJobs[key]?.cancel()
-        } else {
+        if (!forceDownload) {
             if (currentState == DownloadState.Downloading) {
                 return
             }
@@ -140,120 +148,27 @@ class ConjugateDataDownloadViewModel(
             }
         }
 
-        // Set to downloading before hitting the network.
+        val langCode = langCodeFor(key)
+        val request =
+            OneTimeWorkRequestBuilder<DataDownloadWorker>()
+                .setInputData(
+                    workDataOf(
+                        DataDownloadWorker.KEY_LANGUAGE to key,
+                        DataDownloadWorker.KEY_LANG_CODE to langCode,
+                        DataDownloadWorker.KEY_IS_CONJUGATE to true,
+                        DataDownloadWorker.KEY_FORCE to forceDownload,
+                    ),
+                ).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .addTag(DataDownloadWorker.workTag(true))
+                .build()
+
         downloadStates[key] = DownloadState.Downloading
-
-        val langCode =
-            LanguageMappingConstants
-                .getLanguageAlias(
-                    key.replaceFirstChar { it.uppercase() },
-                ).lowercase()
-
-        val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
-
-        // Store the job so we can cancel it later if needed.
-        downloadJobs[key] =
-            viewModelScope.launch(Dispatchers.IO) {
-                downloadSemaphore.acquire()
-                try {
-                    // Fetch API.
-                    val response =
-                        withTimeout(300_000) {
-                            RetrofitClient.apiService.getData(langCode)
-                        }
-                    val serverLastUpdate = response.contract.updatedAt
-
-                    // Comparator treats a bad timestamp as "not newer", which would skip the download.
-                    if (!forceDownload && !isValidTimestamp(serverLastUpdate)) {
-                        throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
-                    }
-
-                    // Always download when forcing, or when update is available.
-                    val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
-                    if (updateNeeded) {
-                        val dbHelper = ConjugateDynamicDbHelper(getApplication(), langCode)
-                        dbHelper.syncConjugateDatabase(response)
-                    }
-
-                    // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-                    val contractLoader = ContractDataLoader(getApplication())
-                    val contractReady =
-                        if (updateNeeded) {
-                            contractLoader.downloadAndSaveContract(langCode)
-                        } else {
-                            contractLoader.loadOrDownloadContract(langCode) != null
-                        }
-                    if (!contractReady) {
-                        val template =
-                            getApplication<Application>().getString(
-                                R.string.i18n_app_download_error_server,
-                            )
-                        val errorMsg = StringUtils.formatStringWithParams(template, "Contract download failed")
-                        updateErrorState(key, errorMsg)
-                        return@launch
-                    }
-
-                    // Save timestamp only if both database and contract saved successfully.
-                    if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
-                        prefs.edit().putString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", serverLastUpdate).apply()
-                    }
-
-                    withContext(Dispatchers.Main) {
-                        downloadStates[key] = DownloadState.Completed
-                        val msg =
-                            if (updateNeeded) {
-                                val template =
-                                    getApplication<Application>().getString(
-                                        R.string.i18n_app_download_menu_ui_conjugate_data_download_success,
-                                    )
-                                StringUtils.formatStringWithParams(template, displayLang)
-                            } else {
-                                getApplication<Application>().getString(
-                                    R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date,
-                                )
-                            }
-                        showToast(msg)
-                    }
-                } catch (e: IOException) {
-                    val template =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_network,
-                        )
-                    val errorMsg = StringUtils.formatStringWithParams(template, e.message ?: "")
-                    updateErrorState(key, errorMsg)
-                } catch (e: SQLiteException) {
-                    val template =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_database,
-                        )
-                    val errorMsg = StringUtils.formatStringWithParams(template, e.message ?: "")
-                    updateErrorState(key, errorMsg)
-                } catch (e: HttpException) {
-                    val template =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_server,
-                        )
-                    val errorMsg = StringUtils.formatStringWithParams(template, e.code().toString())
-                    updateErrorState(key, errorMsg)
-                } catch (e: DateTimeParseException) {
-                    val errorMsg =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_invalid_response,
-                        )
-                    updateErrorState(key, errorMsg)
-                } catch (e: TimeoutCancellationException) {
-                    val errorMsg =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_timeout,
-                        )
-                    updateErrorState(key, errorMsg)
-                    throw e
-                } finally {
-                    // Clean up the job reference when done.
-                    downloadSemaphore.release()
-                    coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
-                }
-            }
+        workManager?.enqueueUniqueWork(
+            DataDownloadWorker.uniqueWorkName(true, langCode),
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
+        observeWork(key, request.id)
     }
 
     /**
@@ -274,6 +189,109 @@ class ConjugateDataDownloadViewModel(
         }
     }
 
+    private fun observeWork(
+        key: String,
+        id: UUID,
+    ) {
+        observedWorkIds[key] = id
+        observerJobs.remove(key)?.cancel()
+        observerJobs[key] =
+            viewModelScope.launch {
+                workManager?.getWorkInfoByIdFlow(id) ?: kotlinx.coroutines.flow.emptyFlow().collect { info ->
+                    if (info == null) return@collect
+                    when (info.state) {
+                        WorkInfo.State.ENQUEUED,
+                        WorkInfo.State.BLOCKED,
+                        WorkInfo.State.RUNNING,
+                        -> {
+                            downloadStates[key] = DownloadState.Downloading
+                        }
+
+                        WorkInfo.State.SUCCEEDED -> {
+                            downloadStates[key] = DownloadState.Completed
+                            val msg = info.outputData.getString(DataDownloadWorker.KEY_MESSAGE)
+                            if (!msg.isNullOrBlank()) showToast(msg)
+                            cleanupObserver(key, id)
+                        }
+
+                        WorkInfo.State.FAILED -> {
+                            downloadStates[key] = DownloadState.Ready
+                            val msg = info.outputData.getString(DataDownloadWorker.KEY_ERROR)
+                            if (!msg.isNullOrBlank()) showToast(msg)
+                            cleanupObserver(key, id)
+                        }
+
+                        WorkInfo.State.CANCELLED -> {
+                            val langCode = langCodeFor(key)
+                            val hasData = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null
+                            downloadStates[key] = if (hasData) DownloadState.Completed else DownloadState.Ready
+                            cleanupObserver(key, id)
+                        }
+                    }
+                }
+            }
+    }
+
+    private fun cleanupObserver(
+        key: String,
+        id: UUID,
+    ) {
+        if (observedWorkIds[key] == id) {
+            observedWorkIds.remove(key)
+            observerJobs.remove(key)?.cancel()
+        }
+    }
+
+    private fun observeActiveDownloads() {
+        if (activeDownloadsObserverStarted) {
+            reconcileKnownLanguages()
+            return
+        }
+        activeDownloadsObserverStarted = true
+        val wm = workManager ?: return
+        viewModelScope.launch {
+            wm.getWorkInfosByTagFlow(DataDownloadWorker.workTag(true)).collect { _ ->
+                reconcileKnownLanguages()
+            }
+        }
+    }
+
+    private fun reconcileKnownLanguages() {
+        downloadStates.keys.forEach { key ->
+            val langCode = langCodeFor(key)
+            val uniqueName = DataDownloadWorker.uniqueWorkName(true, langCode)
+            viewModelScope.launch {
+                val workInfos = withContext(Dispatchers.IO) { (workManager?.getWorkInfosForUniqueWork(uniqueName)?.get() ?: emptyList()) }
+                val active = workInfos.firstOrNull { !it.state.isFinished }
+                if (active != null) {
+                    downloadStates[key] = DownloadState.Downloading
+                    if (observedWorkIds[key] != active.id) observeWork(key, active.id)
+                } else {
+                    val finished = workInfos.firstOrNull { it.state.isFinished }
+                    if (finished != null && !observedWorkIds.containsKey(key)) {
+                        when (finished.state) {
+                            WorkInfo.State.SUCCEEDED -> {
+                                downloadStates[key] = DownloadState.Completed
+                            }
+
+                            WorkInfo.State.FAILED -> {
+                                val hasData = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null
+                                downloadStates[key] = if (hasData) DownloadState.Completed else DownloadState.Ready
+                            }
+
+                            WorkInfo.State.CANCELLED -> {
+                                val hasData = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null
+                                downloadStates[key] = if (hasData) DownloadState.Completed else DownloadState.Ready
+                            }
+
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Checks for available updates using the data version API.
      * Sets state to Update if server has newer data.
@@ -284,10 +302,7 @@ class ConjugateDataDownloadViewModel(
         val currentState = downloadStates[key] ?: DownloadState.Ready
         if (currentState == DownloadState.Downloading) return
 
-        val langCode =
-            LanguageMappingConstants
-                .getLanguageAlias(key.replaceFirstChar { it.uppercase() })
-                .lowercase()
+        val langCode = langCodeFor(key)
 
         val localLastUpdate = prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
@@ -375,23 +390,6 @@ class ConjugateDataDownloadViewModel(
     }
 
     /**
-     * Updates the error state for a given key and shows a toast message.
-     *
-     * @param key The key identifying the download item.
-     * @param message The error message to display in the toast.
-     */
-    private suspend fun updateErrorState(
-        key: String,
-        message: String,
-    ) {
-        withContext(Dispatchers.Main) {
-            // Reset status so user can retry.
-            downloadStates[key] = DownloadState.Ready
-            showToast(message)
-        }
-    }
-
-    /**
      * Cancels all ongoing downloads.
      */
     override fun onCleared() {
@@ -400,6 +398,8 @@ class ConjugateDataDownloadViewModel(
         downloadJobs.clear()
         checkUpdateJobs.values.forEach { it.cancel() }
         checkUpdateJobs.clear()
+        observerJobs.values.forEach { it.cancel() }
+        observerJobs.clear()
     }
 
     /**
@@ -420,11 +420,8 @@ class ConjugateDataDownloadViewModel(
         // Cancel any in-flight version check for this language.
         checkUpdateJobs.remove(key)?.cancel()
 
-        val langCode =
-            LanguageMappingConstants
-                .getLanguageAlias(
-                    key.replaceFirstChar { it.uppercase() },
-                ).lowercase()
+        val langCode = langCodeFor(key)
+        workManager?.cancelUniqueWork(DataDownloadWorker.uniqueWorkName(true, langCode))
 
         viewModelScope.launch(dispatcher) {
             downloadJobs.remove(key)?.cancelAndJoin()
