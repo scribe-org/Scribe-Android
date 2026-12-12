@@ -213,6 +213,7 @@ class KeyboardView
         private var mTopSmallNumberSize = 0f
         private var mTopSmallNumberMarginWidth = 0f
         private var mTopSmallNumberMarginHeight = 0f
+        private var mKeyboardBottomPadding = 0
         private val mSpaceMoveThreshold: Int
         private var ignoreTouches = false
 
@@ -588,6 +589,7 @@ class KeyboardView
             mTopSmallNumberSize = resources.getDimension(R.dimen.small_text_size)
             mTopSmallNumberMarginWidth = resources.getDimension(R.dimen.top_small_number_margin_width)
             mTopSmallNumberMarginHeight = resources.getDimension(R.dimen.top_small_number_margin_height)
+            mKeyboardBottomPadding = resources.getDimensionPixelSize(R.dimen.keyboard_bottom_padding)
         }
 
         @SuppressLint("HandlerLeak")
@@ -802,10 +804,8 @@ class KeyboardView
                     width = MeasureSpec.getSize(widthMeasureSpec)
                 }
 
-                val extraBottomPaddingPx = (resources.displayMetrics.density * 10).toInt()
-
                 val height = mKeyboard?.mHeight ?: 0
-                setMeasuredDimension(width, height + extraBottomPaddingPx)
+                setMeasuredDimension(width, height + mKeyboardBottomPadding)
             }
         }
 
