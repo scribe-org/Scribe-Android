@@ -19,6 +19,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
 - Keyboard rows are 52dp instead of 58dp on phones in portrait, the extra space under the keyboard is 4dp instead of 10dp so the bottom row lines up with other keyboards, and the small number hints on the top row are smaller and sit in the top right corner of the key ([#792](https://github.com/scribe-org/Scribe-Android/issues/792)).
+- Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
+
+### 🌐 Localization
+
+- Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
 
 ## Scribe-Android v1.2.0
 

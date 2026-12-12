@@ -52,9 +52,23 @@
     <dimen name="list_avatar_size">40dp</dimen>
     <dimen name="min_row_height">60dp</dimen>
     <dimen name="top_shadow_height">100dp</dimen>
-    <dimen name="rounded_corner_radius_small">4dp</dimen>
+    <!-- Shape values, the same as Shapes.kt. See STYLEGUIDE.md. -->
+    <dimen name="shape_corner_extra_small">4dp</dimen>
+    <dimen name="shape_corner_small">8dp</dimen>
+    <dimen name="shape_corner_medium">12dp</dimen>
+    <dimen name="shape_corner_large">14dp</dimen>
+    <dimen name="shape_corner_extra_large">24dp</dimen>
+    <dimen name="shape_border_width">1dp</dimen>
+    <dimen name="shape_border_width_strong">2dp</dimen>
+    <dimen name="shape_elevation_none">0dp</dimen>
+    <dimen name="shape_elevation_extra_small">1dp</dimen>
+    <dimen name="shape_elevation_small">2dp</dimen>
+    <dimen name="shape_elevation_medium">4dp</dimen>
+    <dimen name="shape_elevation_large">8dp</dimen>
+    <dimen name="rounded_corner_radius_small">@dimen/shape_corner_extra_small</dimen>
+    <!-- Deprecated: no call sites. Do not add new uses, use the shape_corner_* values. -->
     <dimen name="rounded_corner_radius_big">10dp</dimen>
-    <dimen name="rounded_corner_radius_standard">14dp</dimen>
+    <dimen name="rounded_corner_radius_standard">@dimen/shape_corner_large</dimen>
     <dimen name="bottom_sheet_corner_radius">24dp</dimen>
     <dimen name="breadcrumbs_layout_height">48dp</dimen>
 
