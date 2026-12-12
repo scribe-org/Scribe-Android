@@ -31,9 +31,12 @@ private val ICON_PLACEHOLDER_REGEX = Regex("""\{(globe_icon|keyboard_icon|mic_ic
 
 /**
  * Builds an [AnnotatedString] replacing `{globe_icon}`, `{keyboard_icon}`, and `{mic_icon}`
- * placeholders with inline content markers so localized text wraps naturally with icons.
+ * placeholders with inline content markers and readable accessibility [alternateTexts].
  */
-internal fun buildKeyboardSwitcherAnnotatedString(text: String): AnnotatedString =
+internal fun buildKeyboardSwitcherAnnotatedString(
+    text: String,
+    alternateTexts: Map<String, String>,
+): AnnotatedString =
     buildAnnotatedString {
         var lastIndex = 0
         for (match in ICON_PLACEHOLDER_REGEX.findAll(text)) {
@@ -41,7 +44,10 @@ internal fun buildKeyboardSwitcherAnnotatedString(text: String): AnnotatedString
                 append(text.substring(lastIndex, match.range.first))
             }
             val iconId = match.groupValues[1]
-            appendInlineContent(id = iconId, alternateText = iconId)
+            appendInlineContent(
+                id = iconId,
+                alternateText = alternateTexts[iconId] ?: iconId,
+            )
             lastIndex = match.range.last + 1
         }
         if (lastIndex < text.length) {
@@ -62,10 +68,23 @@ fun KeyboardSwitcherInlineText(
     fontSize: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
 ) {
-    val annotatedText = remember(text) { buildKeyboardSwitcherAnnotatedString(text) }
-    val keyboardIconDescription = stringResource(R.string.i18n_app_installation_select_keyboard_icon_description)
+    val globeIconText = stringResource(R.string.i18n_app_accessibility_globe_icon)
+    val keyboardIconText = stringResource(R.string.i18n_app_accessibility_keyboard_icon)
+    val micIconText = stringResource(R.string.i18n_app_accessibility_mic_icon)
+    val annotatedText =
+        remember(text, globeIconText, keyboardIconText, micIconText) {
+            buildKeyboardSwitcherAnnotatedString(
+                text = text,
+                alternateTexts =
+                    mapOf(
+                        GLOBE_ICON_ID to globeIconText,
+                        KEYBOARD_ICON_ID to keyboardIconText,
+                        MIC_ICON_ID to micIconText,
+                    ),
+            )
+        }
     val inlineContent =
-        remember(color, keyboardIconDescription) {
+        remember(color) {
             mapOf(
                 GLOBE_ICON_ID to
                     InlineTextContent(
@@ -92,7 +111,7 @@ fun KeyboardSwitcherInlineText(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_keyboard_switcher),
-                            contentDescription = keyboardIconDescription,
+                            contentDescription = null,
                             tint = color,
                             modifier = Modifier.fillMaxSize(),
                         )

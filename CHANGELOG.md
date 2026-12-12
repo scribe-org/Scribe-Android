@@ -19,11 +19,20 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
+- Keyboard rows are 52dp instead of 58dp on phones in portrait, the extra space under the keyboard is 4dp instead of 10dp so the bottom row lines up with other keyboards, and the small number hints on the top row are smaller and sit in the top right corner of the key ([#792](https://github.com/scribe-org/Scribe-Android/issues/792)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
+
+### 🐛 Bug Fixes
+
+- Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
 
 ### 🌐 Localization
 
 - Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
+
+### 🐛 Bug Fixes
+
+- Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
 
 ## Scribe-Android v1.2.0
 
