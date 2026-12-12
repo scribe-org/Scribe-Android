@@ -70,6 +70,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">কীবোর্ড সেটিংস খুলুন</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">কীবোর্ডসমূহ</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Scribe সেটিংস খুলুন</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">টাইপ করার সময়, প্রেস করুন {globe_icon}/{keyboard_icon} কীবোর্ড নির্বাচন করতে (অথবা কিছু ডিভাইসে {mic_icon} দীর্ঘক্ষণ ধরে রাখুন)</string>
     <string name="i18n.app.installation.keyboard.text_1">নির্বাচন করুন</string>
     <string name="i18n.app.installation.keyboard.text_2">আপনি যে কীবোর্ডগুলি ব্যবহার করতে চান সেগুলি সক্রিয় করুন</string>
     <string name="i18n.app.installation.keyboard.text_3">টাইপ করার সময়, প্রেস করুন</string>

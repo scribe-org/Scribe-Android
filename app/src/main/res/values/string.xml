@@ -70,6 +70,7 @@
     <string name="i18n.app.about.legal.third_party">Third-party licenses</string>
     <string name="i18n.app.about.legal.third_party.caption">Whose code we used</string>
     <string name="i18n.app.about.legal.third_party.entry_custom_keyboard">Custom Keyboard\n• Author: EthanSK\n• License: MIT\n• Link: https://github.com/EthanSK/CustomKeyboard/blob/master/LICENSE</string>
+    <string name="i18n.app.about.legal.third_party.entry_roboto">Roboto\n• Author: The Roboto Project Authors\n• License: OFL 1.1\n• Link: https://github.com/googlefonts/roboto-classic/blob/main/OFL.txt</string>
     <string name="i18n.app.about.legal.third_party.entry_simple_keyboard">Simple Keyboard\n• Author: Simple Mobile Tools\n• License: GPL-3.0\n• Link: https://github.com/SimpleMobileTools/Simple-Keyboard/blob/main/LICENSE</string>
     <string name="i18n.app.about.legal.third_party.text_1">The Scribe developers (SCRIBE) built the iOS application "Scribe - Language Keyboards" (SERVICE) using third party code. All source code used in the creation of this SERVICE comes from sources that allow its full use in the manner done so by the SERVICE. This section lists the source code on which the SERVICE was based as well as the coinciding licenses of each.\n\nThe following is a list of all used source code, the main author or authors of the code, the license under which it was released at time of usage, and a link to the license.</string>
     <string name="i18n.app.about.legal.third_party.text_2">Additionally, this SERVICE bundles word-prediction dictionaries sourced from the Helium314 aosp-dictionaries project, available at https://codeberg.org/Helium314/aosp-dictionaries. These dictionaries are compiled from openly licensed word lists; the specific lists used by this SERVICE are released primarily under the Creative Commons Attribution 4.0 License (CC BY 4.0), with full per-language source and license details listed in that project\'s README. The compiled dictionary files themselves are distributed under the GNU General Public License v3.0 (GPL-3.0), available at https://codeberg.org/Helium314/aosp-dictionaries/src/branch/main/LICENSE.</string>
@@ -113,6 +114,7 @@
     <string name="i18n.app.download.error.no_network">No internet connection. Please connect and try again.</string>
     <string name="i18n.app.download.error.server">Server error: {code}</string>
     <string name="i18n.app.download.error.timeout">Download timed out</string>
+    <string name="i18n.app.download.error.update_check_failed">Could not check for updates. Please try again.</string>
     <string name="i18n.app.download.menu_option.conjugate_description">Add new data to Scribe Conjugate.</string>
     <string name="i18n.app.download.menu_option.conjugate_download_data">Download verb data</string>
     <string name="i18n.app.download.menu_option.conjugate_download_data_start">Download data to start conjugating!</string>
@@ -124,6 +126,7 @@
     <string name="i18n.app.download.menu_ui.conjugate_data.download_success">{language} conjugate data downloaded successfully!</string>
     <string name="i18n.app.download.menu_ui.download_data.all_languages">All languages</string>
     <string name="i18n.app.download.menu_ui.download_data.already_up_to_date">{language} data is already up to date</string>
+    <string name="i18n.app.download.menu_ui.download_data.checking_updates">Checking for updates...</string>
     <string name="i18n.app.download.menu_ui.download_data.delete_confirmation">Are you sure you want to delete {language} data?</string>
     <string name="i18n.app.download.menu_ui.download_data.delete_success">{language} data deleted successfully</string>
     <string name="i18n.app.download.menu_ui.download_data.download_success">{language} data downloaded successfully!</string>
@@ -143,6 +146,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">Open keyboard settings</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">Keyboards</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Open Scribe settings</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">When typing, press {globe_icon}/{keyboard_icon} to select keyboards (or long-hold {mic_icon} on some devices)</string>
     <string name="i18n.app.installation.keyboard.text_1">Select</string>
     <string name="i18n.app.installation.keyboard.text_2">Activate keyboards that you want to use</string>
     <string name="i18n.app.installation.keyboard.text_3">When typing, press</string>
@@ -152,13 +156,24 @@
     <string name="i18n.app.installation.title">Installation</string>
     <string name="i18n.app.installation.title_alt_text">Navigate to the Installation tab.</string>
     <string name="i18n.app.keyboard.change_keyboard_type">Change keyboard type</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_is_off">Clipboard is off</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_is_off_body">Enable the clipboard to save and paste copied text across apps.</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_turn_on">Turn on clipboard</string>
+    <string name="i18n.app.keyboard.clipboard.section_pinned">Pinned</string>
+    <string name="i18n.app.keyboard.clipboard.section_recent">Recent</string>
+    <string name="i18n.app.keyboard.clipboard.section_tips">Clipboard tips</string>
+    <string name="i18n.app.keyboard.clipboard.tip_copied">Copy text in any app and it will show up right here for you.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_expiry">Pinned clips stay saved, while others clear in 1 hour.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_long_press">Long-press a clip to pin or delete.</string>
+    <string name="i18n.app.keyboard.clipboard.tip_tap">Tap any clip to insert it.</string>
     <string name="i18n.app.keyboard.command_bar">Command Bar</string>
     <string name="i18n.app.keyboard.enter">Enter</string>
     <string name="i18n.app.keyboard.scribe_key">Scribe Key</string>
     <string name="i18n.app.keyboard.shift">Shift</string>
     <string name="i18n.app.keyboard.suggestion">Suggestion</string>
     <string name="i18n.app.keyboard.tutorial.chapters">Tutorial chapters</string>
-    <string name="i18n.app.keyboard.tutorial.description">This quick tutorial will show you how to use Scribe to support writing in your second language.\n\nMake sure you select the desired Scribe keyboard by pressing 🌐 when typing.</string>
+    <string name="i18n.app.keyboard.tutorial.description_android">This quick tutorial will show you how to use Scribe to support writing in your second language.\n\nMake sure you select the desired Scribe keyboard by pressing {globe_icon}/{keyboard_icon} when typing (or long-holding {mic_icon} on some devices).</string>
+    <string name="i18n.app.keyboard.tutorial.description_ios">This quick tutorial will show you how to use Scribe to support writing in your second language.\n\nMake sure you select the desired Scribe keyboard by pressing {globe_icon} when typing.</string>
     <string name="i18n.app.keyboard.tutorial.finish_tutorial">Finish tutorial</string>
     <string name="i18n.app.keyboard.tutorial.next">Next</string>
     <string name="i18n.app.keyboard.tutorial.non_scribe_keyboard">Non-Scribe Keyboard</string>
@@ -170,7 +185,8 @@
     <string name="i18n.app.keyboard.tutorial.noun_plurals">Noun plurals</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.instruction">Scribe can easily find the plural of any noun that Wikidata has. Tap the pencil-like Scribe key on the top-left corner of your keyboard, and select {plural}.\n\nThen write the noun you want the plural for, press ▶, and the plural will be returned to you.</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.invalid_language">Noun plurals are not available for {language} as nouns don\'t have grammatical number. Please proceed to the next tutorial.</string>
-    <string name="i18n.app.keyboard.tutorial.select_keyboard">Press the 🌐 button to select a Scribe keyboard.</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_android">Press {globe_icon}/{keyboard_icon} to select a Scribe keyboard (or long-hold {mic_icon} on some devices).</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_ios">Press the {globe_icon} button to select a Scribe keyboard.</string>
     <string name="i18n.app.keyboard.tutorial.start_full_tutorial">Start full tutorial</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation">Verb conjugation</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation.instruction">Scribe can conjugate any verb on Wikidata! Tap the pencil-like Scribe key on the top-left corner of your keyboard, and select {conjugate}.\n\nWrite the verb you want to conjugate, press ▶, and your will see a table with all the verb tenses. Select the one you need and it will be inserted!</string>
@@ -191,6 +207,8 @@
     <string name="i18n.app.settings.keyboard.functionality.delete_word_by_word_description">Delete text word by word when the delete key is pressed and held.</string>
     <string name="i18n.app.settings.keyboard.functionality.double_space_period">Double space periods</string>
     <string name="i18n.app.settings.keyboard.functionality.double_space_period_description">Automatically insert a period when the space key is pressed twice.</string>
+    <string name="i18n.app.settings.keyboard.functionality.enable_clipboard">Enable keyboard clipboard</string>
+    <string name="i18n.app.settings.keyboard.functionality.enable_clipboard_description">Add the clipboard functionality to the keyboard for saving text.</string>
     <string name="i18n.app.settings.keyboard.functionality.hold_for_alt_chars">Hold for alternate characters</string>
     <string name="i18n.app.settings.keyboard.functionality.hold_for_alt_chars_description">Select alternate characters by holding keys and dragging to the desired character.</string>
     <string name="i18n.app.settings.keyboard.functionality.popup_on_keypress">Show popup on keypress</string>
