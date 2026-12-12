@@ -860,4 +860,16 @@ object PreferencesHelper {
         val defaultScale = getFloatingScale(context, language)
         return sharedPref.getFloat(getLanguageSpecificPreferenceKey(FLOATING_SCALE_Y, language), defaultScale)
     }
+
+    fun updateKeyboardIndex(
+        context: Context,
+        prefKey: String,
+        delta: Int,
+    ): Int {
+        val prefs = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
+        val current = prefs.getInt(prefKey, 0)
+        val newValue = current + delta
+        prefs.edit { putInt(prefKey, newValue) }
+        return newValue
+    }
 }

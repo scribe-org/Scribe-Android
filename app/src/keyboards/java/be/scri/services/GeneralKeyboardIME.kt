@@ -3,6 +3,7 @@
 package be.scri.services
 
 import DataContract
+import DeclensionNode
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import android.widget.TextView
 import be.scri.R
 import be.scri.activities.MainActivity
 import be.scri.databinding.InputMethodViewBinding
+import be.scri.helpers.AnnotationTextUtils
 import be.scri.helpers.AutocompletionHandler
 import be.scri.helpers.BackspaceHandler
 import be.scri.helpers.CommandHandler
@@ -55,6 +57,7 @@ import be.scri.helpers.recordRecentEmoji
 import be.scri.helpers.ui.KeyboardThemeManager
 import be.scri.helpers.ui.KeyboardUIManager
 import be.scri.helpers.ui.SuggestionUIHandler
+import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
@@ -181,6 +184,10 @@ abstract class GeneralKeyboardIME(
             dataHandler.conjugateOutput = value
         }
 
+    var declensionOutput: Map<String, List<DeclensionNode>>? = null
+    var currentDeclensionSubNodes: List<DeclensionNode>? = null
+    private val declensionStack = mutableListOf<List<DeclensionNode>>()
+
     internal var conjugateLabels: Set<String>
         get() = dataHandler.conjugateLabels
         set(value) {
@@ -269,6 +276,7 @@ abstract class GeneralKeyboardIME(
         internal const val MAX_TEXT_LENGTH = 1000
         const val COMMIT_TEXT_CURSOR_POSITION = 1
         internal const val CUSTOM_CURSOR = "│" // special tall cursor character
+        const val TAG = "GeneralKeyboardIME"
     }
 
     // MARK: Lifecycle Methods
@@ -661,6 +669,8 @@ abstract class GeneralKeyboardIME(
             emojiAutoSuggestionEnabled = emojiAutoSuggestionEnabled,
             autoSuggestEmojis = autoSuggestEmojis,
             conjugateOutput = conjugateOutput,
+            declensionOutput = declensionOutput,
+            currentDeclensionSubNodes = currentDeclensionSubNodes,
             conjugateLabels = conjugateLabels,
             selectedConjugationSubCategory = selectedConjugationSubCategory,
             currentVerbForConjugation = currentVerbForConjugation,
@@ -677,6 +687,9 @@ abstract class GeneralKeyboardIME(
         saveConjugateModeType("none")
         currentVerbForConjugation = null
         selectedConjugationSubCategory = null
+        declensionOutput = null
+        currentDeclensionSubNodes = null
+        declensionStack.clear()
         if (this::uiManager.isInitialized) refreshUI()
     }
 
@@ -781,6 +794,11 @@ abstract class GeneralKeyboardIME(
 
     override fun onConjugationSubCategoryDismissed() {
         selectedConjugationSubCategory = null
+        if (declensionStack.isNotEmpty()) {
+            currentDeclensionSubNodes = declensionStack.removeAt(declensionStack.lastIndex)
+        } else {
+            currentDeclensionSubNodes = null
+        }
         refreshUI()
     }
 
@@ -788,8 +806,11 @@ abstract class GeneralKeyboardIME(
         currentInputConnection?.commitText(text, 1)
         suggestionHandler.processLinguisticSuggestions(text.trim())
 
-        if (currentState == ScribeState.SELECT_VERB_CONJUNCTION) {
+        if (currentState == ScribeState.SELECT_VERB_CONJUNCTION || currentState == ScribeState.SELECT_DECLENSION) {
             selectedConjugationSubCategory = null
+            currentDeclensionSubNodes = null
+            declensionStack.clear()
+            declensionOutput = null
             moveToIdleState()
         }
     }
@@ -1129,13 +1150,40 @@ abstract class GeneralKeyboardIME(
 
     // MARK: Suggestion UI Logic
 
+    override fun onDeclensionNodeClicked(node: DeclensionNode) {
+        val children = node.declensionForms?.values?.toList()
+        if (!children.isNullOrEmpty()) {
+            currentDeclensionSubNodes?.let { declensionStack.add(it) }
+            currentDeclensionSubNodes = children
+            refreshUI()
+        }
+    }
+
+    override fun onGridPageChanged() {
+        refreshUI()
+    }
+
+    override fun onPrepositionClicked(suggestionText: String) {
+        val localizedKeyword = AnnotationTextUtils.getLocalizedKeyword(language, suggestionText)
+        if (localizedKeyword.isEmpty()) return
+
+        val filtered =
+            dataHandler.declensions?.filterKeys { title ->
+                title.equals(localizedKeyword, ignoreCase = true)
+            }
+        if (filtered.isNullOrEmpty()) {
+            Log.d(TAG, "No declension data found for keyword: $localizedKeyword with language: $language and suggestionText: $suggestionText")
+            return
+        }
+
+        declensionOutput = filtered
+        stateManager.moveToState(ScribeState.SELECT_DECLENSION)
+        refreshUI()
+    }
+
     /**
-     * The main dispatcher for displaying linguistic auto-suggestions (gender, case, plurality).
-     * Delegated to [SuggestionUIHandler].
+     * Displays word prediction suggestions on the command buttons.
      *
-     * @param nounTypeSuggestion The detected gender(s) of the last word.
-     * @param isPlural true if the last word is plural.
-     * @param caseAnnotationSuggestion The detected case(s) required by the last word.
      * @param wordSuggestions The list of predicted words to display.
      */
     override fun updateAutoSuggestText(
