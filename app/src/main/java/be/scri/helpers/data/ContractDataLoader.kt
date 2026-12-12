@@ -37,7 +37,7 @@ class ContractDataLoader(
         private val pendingDownloads = ConcurrentHashMap.newKeySet<String>()
     }
 
-    private fun contractFile(language: String) = File(File(context.filesDir, CONTRACTS_DIR), "${language.lowercase()}.yaml")
+    internal fun contractFile(language: String) = File(File(context.filesDir, CONTRACTS_DIR), "${language.lowercase()}.yaml")
 
     /**
      * Loads and deserializes the locally saved data contract for the specified language.

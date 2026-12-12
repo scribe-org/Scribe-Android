@@ -8,6 +8,7 @@ import be.scri.helpers.english.ENInterfaceVariables.ALREADY_PLURAL_MSG
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
+import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -50,5 +51,52 @@ class KeyboardDataHandlerTest {
     fun getPluralRepresentation_whenAlreadyPlural_returnsAlreadyPluralMsg() {
         dataHandler.pluralWords = setOf("books")
         assertEquals(ALREADY_PLURAL_MSG, dataHandler.getPluralRepresentation("en", "books"))
+    }
+
+    @Test
+    fun loadLanguageData_sameLanguageAndUnchangedData_loadsOnce() {
+        every { dbManagers.getLanguageDataVersion("EN") } returns "v1"
+        dataHandler.initialize(dbManagers)
+
+        dataHandler.loadLanguageData("English")
+        dataHandler.loadLanguageData("English")
+
+        verify(exactly = 1) { dbManagers.getProfanity("EN") }
+        verify(exactly = 1) { autocompletionManager.loadWords("EN", any(), any()) }
+    }
+
+    @Test
+    fun loadLanguageData_dataFilesChanged_reloads() {
+        every { dbManagers.getLanguageDataVersion("EN") } returnsMany listOf("v1", "v2")
+        dataHandler.initialize(dbManagers)
+
+        dataHandler.loadLanguageData("English")
+        dataHandler.loadLanguageData("English")
+
+        verify(exactly = 2) { dbManagers.getProfanity("EN") }
+    }
+
+    @Test
+    fun loadLanguageData_languageChanged_reloads() {
+        every { dbManagers.getLanguageDataVersion(any()) } returns "v1"
+        dataHandler.initialize(dbManagers)
+
+        dataHandler.loadLanguageData("English")
+        dataHandler.loadLanguageData("German")
+
+        verify(exactly = 1) { dbManagers.getProfanity("EN") }
+        verify(exactly = 1) { dbManagers.getProfanity("DE") }
+    }
+
+    @Test
+    fun loadLanguageData_doesNotQueryPlaceholderConjugations() {
+        every { dbManagers.getLanguageDataVersion("EN") } returns "v1"
+        dataHandler.initialize(dbManagers)
+
+        dataHandler.loadLanguageData("English")
+
+        verify(exactly = 0) { dbManagers.conjugateDataManager.getStructuredConjugations(any(), any(), any()) }
+        verify(exactly = 0) { dbManagers.conjugateDataManager.extractConjugateHeadings(any(), any()) }
+        assertNull(dataHandler.conjugateOutput)
     }
 }
