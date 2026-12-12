@@ -24,6 +24,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
 
+### 🐛 Bug Fixes
+
+- Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
+
 ## Scribe-Android v1.2.0
 
 ### ✨ New Features
