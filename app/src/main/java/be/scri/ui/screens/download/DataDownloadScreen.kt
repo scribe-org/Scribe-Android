@@ -3,17 +3,22 @@
 package be.scri.ui.screens.download
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,7 +45,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
+import be.scri.helpers.LanguageMappingConstants
+import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils
+import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.LAST_UPDATE_PREFIX
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.appcomponents.InstallKeyboardButton
@@ -81,7 +90,11 @@ fun DownloadDataScreen(
     val selectedLanguage = remember { mutableStateOf<LanguageItem?>(null) }
     val languagePendingDeletion = remember { mutableStateOf<LanguageItem?>(null) }
     val context = LocalContext.current
-    val sharedPref = context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE)
+    val sharedPref = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
+    val scribePrefs =
+        remember(context) {
+            context.getSharedPreferences(DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
+        }
     val installedKeyboardLanguages by viewModel.languages.collectAsState()
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -118,9 +131,9 @@ fun DownloadDataScreen(
             }.toImmutableList()
         }
 
-    LaunchedEffect(Unit) {
-        val keys = languages.map { it.key }
-        currentInitializeStates(keys)
+    val languageKeys = remember(languages) { languages.map { it.key } }
+    LaunchedEffect(languageKeys) {
+        currentInitializeStates(languageKeys)
     }
 
     ScribeBaseScreen(
@@ -190,6 +203,15 @@ fun DownloadDataScreen(
                         languages = languages,
                         downloadStates = downloadActions.downloadStates,
                         isDarkTheme = isDarkTheme,
+                        isCheckingUpdates = checkUpdateActions.checkUpdateState == CheckUpdateState.Checking,
+                        isLanguageDownloaded = { lang ->
+                            isPackDownloaded(
+                                state = downloadActions.downloadStates[lang.key] ?: DownloadState.Ready,
+                                languageKey = lang.key,
+                                prefs = scribePrefs,
+                                timestampPrefix = LAST_UPDATE_PREFIX,
+                            )
+                        },
                         onLanguageSelect = { selectedLanguage.value = it },
                         onDownloadAll = downloadActions.onDownloadAll,
                         onDownloadAction = downloadActions.onDownloadAction,
@@ -293,27 +315,53 @@ private fun EmptyStateSection(context: Context) {
     }
 }
 
+internal fun isPackDownloaded(
+    state: DownloadState,
+    languageKey: String,
+    prefs: SharedPreferences,
+    timestampPrefix: String,
+): Boolean {
+    if (state == DownloadState.Completed || state == DownloadState.Update) return true
+    val langCode =
+        LanguageMappingConstants
+            .getLanguageAlias(languageKey.replaceFirstChar { it.uppercase() })
+            .lowercase()
+    return prefs.getString("$timestampPrefix$langCode", null) != null
+}
+
 /**
- * Composable function to display the list of languages available for download, along with their respective download states and actions.
+ * Composable function to display the list of languages available for download, grouped into
+ * downloaded packs (with an "Update all" action) followed by remaining non-downloaded packs.
  *
  * @param languages List of [LanguageItem] representing the available languages.
  * @param downloadStates Map of individual language keys to their respective [DownloadState].
- * @param onLanguageSelect Callback invoked when a specific language is selected for download.
- * @param onDownloadAll Callback invoked when the "Update all" is clicked for download.
- * @param onDownloadAction Callback invoked when a specific language's download action is triggered, with parameters for language key and whether it's an "all" action.
+ * @param onLanguageSelect Optional callback invoked when a non-downloaded language needs confirmation before download.
+ * @param onDownloadAll Callback invoked when "Update all" is clicked.
+ * @param onDownloadAction Callback invoked when a specific language's download action is triggered.
  * @param onDeleteAction Callback invoked when a specific language's downloaded data should be deleted.
  * @param isDarkTheme Boolean indicating if the dark theme is enabled.
+ * @param isLanguageDownloaded Predicate determining whether a language belongs in the downloaded group.
  */
 @Composable
-private fun LanguagesListSection(
+internal fun LanguagesListSection(
     languages: ImmutableList<LanguageItem>,
     downloadStates: Map<String, DownloadState>,
-    onLanguageSelect: (LanguageItem) -> Unit,
+    onLanguageSelect: ((LanguageItem) -> Unit)?,
     onDownloadAll: () -> Unit,
     onDownloadAction: (String, Boolean) -> Unit,
     onDeleteAction: ((LanguageItem) -> Unit)? = null,
     isDarkTheme: Boolean = false,
+    isCheckingUpdates: Boolean = false,
+    isLanguageDownloaded: (LanguageItem) -> Boolean = { lang ->
+        val state = downloadStates[lang.key] ?: DownloadState.Ready
+        state == DownloadState.Completed || state == DownloadState.Update
+    },
 ) {
+    val (downloadedLanguages, availableLanguages) =
+        remember(languages, downloadStates.toMap(), isLanguageDownloaded) {
+            languages.partition { isLanguageDownloaded(it) }
+        }
+
     Surface(
         modifier =
             Modifier
@@ -323,48 +371,90 @@ private fun LanguagesListSection(
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
-            languages.forEachIndexed { index, lang ->
-                val currentStatus = downloadStates[lang.key] ?: DownloadState.Ready
-
-                LanguageItemComp(
-                    title = lang.displayName,
-                    onClick = { },
-                    onButtonClick = {
-                        if (currentStatus == DownloadState.Ready) {
-                            onLanguageSelect(lang)
-                        } else {
-                            onDownloadAction(lang.key, false)
-                        }
-                    },
-                    onDeleteClick = onDeleteAction?.let { action -> { action(lang) } },
+            if (downloadedLanguages.isNotEmpty()) {
+                LanguageGroupRows(
+                    languages = downloadedLanguages,
+                    downloadStates = downloadStates,
+                    onLanguageSelect = onLanguageSelect,
+                    onDownloadAction = onDownloadAction,
+                    onDeleteAction = onDeleteAction,
                     isDarkTheme = isDarkTheme,
-                    buttonState = currentStatus,
                 )
-                if (index < languages.lastIndex) {
-                    HorizontalDivider(
-                        color = Color.Gray.copy(alpha = 0.3f),
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+                HorizontalDivider(
+                    color = Color.Gray.copy(alpha = 0.3f),
+                    thickness = 1.dp,
+                    modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .align(Alignment.End)
+                            .clickable {
+                                onDownloadAll()
+                            }.padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    if (isCheckingUpdates) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
+                    Text(
+                        text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
+                        color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
             }
+            if (availableLanguages.isNotEmpty()) {
+                LanguageGroupRows(
+                    languages = availableLanguages,
+                    downloadStates = downloadStates,
+                    onLanguageSelect = onLanguageSelect,
+                    onDownloadAction = onDownloadAction,
+                    onDeleteAction = onDeleteAction,
+                    isDarkTheme = isDarkTheme,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageGroupRows(
+    languages: List<LanguageItem>,
+    downloadStates: Map<String, DownloadState>,
+    onLanguageSelect: ((LanguageItem) -> Unit)?,
+    onDownloadAction: (String, Boolean) -> Unit,
+    onDeleteAction: ((LanguageItem) -> Unit)?,
+    isDarkTheme: Boolean,
+) {
+    languages.forEachIndexed { index, lang ->
+        val currentStatus = downloadStates[lang.key] ?: DownloadState.Ready
+
+        LanguageItemComp(
+            title = lang.displayName,
+            onClick = { },
+            onButtonClick = {
+                if (currentStatus == DownloadState.Ready && onLanguageSelect != null) {
+                    onLanguageSelect(lang)
+                } else {
+                    onDownloadAction(lang.key, false)
+                }
+            },
+            onDeleteClick = onDeleteAction?.let { action -> { action(lang) } },
+            isDarkTheme = isDarkTheme,
+            buttonState = currentStatus,
+        )
+        if (index < languages.lastIndex) {
             HorizontalDivider(
                 color = Color.Gray.copy(alpha = 0.3f),
                 thickness = 1.dp,
                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
-            )
-            Text(
-                text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
-                color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium,
-                modifier =
-                    Modifier
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .align(Alignment.End)
-                        .clickable {
-                            onDownloadAll()
-                        },
             )
         }
     }
