@@ -177,4 +177,19 @@ class AutocompletionHandlerTest {
         verify { ime.getAutocompletions("hell", null, any()) }
         verify { ime.updateAutocompleteCompletions(listOf("hello", "helmet")) }
     }
+
+    @Test
+    fun processAutocomplete_fieldBecomesSensitiveBeforeRunnableExecutes_abortsLookup() {
+        val runnableSlot = slot<Runnable>()
+        every { handler.postDelayed(capture(runnableSlot), any()) } returns true
+        every { ime.currentState } returns ScribeState.IDLE
+        every { ime.isSensitiveInput } returns false
+        autocompletionHandler.processAutocomplete("word")
+
+        every { ime.isSensitiveInput } returns true
+        runnableSlot.captured.run()
+
+        verify(exactly = 0) { ime.getAutocompletions(any(), any(), any()) }
+        verify(exactly = 0) { ime.updateAutocompleteCompletions(any()) }
+    }
 }

@@ -462,6 +462,8 @@ abstract class GeneralKeyboardIME(
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        // Cancel autocomplete lookups queued in the previous field.
+        autocompletionHandler.clearAutocomplete()
 
         moveToIdleState()
 

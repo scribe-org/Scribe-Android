@@ -73,4 +73,26 @@ class SuggestionHandlerTest {
         verify(exactly = 0) { ime.getNextWordSuggestions(any(), any()) }
         verify(exactly = 0) { ime.updateAutoSuggestText(any(), any(), any(), any()) }
     }
+
+    @Test
+    fun processEmojiSuggestions_fieldBecomesSensitiveBeforeTaskRuns_doesNothing() {
+        every { ime.isSensitiveInput } returns false
+        suggestionHandler.processEmojiSuggestions("happy")
+
+        every { ime.isSensitiveInput } returns true
+        runPendingTasks()
+
+        verify(exactly = 0) { ime.findEmojisForLastWord(any(), any()) }
+    }
+
+    @Test
+    fun processWordSuggestions_fieldBecomesSensitiveBeforeTaskRuns_doesNothing() {
+        every { ime.isSensitiveInput } returns false
+        suggestionHandler.processWordSuggestions("happy")
+
+        every { ime.isSensitiveInput } returns true
+        runPendingTasks()
+
+        verify(exactly = 0) { ime.getNextWordSuggestions(any(), any()) }
+    }
 }

@@ -58,7 +58,8 @@ class AutocompletionHandler(
 
         autocompleteRunnable =
             Runnable {
-                if (ime.currentState != ScribeState.IDLE) return@Runnable
+                // Recheck, since the user may have moved to a sensitive field before this queued lookup runs.
+                if (ime.currentState != ScribeState.IDLE || ime.isSensitiveInput) return@Runnable
 
                 val previousWord = ime.getPreviousWordBeforeCursor()
                 val completions = ime.getAutocompletions(currentWord, previousWord, limit = MAX_COMPLETIONS + 1)

@@ -42,6 +42,7 @@ class SuggestionHandler(
 
         linguisticSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable
@@ -86,6 +87,7 @@ class SuggestionHandler(
 
         wordSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable
@@ -141,6 +143,7 @@ class SuggestionHandler(
 
         emojiSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable
