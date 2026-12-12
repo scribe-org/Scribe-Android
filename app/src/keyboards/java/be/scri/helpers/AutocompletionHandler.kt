@@ -42,13 +42,14 @@ class AutocompletionHandler(
      * This function is called whenever the user types. The word being typed is
      * shown immediately (it's already known, no lookup needed), while the
      * dictionary/engine completions are debounced to avoid excessive lookups.
+     * Nothing is shown or looked up in password and no-suggestions fields.
      *
      * @param currentWord The word currently being typed by the user.
      */
     fun processAutocomplete(currentWord: String?) {
         autocompleteRunnable?.let { handler.removeCallbacks(it) }
 
-        if (ime.currentState != ScribeState.IDLE || currentWord.isNullOrEmpty()) {
+        if (ime.currentState != ScribeState.IDLE || currentWord.isNullOrEmpty() || ime.isSensitiveInput) {
             ime.clearAutocomplete()
             return
         }

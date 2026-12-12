@@ -47,6 +47,7 @@ import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
+import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
 import be.scri.helpers.clipboard.ClipboardHandler
@@ -103,6 +104,10 @@ abstract class GeneralKeyboardIME(
     abstract var inputTypeClass: Int
     abstract override var enterKeyType: Int
     abstract var switchToLetters: Boolean
+
+    // True in password and no-suggestions fields, where typed text must not be shown or looked up.
+    final override var isSensitiveInput: Boolean = false
+        private set
 
     // Language-specific layout and behavior configurations (decoupled from base class).
     open override val defaultConjugateModeType: String = "2x2"
@@ -420,6 +425,7 @@ abstract class GeneralKeyboardIME(
         super.onStartInput(attribute, restarting)
         val editorInfo = attribute ?: EditorInfo()
         inputTypeClass = editorInfo.inputType and TYPE_MASK_CLASS
+        isSensitiveInput = SensitiveInputHelper.isSensitiveInput(editorInfo.inputType)
         enterKeyType = editorInfo.imeOptions and (IME_MASK_ACTION or IME_FLAG_NO_ENTER_ACTION)
         currentEnterKeyType = enterKeyType
 
