@@ -13,6 +13,7 @@ import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.LAST_UPDATE_PREFIX
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -43,6 +44,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -433,4 +435,91 @@ class DataDownloadViewModelTest {
                 unmockkObject(NetworkMonitor)
             }
         }
+
+    @Test
+    fun initializeStates_duringManualCheck_preservesProgressAndOnlyChecksNewPacks() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor, RetrofitClient)
+            try {
+                val api = mockk<ApiService>()
+                every { NetworkMonitor.isOnline(application) } returns true
+                every { RetrofitClient.apiService } returns api
+                every { sharedPreferences.getString("${LAST_UPDATE_PREFIX}fr", any()) } returns "2026-01-01"
+                every { sharedPreferences.getString("${LAST_UPDATE_PREFIX}de", any()) } returns "2026-01-01"
+                every { sharedPreferences.getString("${LAST_UPDATE_PREFIX}fr", null) } returns "2026-01-01"
+                val germanResponse = CompletableDeferred<DataVersionResponse>()
+                coEvery { api.getDataVersion("de") } coAnswers { germanResponse.await() }
+                coEvery { api.getDataVersion("fr") } returns DataVersionResponse("fr", emptyMap())
+
+                val vm = DataDownloadViewModel(application)
+                vm.downloadStates["german"] = DownloadState.Completed
+                vm.checkForNewData()
+                runCurrent()
+                vm.initializeStates(listOf("german", "french"))
+                vm.initializeStates(listOf("german", "french"))
+                runCurrent()
+
+                assertEquals(CheckUpdateState.Checking, vm.checkUpdateState.value)
+                coVerify(exactly = 1) { api.getDataVersion("de") }
+                coVerify(exactly = 1) { api.getDataVersion("fr") }
+                germanResponse.complete(DataVersionResponse("de", emptyMap()))
+                runCurrent()
+                assertEquals(CheckUpdateState.Done, vm.checkUpdateState.value)
+            } finally {
+                unmockkObject(RetrofitClient, NetworkMonitor)
+            }
+        }
+
+    @Test
+    fun failedForcedReplacement_allowsRetryOfFirstDownload() = verifyFailedReplacement(null, DownloadState.Ready)
+
+    @Test
+    fun failedForcedReplacement_allowsRetryOfInstalledPack() = verifyFailedReplacement("2026-01-01", DownloadState.Update)
+
+    private fun verifyFailedReplacement(
+        timestamp: String?,
+        retryState: DownloadState,
+    ) = runTest(testDispatcher) {
+        val api = mockk<ApiService>()
+        val requests = AtomicInteger()
+        val firstRequestStarted = CompletableDeferred<Unit>()
+        val failReplacement = CompletableDeferred<Unit>()
+        mockkObject(NetworkMonitor, RetrofitClient)
+        try {
+            every { NetworkMonitor.isOnline(application) } returns true
+            every { RetrofitClient.apiService } returns api
+            every { sharedPreferences.getString("${LAST_UPDATE_PREFIX}de", null) } returns timestamp
+            every { application.getString(R.string.i18n_app_download_error_network) } returns "Network error: {error}"
+            coEvery { api.getData("de") } coAnswers {
+                when (requests.incrementAndGet()) {
+                    1 -> {
+                        firstRequestStarted.complete(Unit)
+                        awaitCancellation()
+                    }
+                    2 -> {
+                        failReplacement.await()
+                        throw IOException("Replacement failed")
+                    }
+                    else -> throw IOException("Retry reached API")
+                }
+            }
+            val vm = DataDownloadViewModel(application)
+            vm.downloadStates["german"] = retryState
+            vm.handleDownloadAction("german")
+            firstRequestStarted.await()
+            assertEquals(DownloadState.Downloading, vm.downloadStates["german"])
+
+            vm.handleDownloadAction("german", forceDownload = true)
+            val replacement = checkNotNull(vm.downloadJobs["german"])
+            failReplacement.complete(Unit)
+            replacement.join()
+            assertEquals(retryState, vm.downloadStates["german"])
+
+            vm.handleDownloadAction("german")
+            vm.downloadJobs["german"]?.join()
+            coVerify(exactly = 3) { api.getData("de") }
+        } finally {
+            unmockkObject(RetrofitClient, NetworkMonitor)
+        }
+    }
 }
