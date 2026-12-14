@@ -76,6 +76,8 @@ class ConjugateDataDownloadViewModel(
      * @param languages A list of language keys to initialize states for.
      */
     fun initializeStates(languages: List<String>) {
+        _checkUpdateState.compareAndSet(CheckUpdateState.Done, CheckUpdateState.Idle)
+
         languages.forEach { key ->
             if (downloadStates.containsKey(key)) return@forEach
 

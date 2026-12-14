@@ -437,7 +437,7 @@ class DataDownloadViewModelTest {
         }
 
     @Test
-    fun initializeStates_duringManualCheck_preservesProgressAndOnlyChecksNewPacks() =
+    fun initializeStates_preservesActiveCheckAndResetsDoneState() =
         runTest(testDispatcher) {
             mockkObject(NetworkMonitor, RetrofitClient)
             try {
@@ -465,6 +465,9 @@ class DataDownloadViewModelTest {
                 germanResponse.complete(DataVersionResponse("de", emptyMap()))
                 runCurrent()
                 assertEquals(CheckUpdateState.Done, vm.checkUpdateState.value)
+
+                vm.initializeStates(listOf("german", "french"))
+                assertEquals(CheckUpdateState.Idle, vm.checkUpdateState.value)
             } finally {
                 unmockkObject(RetrofitClient, NetworkMonitor)
             }
