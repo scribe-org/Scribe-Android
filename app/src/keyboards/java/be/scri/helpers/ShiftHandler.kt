@@ -105,4 +105,44 @@ class ShiftHandler(
             ime.uiManager.setupCurrencySymbol(ime.language)
         }
     }
+
+    /**
+     * Syncs the letter keyboard shift state to match the text before the cursor when selection
+     * moves, preserving [SHIFT_ON_PERMANENT] (Caps Lock) and non-letter keyboard modes.
+     */
+    fun syncAutoCapitalization(
+        textBeforeCursor: String?,
+        cursorCapsMode: Int,
+    ) {
+        if (ime.keyboardMode != ime.keyboardLetters) return
+        val keyboard = ime.keyboard ?: return
+        if (keyboard.mShiftState == SHIFT_ON_PERMANENT) return
+
+        val targetShiftState =
+            if (shouldAutoCapitalize(textBeforeCursor, cursorCapsMode)) {
+                SHIFT_ON_ONE_CHAR
+            } else {
+                SHIFT_OFF
+            }
+        if (keyboard.mShiftState != targetShiftState) {
+            ime.keyboardView?.setShifted(targetShiftState)
+        }
+    }
+
+    companion object {
+        /**
+         * Returns true if auto-capitalization should be enabled given [textBeforeCursor] and [cursorCapsMode].
+         */
+        internal fun shouldAutoCapitalize(
+            textBeforeCursor: String?,
+            cursorCapsMode: Int,
+        ): Boolean {
+            if (cursorCapsMode != 0) return true
+            if (textBeforeCursor.isNullOrEmpty()) return true
+            val trimmedRight = textBeforeCursor.trimEnd()
+            if (trimmedRight.isEmpty()) return true
+            return textBeforeCursor.length > trimmedRight.length &&
+                trimmedRight.last() in punctuationFollowedByCapitalization
+        }
+    }
 }
