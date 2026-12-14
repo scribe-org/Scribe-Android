@@ -14,5 +14,8 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <!-- Clipboard long-press menu strings: fallback until i18n.app.keyboard.clipboard.pin/unpin are added to Scribe-i18n. -->
+    <string name="clipboard_pin">Pin</string>
+    <string name="clipboard_unpin">Unpin</string>
 </resources>
 

@@ -125,7 +125,7 @@ class ClipboardHandler internal constructor(
         ime.binding.clipboardPanelClose.setOnClickListener { closeClipboardPanel() }
         ime.binding.clipboardClearAll.setOnClickListener {
             CoroutineScope(Dispatchers.Main).launch {
-                clipboardRepository.clearAll()
+                clipboardRepository.clearUnpinned()
                 refreshClipboardContent()
             }
         }
