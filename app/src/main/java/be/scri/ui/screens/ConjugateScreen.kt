@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * The conjugate page of the application with details for downloading conjugation data.
@@ -374,8 +375,8 @@ fun ConjugateScreen(
                         Row(
                             modifier =
                                 Modifier
-                                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(4.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer, ScribeShapes.extraSmall)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, ScribeShapes.extraSmall)
                                     .clickable { viewModel.clearAllRecentlyConjugated() }
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
