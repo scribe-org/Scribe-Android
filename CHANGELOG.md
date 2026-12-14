@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
