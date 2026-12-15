@@ -17,12 +17,6 @@ import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
 import be.scri.helpers.dataupdate.DataVersionComparator
-import java.io.File
-import java.io.IOException
-import java.time.LocalDate
-import java.time.format.DateTimeParseException
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +33,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.coroutineContext
 
 /**
  * Shared base ViewModel managing language data download states, update checks, and deletions.

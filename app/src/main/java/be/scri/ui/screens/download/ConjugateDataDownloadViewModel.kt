@@ -12,18 +12,18 @@ import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 class ConjugateDataDownloadViewModel(
     application: Application,
 ) : BaseDataDownloadViewModel(
-    application = application,
-    config =
-        DownloadViewModelConfig(
-            prefsName = CONJUGATE_DOWNLOAD_PREFS_NAME,
-            lastUpdatePrefix = CONJUGATE_LAST_UPDATE_PREFIX,
-            alreadyUpToDateResId = R.string.i18n_app_download_menu_ui_conjugate_data_already_up_to_date,
-            downloadSuccessResId = R.string.i18n_app_download_menu_ui_conjugate_data_download_success,
-            primaryDbSuffix = "ConjugateData.sqlite",
-            secondaryDbSuffix = "LanguageData.sqlite",
-            logTag = "ConjugateDownloadVM",
-            syncDatabase = { app, langCode, response ->
-                ConjugateDynamicDbHelper(app, langCode).syncConjugateDatabase(response)
-            },
-        ),
-)
+        application = application,
+        config =
+            DownloadViewModelConfig(
+                prefsName = CONJUGATE_DOWNLOAD_PREFS_NAME,
+                lastUpdatePrefix = CONJUGATE_LAST_UPDATE_PREFIX,
+                alreadyUpToDateResId = R.string.i18n_app_download_menu_ui_conjugate_data_already_up_to_date,
+                downloadSuccessResId = R.string.i18n_app_download_menu_ui_conjugate_data_download_success,
+                primaryDbSuffix = "ConjugateData.sqlite",
+                secondaryDbSuffix = "LanguageData.sqlite",
+                logTag = "ConjugateDownloadVM",
+                syncDatabase = { app, langCode, response ->
+                    ConjugateDynamicDbHelper(app, langCode).syncConjugateDatabase(response)
+                },
+            ),
+    )
