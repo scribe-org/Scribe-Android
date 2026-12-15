@@ -20,6 +20,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Grouped downloaded conjugate packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
 
+### ♻️ Code Refactoring
+
+- Unified `ConjugateDataDownloadViewModel` and `DataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
+
 ## Conjugate-Android v1.2.0
 
 ### ✨ New Features
