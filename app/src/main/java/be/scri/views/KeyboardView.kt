@@ -1387,11 +1387,21 @@ class KeyboardView
                 }
             }
 
+            val isUserDarkMode =
+                be.scri.helpers.PreferencesHelper
+                    .getIsDarkModeOrNot(context)
+            val keyColors = keyColorsFor(isUserDarkMode)
             val previewBackgroundColor =
                 if (context.config.isUsingSystemTheme) {
                     resources.getColor(R.color.you_keyboard_toolbar_color, context.theme)
                 } else {
-                    mBackgroundColor
+                    keyColors.key
+                }
+            val previewStrokeColor =
+                if (context.config.isUsingSystemTheme) {
+                    context.getStrokeColor()
+                } else {
+                    context.scribeColorInt(R.color.scribe_keyboard_border, dark = isUserDarkMode)
                 }
 
             val previewBackground = previewText.background as LayerDrawable
@@ -1401,11 +1411,11 @@ class KeyboardView
 
             previewBackground
                 .findDrawableByLayerId(R.id.button_background_stroke)
-                .applyColorFilter(context.getStrokeColor())
+                .applyColorFilter(previewStrokeColor)
 
             previewText.background = previewBackground
 
-            previewText.setTextColor(mTextColor)
+            previewText.setTextColor(keyColors.label)
             previewText.measure(
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
