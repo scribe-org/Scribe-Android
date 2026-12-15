@@ -25,14 +25,12 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
+- Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
+- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
 
 ### 🌐 Localization
 
 - Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
-
-### 🐛 Bug Fixes
-
-- Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
 
 ## Scribe-Android v1.2.0
 
@@ -75,7 +73,6 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Auto-capitalization now activates after sentence-ending punctuation (`.`, `!`, `?`) when typing a space manually ([#776](https://github.com/scribe-org/Scribe-Android/issues/776)).
 - Inconsistencies in BackspaceHandler were resolved so emojis delete as complete grapheme clusters without corrupting surrogate pairs, contractions with curly apostrophes delete as single words, and the shift state updates the keyboard view when backspace is pressed ([#807](https://github.com/scribe-org/Scribe-Android/issues/807)).
 - Tapping `?123` on the secondary symbols layout (`=\<`) now returns to the primary symbols layout instead of switching back to letters ([#830](https://github.com/scribe-org/Scribe-Android/pull/830)).
-- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
 
 ### 🔒 Security
 

@@ -20,6 +20,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Grouped downloaded conjugate packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
 
+### 🐛 Bug Fixes
+
+- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
+
 ## Conjugate-Android v1.2.0
 
 ### ✨ New Features
@@ -46,9 +50,6 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Compose theme colors now come from the shared `scribe_*` resources. Dark mode button text stays orange on orange. The dark caption uses the named token `#CAC4D0`, the same grey this slot already used ([#782](https://github.com/scribe-org/Scribe-Android/issues/782)).
 - Notification toasts now match the CTA buttons: black text on orange in light mode, and orange text on a translucent orange background with an orange border in dark mode, improving contrast ([#778](https://github.com/scribe-org/Scribe-Android/issues/778)).
-
-### 🐛 Bug Fixes
-- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
 
 ### 🔒 Security
 
