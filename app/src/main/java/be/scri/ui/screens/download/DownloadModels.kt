@@ -12,8 +12,10 @@ import be.scri.data.model.DataResponse
 data class DownloadViewModelConfig(
     val prefsName: String,
     val lastUpdatePrefix: String,
-    @StringRes val alreadyUpToDateResId: Int,
-    @StringRes val downloadSuccessResId: Int,
+    @StringRes
+    val alreadyUpToDateResId: Int,
+    @StringRes
+    val downloadSuccessResId: Int,
     val primaryDbSuffix: String,
     val secondaryDbSuffix: String,
     val logTag: String,
