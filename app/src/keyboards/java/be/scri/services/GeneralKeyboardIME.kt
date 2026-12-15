@@ -388,8 +388,17 @@ abstract class GeneralKeyboardIME(
                         outInsets.touchableRegion.setEmpty()
                     }
                 } else {
-                    outInsets.visibleTopInsets = location[1]
-                    outInsets.contentTopInsets = location[1]
+                    val card = binding.keyboardCard
+                    val topInset =
+                        if (card.height > 0) {
+                            val cardLocation = IntArray(2)
+                            card.getLocationInWindow(cardLocation)
+                            maxOf(location[1], cardLocation[1])
+                        } else {
+                            location[1]
+                        }
+                    outInsets.visibleTopInsets = topInset
+                    outInsets.contentTopInsets = topInset
                     outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
                 }
             }
