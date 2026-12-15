@@ -24,6 +24,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Fixed the key-press preview popup rendering as a solid white/light-grey box with invisible text in dark mode by using a dedicated border-only stroke layer and resolving popup colors from the active keyboard theme ([#859](https://github.com/scribe-org/Scribe-Android/issues/859)).
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
 
 ### 🌐 Localization
