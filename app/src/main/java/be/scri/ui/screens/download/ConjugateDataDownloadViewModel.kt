@@ -387,10 +387,9 @@ class ConjugateDataDownloadViewModel(
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
 
-            val hasUpdate =
-                response.versions.values.any { serverDate ->
-                    isUpdateAvailable(localLastUpdate, serverDate)
-                }
+            // Conjugate stores only the verbs table, so another table
+            // (e.g. nouns) changing must not offer an update with nothing new.
+            val hasUpdate = isUpdateAvailable(localLastUpdate, response.versions["verbs"])
 
             withContext(Dispatchers.Main) {
                 if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&

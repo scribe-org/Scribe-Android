@@ -38,6 +38,8 @@ data class DataUpdateCheckResult(
 
 /**
  * Asks Scribe-Server which already-downloaded languages have a newer data pack.
+ * When [versionTables] is set, only those tables' versions count (Conjugate
+ * passes just `verbs`, the only table it stores); null counts every table.
  * A language that fails to answer is skipped so one error does not hide the rest,
  * but it is counted so the caller can tell "nothing new" apart from "every check failed".
  */
@@ -45,6 +47,7 @@ class DataUpdateChecker(
     private val downloadPrefs: SharedPreferences,
     private val source: DataVersionSource,
     private val keyPrefix: String = LAST_UPDATE_PREFIX,
+    private val versionTables: Set<String>? = null,
 ) {
     /**
      * Compares each downloaded language's saved timestamp with the server.
@@ -61,9 +64,17 @@ class DataUpdateChecker(
             checked++
             try {
                 val response = source.getDataVersion(code)
-                if (DataVersionComparator.anyVersionNewer(localUpdatedAt, response.versions)) {
+                // Conjugate stores only the verbs table, so its check must not
+                // react to another table (e.g. nouns) changing on the server.
+                val versions =
+                    if (versionTables == null) {
+                        response.versions
+                    } else {
+                        response.versions.filterKeys { it in versionTables }
+                    }
+                if (DataVersionComparator.anyVersionNewer(localUpdatedAt, versions)) {
                     updates.add(code)
-                    DataVersionComparator.latestVersion(response.versions)?.let { serverDates[code] = it }
+                    DataVersionComparator.latestVersion(versions)?.let { serverDates[code] = it }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

@@ -89,6 +89,34 @@ class DataUpdateCheckerTest {
         }
 
     @Test
+    fun conjugateCheckIgnoresTablesOtherThanVerbs() =
+        runTest {
+            val prefs =
+                prefsWith(
+                    mapOf(
+                        "${CONJUGATE_LAST_UPDATE_PREFIX}de" to "2024-01-01",
+                        "${CONJUGATE_LAST_UPDATE_PREFIX}fr" to "2024-01-01",
+                    ),
+                )
+            val source =
+                DataVersionSource { language ->
+                    if (language == "de") {
+                        // Only nouns changed: Conjugate has nothing new to download.
+                        DataVersionResponse(language, mapOf("verbs" to "2024-01-01", "nouns" to "2025-01-01"))
+                    } else {
+                        DataVersionResponse(language, mapOf("verbs" to "2024-06-01", "nouns" to "2025-01-01"))
+                    }
+                }
+
+            val result =
+                DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX, versionTables = setOf("verbs")).check()
+
+            assertEquals(listOf("fr"), result.languagesWithUpdates)
+            // The notified date is the verbs date, not the newer nouns date.
+            assertEquals(mapOf("fr" to "2024-06-01"), result.latestServerDates)
+        }
+
+    @Test
     fun everyLanguageFailingIsReportedAsAllFailedNotAsNoUpdates() =
         runTest {
             val prefs =
