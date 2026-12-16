@@ -171,7 +171,7 @@ class KeyboardUIManagerTest {
         assertEquals("😂", emojiBtnPhone2.text)
 
         emojiBtnPhone1.performClick()
-        verify { listener.onEmojiSelected("😀") }
+        verify { listener.onEmojiSelected("😀", replaceKeyword = true) }
     }
 
     @Test
