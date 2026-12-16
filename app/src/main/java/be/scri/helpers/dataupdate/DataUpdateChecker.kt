@@ -20,7 +20,7 @@ fun interface DataVersionSource {
 /**
  * What one pass over the downloaded languages found.
  * [checkedCount] counts the languages that were asked, and [failedCount] the ones that did not answer.
- * [latestServerDates] holds the newest server date (`yyyy-MM-dd`) of each language in [languagesWithUpdates].
+ * [latestServerDates] holds the newest server timestamp of each language in [languagesWithUpdates].
  */
 data class DataUpdateCheckResult(
     val languagesWithUpdates: List<String>,
