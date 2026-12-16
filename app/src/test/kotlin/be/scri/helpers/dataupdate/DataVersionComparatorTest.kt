@@ -15,8 +15,25 @@ class DataVersionComparatorTest {
     }
 
     @Test
-    fun sameDayIsNotAnUpdateEvenWhenTheClockTimeDiffers() {
-        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T23:59:59Z"))
+    fun secondPublishOnTheSameDayIsAnUpdate() {
+        assertTrue(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T23:59:59Z"))
+        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T23:59:59Z", "2024-01-01T01:00:00Z"))
+        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T01:00:00Z"))
+    }
+
+    @Test
+    fun dateOnlySavedValueCountsAsStartOfThatDay() {
+        // Timestamps saved by older versions may be date-only; a publish
+        // later that day is still newer than the start of the day.
+        assertTrue(DataVersionComparator.isUpdateAvailable("2024-01-01", "2024-01-01T01:00:00Z"))
+        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01"))
+        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01", "2024-01-01"))
+    }
+
+    @Test
+    fun offsetAndZoneLessTimestampsAreComparedAsInstants() {
+        assertTrue(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T03:00:00+01:00"))
+        assertTrue(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00", "2024-01-01T02:00:00Z"))
     }
 
     @Test
@@ -54,7 +71,13 @@ class DataVersionComparatorTest {
     @Test
     fun latestVersionPicksTheNewestParsableDate() {
         val versions = mapOf("nouns" to "2024-01-01", "verbs" to "2024-08-01T10:00:00Z", "emoji" to "x", "a" to null)
-        assertEquals("2024-08-01", DataVersionComparator.latestVersion(versions))
+        assertEquals("2024-08-01T10:00:00Z", DataVersionComparator.latestVersion(versions))
+    }
+
+    @Test
+    fun latestVersionKeepsTheFullTimestampOfTheNewestEntry() {
+        val versions = mapOf("nouns" to "2024-08-01T01:00:00Z", "verbs" to "2024-08-01T23:00:00Z")
+        assertEquals("2024-08-01T23:00:00Z", DataVersionComparator.latestVersion(versions))
     }
 
     @Test
@@ -72,7 +95,9 @@ class DataVersionComparatorTest {
     @Test
     fun onlyALaterServerDateIsNewerThanTheNotifiedOne() {
         assertTrue(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-02"))
-        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-01T23:00:00Z"))
+        // A second publish later the same day is newer than the notified one.
+        assertTrue(DataVersionComparator.isNewerThanNotified("2024-01-01T01:00:00Z", "2024-01-01T23:00:00Z"))
+        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01T23:00:00Z", "2024-01-01T23:00:00Z"))
         assertFalse(DataVersionComparator.isNewerThanNotified("2024-06-01", "2024-01-01"))
         assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", null))
     }
