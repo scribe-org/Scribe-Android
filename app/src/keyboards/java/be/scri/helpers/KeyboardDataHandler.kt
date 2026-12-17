@@ -3,6 +3,7 @@
 package be.scri.helpers
 
 import DataContract
+import DeclensionNode
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.util.Log
@@ -50,6 +51,9 @@ class KeyboardDataHandler {
         internal set
 
     var conjugateLabels: Set<String> = emptySet()
+        internal set
+
+    var declensions: LinkedHashMap<String, List<DeclensionNode>>? = null
         internal set
 
     val isInitialized: Boolean
@@ -106,6 +110,8 @@ class KeyboardDataHandler {
         conjugateOutput = null
         conjugateLabels = emptySet()
         loadedDataKey = dataKey
+
+        declensions = dbManagers.declensionManager.getDeclensions(languageAlias, dataContract)
     }
 
     /**
