@@ -17,6 +17,7 @@ import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.CONJUGATE_DATA_TABLES
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import be.scri.helpers.dataupdate.DataVersionComparator
@@ -387,10 +388,12 @@ class ConjugateDataDownloadViewModel(
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
 
+            // Conjugate stores only the verbs table, so other tables' versions are not updates here.
             val hasUpdate =
-                response.versions.values.any { serverDate ->
-                    isUpdateAvailable(localLastUpdate, serverDate)
-                }
+                DataVersionComparator
+                    .versionsForTables(response.versions, CONJUGATE_DATA_TABLES)
+                    .values
+                    .any { serverDate -> isUpdateAvailable(localLastUpdate, serverDate) }
 
             withContext(Dispatchers.Main) {
                 if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&
