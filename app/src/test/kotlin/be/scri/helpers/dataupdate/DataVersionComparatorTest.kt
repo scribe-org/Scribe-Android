@@ -15,8 +15,21 @@ class DataVersionComparatorTest {
     }
 
     @Test
-    fun sameDayIsNotAnUpdateEvenWhenTheClockTimeDiffers() {
-        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T23:59:59Z"))
+    fun sameDayLaterTimeIsAnUpdate() {
+        assertTrue(DataVersionComparator.isUpdateAvailable("2024-01-01T01:00:00Z", "2024-01-01T23:59:59Z"))
+        assertTrue(DataVersionComparator.isUpdateAvailable("2026-12-14 02:40:56", "2026-12-14 23:50:39"))
+    }
+
+    @Test
+    fun sameDayEarlierOrEqualTimeIsNotAnUpdate() {
+        assertFalse(DataVersionComparator.isUpdateAvailable("2024-01-01T23:59:59Z", "2024-01-01T01:00:00Z"))
+        assertFalse(DataVersionComparator.isUpdateAvailable("2026-12-14 23:50:39", "2026-12-14 23:50:39"))
+    }
+
+    @Test
+    fun spaceSeparatedAndIsoTimestampsCompareEqually() {
+        assertFalse(DataVersionComparator.isUpdateAvailable("2026-12-14 23:50:39", "2026-12-14T23:50:39Z"))
+        assertTrue(DataVersionComparator.isUpdateAvailable("2026-12-14", "2026-12-14 00:00:01"))
     }
 
     @Test
@@ -52,9 +65,15 @@ class DataVersionComparatorTest {
     }
 
     @Test
-    fun latestVersionPicksTheNewestParsableDate() {
+    fun latestVersionPicksTheNewestParsableTimestamp() {
         val versions = mapOf("nouns" to "2024-01-01", "verbs" to "2024-08-01T10:00:00Z", "emoji" to "x", "a" to null)
-        assertEquals("2024-08-01", DataVersionComparator.latestVersion(versions))
+        assertEquals("2024-08-01T10:00:00Z", DataVersionComparator.latestVersion(versions))
+    }
+
+    @Test
+    fun latestVersionKeepsTheTimeWhenTwoEntriesShareADay() {
+        val versions = mapOf("nouns" to "2026-12-14 02:40:56", "profanity" to "2026-12-14 23:50:39")
+        assertEquals("2026-12-14 23:50:39", DataVersionComparator.latestVersion(versions))
     }
 
     @Test
@@ -72,7 +91,8 @@ class DataVersionComparatorTest {
     @Test
     fun onlyALaterServerDateIsNewerThanTheNotifiedOne() {
         assertTrue(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-02"))
-        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-01T23:00:00Z"))
+        assertTrue(DataVersionComparator.isNewerThanNotified("2024-01-01", "2024-01-01T23:00:00Z"))
+        assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01T23:00:00Z", "2024-01-01T23:00:00Z"))
         assertFalse(DataVersionComparator.isNewerThanNotified("2024-06-01", "2024-01-01"))
         assertFalse(DataVersionComparator.isNewerThanNotified("2024-01-01", null))
     }
