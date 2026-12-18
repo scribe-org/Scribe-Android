@@ -21,7 +21,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
 - Keyboard rows are 52dp instead of 58dp on phones in portrait, the extra space under the keyboard is 4dp instead of 10dp so the bottom row lines up with other keyboards, and the small number hints on the top row are smaller and sit in the top right corner of the key ([#792](https://github.com/scribe-org/Scribe-Android/issues/792)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
-- App cards, CTA buttons and list rows now use the named shape values from `ScribeShapes` instead of hardcoded 8dp and 12dp corners. The language and currency list cards go from 10dp to 12dp to match the other cards, and everything else looks the same ([#849](https://github.com/scribe-org/Scribe-Android/issues/849)).
+- App cards, CTA buttons and list rows now use the named shape values from `ScribeShapes` instead of hardcoded 4dp, 8dp and 12dp corners. The language and currency list cards go from 10dp to 12dp to match the other cards, and everything else looks the same ([#849](https://github.com/scribe-org/Scribe-Android/issues/849)).
 
 ### 🐛 Bug Fixes
 
