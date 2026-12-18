@@ -17,10 +17,12 @@ import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.CONJUGATE_DATA_TABLES
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import be.scri.helpers.dataupdate.DataVersionComparator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -75,6 +77,8 @@ class ConjugateDataDownloadViewModel(
      * @param languages A list of language keys to initialize states for.
      */
     fun initializeStates(languages: List<String>) {
+        _checkUpdateState.compareAndSet(CheckUpdateState.Done, CheckUpdateState.Idle)
+
         languages.forEach { key ->
             if (downloadStates.containsKey(key)) return@forEach
 
@@ -89,14 +93,13 @@ class ConjugateDataDownloadViewModel(
 
             if (savedTimestamp != null) {
                 downloadStates[key] = DownloadState.Completed
+                val job = viewModelScope.launch(start = CoroutineStart.LAZY) { checkForUpdates(key) }
+                checkUpdateJobs[key] = job
+                job.start()
             } else {
                 downloadStates[key] = DownloadState.Ready
             }
         }
-
-        // After initializing, check for updates on all Completed languages.
-        checkAllForUpdates()
-        _checkUpdateState.value = CheckUpdateState.Idle
     }
 
     /**
@@ -157,6 +160,8 @@ class ConjugateDataDownloadViewModel(
         val hasSavedTimestamp = !prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null).isNullOrBlank()
         val errorFallbackState =
             when {
+                currentState == DownloadState.Downloading ->
+                    if (hasSavedTimestamp) DownloadState.Update else DownloadState.Ready
                 currentState == DownloadState.Update -> DownloadState.Update
                 hasSavedTimestamp && !forceDownload -> DownloadState.Update
                 else -> currentState
@@ -383,10 +388,12 @@ class ConjugateDataDownloadViewModel(
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
 
+            // Conjugate stores only the verbs table, so other tables' versions are not updates here.
             val hasUpdate =
-                response.versions.values.any { serverDate ->
-                    isUpdateAvailable(localLastUpdate, serverDate)
-                }
+                DataVersionComparator
+                    .versionsForTables(response.versions, CONJUGATE_DATA_TABLES)
+                    .values
+                    .any { serverDate -> isUpdateAvailable(localLastUpdate, serverDate) }
 
             withContext(Dispatchers.Main) {
                 if (prefs.getString("$CONJUGATE_LAST_UPDATE_PREFIX$langCode", null) != null &&
@@ -408,19 +415,6 @@ class ConjugateDataDownloadViewModel(
             Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
-        }
-    }
-
-    /**
-     * Checks all languages for updates.
-     */
-    private fun checkAllForUpdates() {
-        downloadStates.keys.forEach { key ->
-            // Only check languages that have been downloaded before.
-            if (downloadStates[key] == DownloadState.Completed) {
-                val job = viewModelScope.launch { checkForUpdates(key) }
-                checkUpdateJobs[key] = job
-            }
         }
     }
 
