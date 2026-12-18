@@ -124,19 +124,30 @@ class ClipboardHandlerTest {
     }
 
     @Test
-    fun clearAll_afterSeeding_showsEmptyStateAndDoesNotReseed() {
+    fun clearAll_afterSeeding_keepsPinnedTipsAndDeletesUnpinnedWithoutReseeding() {
         PreferencesHelper.setClipboardEnabled(context, true)
 
+        runBlocking {
+            repository.insertItem("Recent copied item")
+        }
+
         handler.openClipboardPanel()
-        awaitCondition { (binding.clipboardItemsList.adapter?.itemCount ?: 0) == 5 }
+        // Recent header (0) + Recent item (1) + Tips header (2) + 4 tips (3..6) = 7 items.
+        awaitCondition { (binding.clipboardItemsList.adapter?.itemCount ?: 0) == 7 }
 
         binding.clipboardClearAll.performClick()
-        awaitCondition { binding.clipboardEmptyText.visibility == View.VISIBLE }
+        // Only Tips header (0) + 4 pinned tips (1..4) remain = 5 items.
+        awaitCondition { (binding.clipboardItemsList.adapter?.itemCount ?: 0) == 5 }
 
-        assertEquals(0, binding.clipboardItemsList.adapter?.itemCount)
-        assertEquals(View.GONE, binding.clipboardItemsList.visibility)
-        assertEquals(View.VISIBLE, binding.clipboardEmptyText.visibility)
+        assertEquals(5, binding.clipboardItemsList.adapter?.itemCount)
+        assertEquals(View.VISIBLE, binding.clipboardItemsList.visibility)
+        assertEquals(View.GONE, binding.clipboardEmptyText.visibility)
         assertTrue(PreferencesHelper.getIsClipboardDefaultsSeeded(context))
+        runBlocking {
+            val remaining = repository.getAllItems()
+            assertEquals(4, remaining.size)
+            assertTrue(remaining.all { it.isPinned && it.tipKey != null })
+        }
     }
 
     @Test

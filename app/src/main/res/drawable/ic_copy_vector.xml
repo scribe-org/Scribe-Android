@@ -1,20 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bootstrap Icons (MIT License): https://icons.getbootstrap.com/ -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="16"
+    android:viewportHeight="16">
     <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#000000"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M8,4 L18,4 C19.1,4 20,4.9 20,6 L20,16" />
-    <path
-        android:fillColor="@android:color/transparent"
-        android:strokeColor="#000000"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M6,8 L14,8 C15.1,8 16,8.9 16,10 L16,19 C16,20.1 15.1,21 14,21 L6,21 C4.9,21 4,20.1 4,19 L4,10 C4,8.9 4.9,8 6,8 Z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13 0H6a2 2 0 0 0-2 2 2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2 2 2 0 0 0 2-2V2a2 2 0 0 0-2-2m0 13V4a2 2 0 0 0-2-2H5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1zM3 4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
 </vector>
