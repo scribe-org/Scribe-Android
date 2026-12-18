@@ -328,20 +328,12 @@ class KeyHandler(
         code: Int,
         context: Context,
     ) {
-        val sharedPreferences = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
-        val editor = sharedPreferences.edit()
-        var currentValue = sharedPreferences.getInt("conjugate_index", 0)
-        if (code == KeyboardBase.DISPLAY_RIGHT) {
-            currentValue--
-        } else if (code == KeyboardBase.DISPLAY_LEFT) {
-            currentValue++
-        }
-
-        editor.putInt("conjugate_index", currentValue)
-        editor.apply()
+        val preferenceKey = if (ime.currentState == ScribeState.SELECT_DECLENSION) "declension_index" else "conjugate_index"
+        val delta = if (code == KeyboardBase.DISPLAY_LEFT) 1 else -1
+        val currentValue = PreferencesHelper.updateKeyboardIndex(context, preferenceKey, delta)
 
         ime.updateUI()
-        Log.d(TAG, "New conjugate_index: $currentValue")
+        Log.d(TAG, "New $preferenceKey: $currentValue")
     }
 
     /**

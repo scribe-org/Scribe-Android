@@ -19,6 +19,7 @@ data class DownloadViewModelConfig(
     val primaryDbSuffix: String,
     val secondaryDbSuffix: String,
     val logTag: String,
+    val dataTables: Set<String>? = null,
     val syncDatabase: (Application, String, DataResponse) -> Unit,
 )
 

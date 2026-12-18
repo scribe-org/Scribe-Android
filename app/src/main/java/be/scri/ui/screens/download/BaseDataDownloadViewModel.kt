@@ -19,6 +19,7 @@ import be.scri.helpers.data.ContractDataLoader
 import be.scri.helpers.dataupdate.DataVersionComparator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -77,23 +78,23 @@ abstract class BaseDataDownloadViewModel(
      * @param languages A list of language keys to initialize states for.
      */
     fun initializeStates(languages: List<String>) {
+        _checkUpdateState.compareAndSet(CheckUpdateState.Done, CheckUpdateState.Idle)
+
         languages.forEach { key ->
             if (downloadStates.containsKey(key)) return@forEach
 
             val langCode = resolveLangCode(key)
             val savedTimestamp = prefs.getString("${config.lastUpdatePrefix}$langCode", null)
 
-            downloadStates[key] =
-                if (savedTimestamp != null) {
-                    DownloadState.Completed
-                } else {
-                    DownloadState.Ready
-                }
+            if (savedTimestamp != null) {
+                downloadStates[key] = DownloadState.Completed
+                val job = viewModelScope.launch(start = CoroutineStart.LAZY) { checkForUpdates(key) }
+                checkUpdateJobs[key] = job
+                job.start()
+            } else {
+                downloadStates[key] = DownloadState.Ready
+            }
         }
-
-        // After initializing, check for updates on all Completed languages.
-        checkAllForUpdates()
-        _checkUpdateState.value = CheckUpdateState.Idle
     }
 
     /**
@@ -132,6 +133,8 @@ abstract class BaseDataDownloadViewModel(
         val hasSavedTimestamp = !prefs.getString("${config.lastUpdatePrefix}$langCode", null).isNullOrBlank()
         val errorFallbackState =
             when {
+                currentState == DownloadState.Downloading ->
+                    if (hasSavedTimestamp) DownloadState.Update else DownloadState.Ready
                 currentState == DownloadState.Update -> DownloadState.Update
                 hasSavedTimestamp && !forceDownload -> DownloadState.Update
                 else -> currentState
@@ -345,8 +348,12 @@ abstract class BaseDataDownloadViewModel(
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
+            val versionsToCheck =
+                config.dataTables?.let { tables ->
+                    DataVersionComparator.versionsForTables(response.versions, tables)
+                } ?: response.versions
             val hasUpdate =
-                response.versions.values.any { serverDate ->
+                versionsToCheck.values.any { serverDate ->
                     isUpdateAvailable(localLastUpdate, serverDate)
                 }
 
@@ -371,15 +378,6 @@ abstract class BaseDataDownloadViewModel(
             Log.w(config.logTag, "Database error while checking updates for $key: ${e.message}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
-        }
-    }
-
-    private fun checkAllForUpdates() {
-        downloadStates.keys.forEach { key ->
-            if (downloadStates[key] == DownloadState.Completed) {
-                val job = viewModelScope.launch { checkForUpdates(key) }
-                checkUpdateJobs[key] = job
-            }
         }
     }
 

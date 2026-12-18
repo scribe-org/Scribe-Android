@@ -5,6 +5,7 @@ package be.scri.ui.screens.download
 import android.app.Application
 import be.scri.R
 import be.scri.data.remote.ConjugateDynamicDbHelper
+import be.scri.helpers.dataupdate.CONJUGATE_DATA_TABLES
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 
@@ -22,6 +23,7 @@ class ConjugateDataDownloadViewModel(
                 primaryDbSuffix = "ConjugateData.sqlite",
                 secondaryDbSuffix = "LanguageData.sqlite",
                 logTag = "ConjugateDownloadVM",
+                dataTables = CONJUGATE_DATA_TABLES,
                 syncDatabase = { app, langCode, response ->
                     ConjugateDynamicDbHelper(app, langCode).syncConjugateDatabase(response)
                 },
