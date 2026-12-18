@@ -765,6 +765,18 @@ class KeyboardUIManagerTest {
         assertEquals(View.INVISIBLE, commandOptionsBar.visibility)
         assertEquals(View.GONE, toolbarBar.visibility)
         assertEquals(View.GONE, invalidInfoBar.visibility)
+        val clipboardParams = clipboardPanelHolder.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+        assertEquals(androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID, clipboardParams.topToTop)
+
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+        val heightSpec = View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
+        binding.root.measure(widthSpec, heightSpec)
+        binding.root.layout(0, 0, 1080, 600)
+
+        assertTrue(clipboardPanelHolder.top <= commandOptionsBar.top)
+        assertTrue(clipboardPanelHolder.bottom >= commandOptionsBar.bottom)
+        assertTrue(clipboardPanelHolder.height > 0)
+        assertEquals(binding.keyboardCard.height, clipboardPanelHolder.height)
     }
 
     @Test
