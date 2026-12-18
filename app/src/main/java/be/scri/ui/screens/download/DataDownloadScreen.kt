@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -58,6 +57,7 @@ import be.scri.ui.common.components.LanguageItemComp
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
+import be.scri.ui.theme.ScribeShapes
 import be.scri.ui.theme.scribeColorResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -163,7 +163,7 @@ fun DownloadDataScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ScribeShapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                 ) {
                     Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
@@ -293,7 +293,7 @@ private fun EmptyStateSection(context: Context) {
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(
@@ -367,7 +367,7 @@ internal fun LanguagesListSection(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = ScribeShapes.medium,
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import be.scri.R
+import be.scri.ui.theme.ScribeShapes
 
 /**
  *  A composable component that displays a clickable item with a title, optional description, optional current value and an arrow icon.
@@ -55,7 +55,7 @@ fun ClickableItemComp(
                     .padding(
                         horizontal = 12.dp,
                         vertical = 10.dp,
-                    ).clip(RoundedCornerShape(8.dp)),
+                    ).clip(ScribeShapes.small),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
