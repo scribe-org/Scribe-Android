@@ -217,4 +217,6 @@ interface KeyboardIMEContext {
     fun setBackDisposition(disposition: Int)
 
     fun applyNavBarColor()
+
+    fun onPrepositionClicked(suggestionText: String)
 }

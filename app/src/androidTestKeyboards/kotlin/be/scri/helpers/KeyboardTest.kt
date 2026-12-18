@@ -106,8 +106,13 @@ class KeyboardTest {
 
         suggestionHandler.processLinguisticSuggestions("in")
 
-        verify(timeout = 2000) { conjugateBtn.text = match { it.isNotEmpty() } }
-        verify(timeout = 2000) { pluralBtn.text = match { it.isNotEmpty() } }
-        verify(timeout = 2000) { translateBtn.text = match { it.isNotEmpty() } }
+        verify(timeout = SUGGESTION_TIMEOUT_MS) { conjugateBtn.text = match { it.isNotEmpty() } }
+        verify(timeout = SUGGESTION_TIMEOUT_MS) { pluralBtn.text = match { it.isNotEmpty() } }
+        verify(timeout = SUGGESTION_TIMEOUT_MS) { translateBtn.text = match { it.isNotEmpty() } }
+    }
+
+    private companion object {
+        // Suggestions are posted to the main thread, which can be slow on CI emulators, so allow more than 2 seconds.
+        const val SUGGESTION_TIMEOUT_MS = 10_000L
     }
 }
