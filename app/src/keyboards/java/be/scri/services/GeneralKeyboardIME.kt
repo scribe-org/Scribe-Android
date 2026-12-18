@@ -186,7 +186,9 @@ abstract class GeneralKeyboardIME(
 
     var declensionOutput: Map<String, List<DeclensionNode>>? = null
     var currentDeclensionSubNodes: List<DeclensionNode>? = null
+    override var currentDeclensionSubNodeTitle: String? = null
     private val declensionStack = mutableListOf<List<DeclensionNode>>()
+    private val declensionTitleStack = mutableListOf<String?>()
 
     internal var conjugateLabels: Set<String>
         get() = dataHandler.conjugateLabels
@@ -796,8 +798,10 @@ abstract class GeneralKeyboardIME(
         selectedConjugationSubCategory = null
         if (declensionStack.isNotEmpty()) {
             currentDeclensionSubNodes = declensionStack.removeAt(declensionStack.lastIndex)
+            currentDeclensionSubNodeTitle = declensionTitleStack.removeAt(declensionTitleStack.lastIndex)
         } else {
             currentDeclensionSubNodes = null
+            currentDeclensionSubNodeTitle = null
         }
         refreshUI()
     }
@@ -1154,10 +1158,15 @@ abstract class GeneralKeyboardIME(
         val children = node.declensionForms?.values?.toList()
         if (!children.isNullOrEmpty()) {
             currentDeclensionSubNodes?.let { declensionStack.add(it) }
+            declensionTitleStack.add(currentDeclensionSubNodeTitle)
             currentDeclensionSubNodes = children
+            currentDeclensionSubNodeTitle = node.title
             refreshUI()
         }
     }
+
+    override val declensions: Map<String, List<DeclensionNode>>?
+        get() = dataHandler.declensions
 
     override fun onGridPageChanged() {
         refreshUI()
@@ -1169,7 +1178,7 @@ abstract class GeneralKeyboardIME(
 
         val filtered =
             dataHandler.declensions?.filterKeys { title ->
-                title.equals(localizedKeyword, ignoreCase = true)
+                title.startsWith(localizedKeyword, ignoreCase = true)
             }
         if (filtered.isNullOrEmpty()) {
             Log.d(TAG, "No declension data found for keyword: $localizedKeyword with language: $language and suggestionText: $suggestionText")

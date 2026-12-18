@@ -116,6 +116,10 @@ class KeyboardUIManager(
         fun onDeclensionNodeClicked(node: DeclensionNode)
 
         fun onGridPageChanged()
+
+        val currentDeclensionSubNodeTitle: String?
+
+        val declensions: Map<String, List<DeclensionNode>>?
     }
 
     var keyboardView: KeyboardView = binding.keyboardView
@@ -508,6 +512,12 @@ class KeyboardUIManager(
         prefIndexName: String,
         isSubSelection: Boolean = selectedConjugationSubCategory != null,
     ): String? {
+        if (items.isEmpty()) {
+            binding.conjugateGridContainer.visibility = View.GONE
+            binding.keyboardView.visibility = View.VISIBLE
+            return null
+        }
+
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
 
@@ -581,7 +591,13 @@ class KeyboardUIManager(
 
         setupArrows(gridContent, context, isSubSelection, prefIndexName)
 
-        val promptText = if (isSubSelection) selectedConjugationSubCategory else (title ?: "___")
+        val subNodeTitle = listener.currentDeclensionSubNodeTitle
+        val promptText =
+            when {
+                selectedConjugationSubCategory != null -> selectedConjugationSubCategory
+                prefIndexName == "declension_index" && subNodeTitle != null -> subNodeTitle
+                else -> title ?: "___"
+            }
         return promptText
     }
 
@@ -628,7 +644,7 @@ class KeyboardUIManager(
             }
             ScribeState.SELECT_DECLENSION -> {
                 val prefIndexName = "declension_index"
-                val output = declensionOutput ?: (listener as? GeneralKeyboardIME)?.dataHandler?.declensions
+                val output = declensionOutput ?: listener.declensions
                 val index = getValidatedIndex(prefIndexName, output?.size ?: 0)
                 declensionSectionTitle = output?.keys?.elementAtOrNull(index)
                 val items = extractDeclensionForms(declensionSectionTitle, output, currentDeclensionSubNodes, isDarkMode)
@@ -747,7 +763,11 @@ class KeyboardUIManager(
                         )
                     val iconTint = if (isDarkMode) R.color.white else R.color.light_key_text_color
                     arrowBtn.compoundDrawableTintList = ContextCompat.getColorStateList(context, iconTint)
-                    arrowBtn.setTextColor(if (isDarkMode) Color.WHITE else Color.BLACK)
+                    arrowBtn.setTextColor(
+                        ColorStateList.valueOf(
+                            context.scribeColorInt(R.color.scribe_text, dark = isDarkMode),
+                        ),
+                    )
                     arrowBtn.setOnClickListener {
                         if (isSubSelection) {
                             listener.onConjugationSubCategoryDismissed()

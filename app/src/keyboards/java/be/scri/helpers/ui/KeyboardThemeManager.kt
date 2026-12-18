@@ -171,7 +171,14 @@ class KeyboardThemeManager {
         backgroundRes: Int,
     ) {
         button.text = text
-        button.setTextColor(ContextCompat.getColor(context, R.color.white))
+        val isUserDarkMode = getIsDarkModeOrNot(context)
+        val textColorRes =
+            if (colorRes == R.color.annotateDeclension && isUserDarkMode) {
+                android.R.color.black
+            } else {
+                R.color.white
+            }
+        button.setTextColor(ColorStateList.valueOf(ContextCompat.getColor(context, textColorRes)))
         button.isClickable = false
         button.setOnClickListener(null)
 
@@ -227,20 +234,18 @@ class KeyboardThemeManager {
         if (colorRes != R.color.transparent) {
             button.background = ContextCompat.getDrawable(context, R.drawable.button_background_rounded)
             button.backgroundTintList = ContextCompat.getColorStateList(context, colorRes)
-            button.setTextColor(
-                ContextCompat.getColor(
-                    context,
-                    if (colorRes == R.color.annotateDeclension && isUserDarkMode) {
-                        android.R.color.black
-                    } else {
-                        R.color.white
-                    },
-                ),
-            )
+            val textColorRes =
+                if (colorRes == R.color.annotateDeclension && isUserDarkMode) {
+                    android.R.color.black
+                } else {
+                    R.color.white
+                }
+            button.setTextColor(ColorStateList.valueOf(ContextCompat.getColor(context, textColorRes)))
         } else {
             button.background = null
             button.backgroundTintList = ContextCompat.getColorStateList(context, R.color.transparent)
-            button.setTextColor(ContextCompat.getColor(context, if (isUserDarkMode) R.color.white else android.R.color.black))
+            val textColorInt = ContextCompat.getColor(context, if (isUserDarkMode) R.color.white else android.R.color.black)
+            button.setTextColor(ColorStateList.valueOf(textColorInt))
         }
     }
 
