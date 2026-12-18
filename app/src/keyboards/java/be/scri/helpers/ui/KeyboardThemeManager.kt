@@ -205,7 +205,7 @@ class KeyboardThemeManager {
     }
 
     /**
-     * Applies rounded background, tint, and text color to a single suggestion button based on color resource and dark mode.
+     * Applies rounded background, tint, and text color to a single suggestion button based on color resource and dark  mode.
      */
     fun applySingleSuggestionStyle(
         context: Context,
