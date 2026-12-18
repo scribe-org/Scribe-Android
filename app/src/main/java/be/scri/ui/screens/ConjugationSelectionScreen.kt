@@ -478,7 +478,7 @@ private fun ConjugationCell(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             )
             Image(
-                painter = painterResource(id = R.drawable.ic_clipboard_vector),
+                painter = painterResource(id = R.drawable.ic_copy_vector),
                 contentDescription = stringResource(R.string.i18n_app_accessibility_copy_conjugation),
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)),
                 modifier =

@@ -14,6 +14,9 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <!-- Clipboard long-press menu strings: fallback until i18n.app.keyboard.clipboard.pin/unpin are added to Scribe-i18n. -->
+    <string name="clipboard_pin">Pin</string>
+    <string name="clipboard_unpin">Unpin</string>
     <string name="i18n_app_accessibility_globe_icon" translatable="false">globe icon</string>
     <string name="i18n_app_accessibility_keyboard_icon" translatable="false">keyboard icon</string>
     <string name="i18n_app_accessibility_mic_icon" translatable="false">microphone icon</string>
