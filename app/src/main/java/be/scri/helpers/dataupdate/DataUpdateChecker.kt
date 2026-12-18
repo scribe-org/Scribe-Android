@@ -106,4 +106,4 @@ const val CONJUGATE_DOWNLOAD_PREFS_NAME = "scribe_conjugate_prefs"
 const val CONJUGATE_LAST_UPDATE_PREFIX = "last_conjugate_update_"
 
 /** Data tables the Conjugate app downloads and stores; only their versions count as updates. */
-val CONJUGATE_DATA_TABLES: Set<String> = setOf("verbs")
+val CONJUGATE_DATA_TABLES: Set<String> = setOf("verbs_last_modified")
