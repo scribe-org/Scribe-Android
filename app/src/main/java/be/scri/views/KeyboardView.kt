@@ -33,7 +33,6 @@ import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.annotation.VisibleForTesting
-import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withSave
 import be.scri.R
@@ -213,6 +212,7 @@ class KeyboardView
         private var mTopSmallNumberSize = 0f
         private var mTopSmallNumberMarginWidth = 0f
         private var mTopSmallNumberMarginHeight = 0f
+        private var mKeyboardBottomPadding = 0
         private val mSpaceMoveThreshold: Int
         private var ignoreTouches = false
 
@@ -588,6 +588,7 @@ class KeyboardView
             mTopSmallNumberSize = resources.getDimension(R.dimen.small_text_size)
             mTopSmallNumberMarginWidth = resources.getDimension(R.dimen.top_small_number_margin_width)
             mTopSmallNumberMarginHeight = resources.getDimension(R.dimen.top_small_number_margin_height)
+            mKeyboardBottomPadding = resources.getDimensionPixelSize(R.dimen.keyboard_bottom_padding)
         }
 
         @SuppressLint("HandlerLeak")
@@ -802,10 +803,8 @@ class KeyboardView
                     width = MeasureSpec.getSize(widthMeasureSpec)
                 }
 
-                val extraBottomPaddingPx = (resources.displayMetrics.density * 10).toInt()
-
                 val height = mKeyboard?.mHeight ?: 0
-                setMeasuredDimension(width, height + extraBottomPaddingPx)
+                setMeasuredDimension(width, height + mKeyboardBottomPadding)
             }
         }
 
@@ -953,21 +952,6 @@ class KeyboardView
                     val shadowOffsetY = SHADOW_OFFSET_Y
 
                     if ((code == DISPLAY_LEFT) || (code == DISPLAY_RIGHT)) {
-                        val sharedPreferences =
-                            context.getSharedPreferences(
-                                "keyboard_preferences",
-                                Context.MODE_PRIVATE,
-                            )
-                        sharedPreferences.edit(commit = true) {
-                            val currentValue = sharedPreferences.getInt("conjugate_index", 0)
-                            val newValue =
-                                when (code) {
-                                    DISPLAY_LEFT -> currentValue + 1
-                                    DISPLAY_RIGHT -> currentValue - 1
-                                    else -> currentValue
-                                }
-                            putInt("conjugate_index", newValue)
-                        }
                         val density = context.resources.displayMetrics.density
                         key.height = (KEY_HEIGHT * density).toInt() + LEFT_RIGHT_CONJUGATE_KEY_EXTRA_HEIGHT
                     }

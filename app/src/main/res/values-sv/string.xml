@@ -65,6 +65,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">Öppna tangentbords-inställningar</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">Tangentbord</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Öppna Scribe-inställningar</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">Medans du skriver, tryck {globe_icon}/{keyboard_icon} för att välja tangentbord (eller håll ner {mic_icon} på vissa enheter)</string>
     <string name="i18n.app.installation.keyboard.text_1">Välj</string>
     <string name="i18n.app.installation.keyboard.text_2">Aktivera tangenbort som du vill använda</string>
     <string name="i18n.app.installation.keyboard.text_3">Medans du skriver, tryck</string>

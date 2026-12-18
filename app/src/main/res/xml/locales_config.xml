@@ -4,13 +4,18 @@
     <locale android:name="ar" />
     <locale android:name="bn" />
     <locale android:name="de" />
+    <locale android:name="el" />
     <locale android:name="es" />
     <locale android:name="fr" />
     <locale android:name="hi" />
     <locale android:name="id" />
+    <locale android:name="ja" />
+    <locale android:name="kn" />
     <locale android:name="ko" />
     <locale android:name="mr" />
+    <locale android:name="ne" />
     <locale android:name="pt" />
     <locale android:name="sv" />
+    <locale android:name="ta" />
     <locale android:name="tr" />
 </locale-config>

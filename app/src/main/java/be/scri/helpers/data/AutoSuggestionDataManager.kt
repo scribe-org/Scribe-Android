@@ -15,7 +15,7 @@ class AutoSuggestionDataManager(
         profanity: Set<String> = emptySet(),
     ): HashMap<String, List<String>> {
         val db = fileManager.getLanguageDatabase(language) ?: return hashMapOf()
-        return processAllSuggestions(db, profanity)
+        return db.use { processAllSuggestions(it, profanity) }
     }
 
     private fun processAllSuggestions(
