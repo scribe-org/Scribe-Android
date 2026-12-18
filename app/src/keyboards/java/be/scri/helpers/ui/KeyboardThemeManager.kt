@@ -174,7 +174,14 @@ class KeyboardThemeManager {
         backgroundRes: Int,
     ) {
         button.text = text
-        button.setTextColor(ContextCompat.getColor(context, R.color.white))
+        val isUserDarkMode = getIsDarkModeOrNot(context)
+        val textColorRes =
+            if (colorRes == R.color.annotateDeclension && isUserDarkMode) {
+                android.R.color.black
+            } else {
+                R.color.white
+            }
+        button.setTextColor(ColorStateList.valueOf(ContextCompat.getColor(context, textColorRes)))
         button.isClickable = false
         button.setOnClickListener(null)
 
@@ -201,7 +208,7 @@ class KeyboardThemeManager {
     }
 
     /**
-     * Applies rounded background, tint, and text color to a single suggestion button based on color resource and dark mode.
+     * Applies rounded background, tint, and text color to a single suggestion button based on color resource and dark  mode.
      */
     fun applySingleSuggestionStyle(
         context: Context,
@@ -209,24 +216,39 @@ class KeyboardThemeManager {
         colorRes: Int,
         buttonText: String,
         textSizeSp: Float? = null,
+        type: String?,
     ) {
         button.visibility = View.VISIBLE
         button.text = buttonText
         if (textSizeSp != null) {
             button.textSize = textSizeSp
         }
-        button.isClickable = false
-        button.setOnClickListener(null)
+        when (type) {
+            "preposition" -> {
+                button.isClickable = true
+            }
+            else -> {
+                button.isClickable = false
+                button.setOnClickListener(null)
+            }
+        }
 
+        val isUserDarkMode = getIsDarkModeOrNot(context)
         if (colorRes != R.color.transparent) {
             button.background = ContextCompat.getDrawable(context, R.drawable.button_background_rounded)
             button.backgroundTintList = ContextCompat.getColorStateList(context, colorRes)
-            button.setTextColor(ContextCompat.getColor(context, R.color.white))
+            val textColorRes =
+                if (colorRes == R.color.annotateDeclension && isUserDarkMode) {
+                    android.R.color.black
+                } else {
+                    R.color.white
+                }
+            button.setTextColor(ColorStateList.valueOf(ContextCompat.getColor(context, textColorRes)))
         } else {
             button.background = null
-            val isUserDarkMode = getIsDarkModeOrNot(context)
             button.backgroundTintList = ContextCompat.getColorStateList(context, R.color.transparent)
-            button.setTextColor(ContextCompat.getColor(context, if (isUserDarkMode) R.color.white else android.R.color.black))
+            val textColorInt = ContextCompat.getColor(context, if (isUserDarkMode) R.color.white else android.R.color.black)
+            button.setTextColor(ColorStateList.valueOf(textColorInt))
         }
     }
 

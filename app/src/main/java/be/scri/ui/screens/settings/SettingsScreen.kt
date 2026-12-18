@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +36,7 @@ import be.scri.ui.common.components.ItemCardContainerWithTitle
 import be.scri.ui.models.ScribeItem
 import be.scri.ui.models.ScribeItemList
 import be.scri.ui.screens.settings.SettingsUtil.getLocalizedLanguageName
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * The settings tab for the application including settings for language keyboards as sub menus.
@@ -217,7 +217,7 @@ private fun EmptyKeyboardSettingsSection(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp),
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             color = MaterialTheme.colorScheme.surface,
         ) {
             Column(

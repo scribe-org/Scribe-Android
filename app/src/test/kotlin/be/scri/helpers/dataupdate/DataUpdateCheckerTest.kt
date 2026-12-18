@@ -36,7 +36,7 @@ class DataUpdateCheckerTest {
                     requested.add(language)
                     if (language == "es") throw IOException("offline")
                     val serverDate = if (language == "fr") "2025-01-01" else "2020-01-01"
-                    DataVersionResponse(language, mapOf("verbs" to serverDate))
+                    DataVersionResponse(language, mapOf("verbs_last_modified" to serverDate))
                 }
 
             val result = DataUpdateChecker(prefs, source).check()
@@ -79,7 +79,7 @@ class DataUpdateCheckerTest {
             val source =
                 DataVersionSource { language ->
                     requested.add(language)
-                    DataVersionResponse(language, mapOf("verbs" to "2025-01-01"))
+                    DataVersionResponse(language, mapOf("verbs_last_modified" to "2025-01-01"))
                 }
 
             val result = DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX).check()
@@ -120,6 +120,42 @@ class DataUpdateCheckerTest {
 
             assertEquals(0, result.checkedCount)
             assertFalse(result.allFailed)
+        }
+
+    @Test
+    fun conjugateIgnoresUpdatesToTablesItDoesNotStore() =
+        runTest {
+            val prefs = prefsWith(mapOf("${CONJUGATE_LAST_UPDATE_PREFIX}fr" to "2024-06-01"))
+            val source =
+                DataVersionSource { language ->
+                    DataVersionResponse(
+                        language,
+                        mapOf("nouns" to "2025-01-01", "verbs_last_modified" to "2024-01-01"),
+                    )
+                }
+
+            val result = DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX, CONJUGATE_DATA_TABLES).check()
+
+            assertTrue(result.languagesWithUpdates.isEmpty())
+            assertEquals(1, result.checkedCount)
+        }
+
+    @Test
+    fun conjugateReportsANewerVerbsTableWithItsDate() =
+        runTest {
+            val prefs = prefsWith(mapOf("${CONJUGATE_LAST_UPDATE_PREFIX}fr" to "2024-06-01"))
+            val source =
+                DataVersionSource { language ->
+                    DataVersionResponse(
+                        language,
+                        mapOf("nouns" to "2025-03-01", "verbs_last_modified" to "2025-01-01"),
+                    )
+                }
+
+            val result = DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX, CONJUGATE_DATA_TABLES).check()
+
+            assertEquals(listOf("fr"), result.languagesWithUpdates)
+            assertEquals(mapOf("fr" to "2025-01-01"), result.latestServerDates)
         }
 
     @Test

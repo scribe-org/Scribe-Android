@@ -65,6 +65,7 @@ class DataUpdateCheckWorker(
             context.getSharedPreferences(prefsName, Context.MODE_PRIVATE),
             RetrofitClient.apiService::getDataVersion,
             keyPrefix,
+            if (conjugate) CONJUGATE_DATA_TABLES else null,
         )
     }
 
