@@ -50,7 +50,7 @@ class KeyboardThemeManager {
         uiManager: KeyboardUIManager?,
     ) {
         val targetWindow = window ?: return
-        targetWindow.decorView.post {
+        val apply = {
             val context = service.applicationContext
             val isDarkMode = getIsDarkModeOrNot(context)
             val colorRes = if (isDarkMode) R.color.dark_keyboard_bg_color else R.color.light_keyboard_bg_color
@@ -107,10 +107,13 @@ class KeyboardThemeManager {
                     insets
                 }
 
-                uiManager.binding.root.post {
-                    ViewCompat.requestApplyInsets(uiManager.binding.root)
-                }
+                ViewCompat.requestApplyInsets(uiManager.binding.root)
             }
+        }
+        if (targetWindow.decorView.isAttachedToWindow) {
+            apply()
+        } else {
+            targetWindow.decorView.post { apply() }
         }
     }
 
