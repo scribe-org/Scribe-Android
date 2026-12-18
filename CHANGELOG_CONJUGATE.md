@@ -21,6 +21,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
 - App cards, CTA buttons and list rows now use the named shape values from `ScribeShapes` instead of hardcoded 8dp and 12dp corners. The language and currency list cards go from 10dp to 12dp to match the other cards, and everything else looks the same ([#849](https://github.com/scribe-org/Scribe-Android/issues/849)).
 
+### 🐛 Bug Fixes
+
+- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
+
 ## Conjugate-Android v1.2.0
 
 ### ✨ New Features
