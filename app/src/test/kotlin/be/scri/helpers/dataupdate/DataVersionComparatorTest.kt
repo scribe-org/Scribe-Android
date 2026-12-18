@@ -82,4 +82,16 @@ class DataVersionComparatorTest {
         val versions = mapOf("nouns" to "2024-01-01", "verbs" to null)
         assertFalse(DataVersionComparator.anyVersionNewer("2024-06-01", versions))
     }
+
+    @Test
+    fun versionsForTablesKeepsOnlyTheNamedTables() {
+        val versions = mapOf("nouns" to "2025-01-01", "verbs" to "2024-01-01", "emoji" to null)
+        assertEquals(mapOf("verbs" to "2024-01-01"), DataVersionComparator.versionsForTables(versions, setOf("verbs")))
+    }
+
+    @Test
+    fun versionsForTablesWithNullKeepsEveryTable() {
+        val versions = mapOf("nouns" to "2025-01-01", "verbs" to "2024-01-01")
+        assertEquals(versions, DataVersionComparator.versionsForTables(versions, null))
+    }
 }
