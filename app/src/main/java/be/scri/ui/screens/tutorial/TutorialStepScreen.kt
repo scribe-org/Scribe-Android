@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -50,6 +49,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import be.scri.R
+import be.scri.ui.theme.ScribeShapes
 import be.scri.ui.theme.scribeColorInt
 import be.scri.ui.theme.scribeColorScheme
 import kotlinx.coroutines.delay
@@ -296,7 +296,7 @@ fun TutorialStepScreen(
 
         // Instruction card
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             colors = CardDefaults.cardColors(containerColor = cardBackground),
             modifier =
                 Modifier
@@ -305,7 +305,7 @@ fun TutorialStepScreen(
                     .border(
                         width = 2.dp,
                         color = Color.Transparent,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ScribeShapes.medium,
                     ),
         ) {
             Column(
@@ -416,7 +416,7 @@ fun TutorialStepScreen(
                     1.dp,
                     buttonColors.border.copy(alpha = if (buttonEnabled) 1f else 0.5f),
                 ),
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             modifier =
                 Modifier
                     .fillMaxWidth()
