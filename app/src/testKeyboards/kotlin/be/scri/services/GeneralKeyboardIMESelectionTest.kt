@@ -65,10 +65,20 @@ class GeneralKeyboardIMESelectionTest {
     }
 
     @Test
-    fun syncSuggestionsForSelection_cursorAfterSpace_clearsAutocompleteOnly() {
+    fun syncSuggestionsForSelection_cursorAfterSpace_clearsAutocompleteIfActiveOnly() {
         ime.syncSuggestionsForSelection(6, 6, "hello ", InputType.TYPE_CLASS_TEXT)
 
-        verify { autocompletionHandler.clearAutocomplete() }
+        verify { autocompletionHandler.clearAutocompleteIfActive() }
+        verify(exactly = 0) { autocompletionHandler.clearAutocomplete() }
         verify(exactly = 0) { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
+    }
+
+    @Test
+    fun syncSuggestionsForSelection_cursorInsideWord_skipsAutocomplete() {
+        ime.syncSuggestionsForSelection(3, 3, "hel", InputType.TYPE_CLASS_TEXT, "lo")
+
+        verify { autocompletionHandler.clearAutocomplete() }
+        verify(exactly = 0) { autocompletionHandler.processAutocomplete(any()) }
+        verify { suggestionHandler.processEmojiSuggestions("hel") }
     }
 }

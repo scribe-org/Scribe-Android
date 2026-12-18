@@ -542,6 +542,7 @@ abstract class GeneralKeyboardIME(
         val editorInfo = currentInputEditorInfo
         val inputConnection = currentInputConnection
         val textBefore = inputConnection?.getTextBeforeCursor(TEXT_LENGTH, 0)?.toString()
+        val textAfter = inputConnection?.getTextAfterCursor(1, 0)?.toString()
         val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
         val cursorCapsMode =
             if (inputType != InputType.TYPE_NULL && inputConnection != null) {
@@ -550,8 +551,8 @@ abstract class GeneralKeyboardIME(
                 0
             }
 
-        shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode)
-        syncSuggestionsForSelection(newSelStart, newSelEnd, textBefore, inputType)
+        shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode, inputType)
+        syncSuggestionsForSelection(newSelStart, newSelEnd, textBefore, inputType, textAfter)
     }
 
     /**
@@ -563,6 +564,7 @@ abstract class GeneralKeyboardIME(
         selEnd: Int,
         textBefore: String?,
         inputType: Int,
+        textAfter: String? = null,
     ) {
         if (!this::autocompletionHandler.isInitialized || !this::suggestionHandler.isInitialized) return
 
@@ -573,18 +575,25 @@ abstract class GeneralKeyboardIME(
         }
 
         if (textBefore.last().isWhitespace()) {
-            autocompletionHandler.clearAutocomplete()
             if (textBefore.trim().isEmpty()) {
+                autocompletionHandler.clearAutocomplete()
                 suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            } else {
+                autocompletionHandler.clearAutocompleteIfActive()
             }
             return
         }
 
         val currentWord = textBefore.trim().split("\\s+".toRegex()).lastOrNull()
+        val isCursorInsideWord = textAfter?.firstOrNull()?.isLetter() == true
         if (currentWord.isNullOrEmpty() || !currentWord.any { it.isLetterOrDigit() }) {
             autocompletionHandler.clearAutocomplete()
         } else {
-            autocompletionHandler.processAutocomplete(currentWord)
+            if (isCursorInsideWord) {
+                autocompletionHandler.clearAutocomplete()
+            } else {
+                autocompletionHandler.processAutocomplete(currentWord)
+            }
             suggestionHandler.processEmojiSuggestions(currentWord)
         }
     }
@@ -1229,7 +1238,12 @@ abstract class GeneralKeyboardIME(
         isPlural: Boolean,
         caseAnnotationSuggestion: MutableList<String>?,
         wordSuggestions: List<String>?,
-    ) = suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    ) {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    }
 
     override fun updateTypedWordSuggestion(word: String?) = suggestionUIHandler.updateTypedWordSuggestion(word)
 
@@ -1291,7 +1305,12 @@ abstract class GeneralKeyboardIME(
         emojis: MutableList<String>?,
     ) = uiManager.updateEmojiSuggestion(currentState, enabled, emojis)
 
-    override fun disableAutoSuggest() = uiManager.disableAutoSuggest(language)
+    override fun disableAutoSuggest() {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        uiManager.disableAutoSuggest(language)
+    }
 
     // MARK: Floating Keyboard Integration
 

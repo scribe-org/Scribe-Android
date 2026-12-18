@@ -2,6 +2,7 @@
 
 package be.scri.helpers
 
+import android.text.InputType
 import be.scri.services.GeneralKeyboardIME
 import be.scri.views.KeyboardView
 import io.mockk.every
@@ -122,6 +123,17 @@ class ShiftHandlerTest {
         assertFalse(ShiftHandler.shouldAutoCapitalize("hello", 0))
         assertFalse(ShiftHandler.shouldAutoCapitalize("hello ", 0))
         assertFalse(ShiftHandler.shouldAutoCapitalize("Hello.", 0))
+    }
+
+    @Test
+    fun shouldAutoCapitalize_emailOrUrlFieldWithoutCapFlags_returnsFalse() {
+        val emailType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val urlType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+
+        assertFalse(ShiftHandler.shouldAutoCapitalize("", 0, emailType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("user. ", 0, emailType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("", 0, urlType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("example. ", 0, urlType))
     }
 
     @Test

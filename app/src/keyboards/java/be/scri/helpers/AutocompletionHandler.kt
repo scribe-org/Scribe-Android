@@ -17,6 +17,8 @@ class AutocompletionHandler(
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) {
     private var autocompleteRunnable: Runnable? = null
+    var isAutocompleteActive: Boolean = false
+        private set
 
     companion object {
         private const val AUTOCOMPLETE_DELAY_MS = 150L
@@ -49,10 +51,11 @@ class AutocompletionHandler(
         autocompleteRunnable?.let { handler.removeCallbacks(it) }
 
         if (ime.currentState != ScribeState.IDLE || currentWord.isNullOrEmpty()) {
-            ime.clearAutocomplete()
+            clearAutocomplete()
             return
         }
 
+        isAutocompleteActive = true
         ime.updateTypedWordSuggestion(currentWord)
 
         autocompleteRunnable =
@@ -72,6 +75,27 @@ class AutocompletionHandler(
      */
     fun clearAutocomplete() {
         autocompleteRunnable?.let { handler.removeCallbacks(it) }
+        isAutocompleteActive = false
         ime.clearAutocomplete()
+    }
+
+    /**
+     * Cancels any scheduled autocomplete task and clears the strip only if
+     * autocomplete is currently active, preserving linguistic/next-word hints.
+     */
+    fun clearAutocompleteIfActive() {
+        autocompleteRunnable?.let { handler.removeCallbacks(it) }
+        if (isAutocompleteActive) {
+            isAutocompleteActive = false
+            ime.clearAutocomplete()
+        }
+    }
+
+    /**
+     * Marks autocomplete as inactive when another suggestion mode (e.g. linguistic
+     * or next-word suggestions) takes over the suggestion strip.
+     */
+    fun markAutocompleteInactive() {
+        isAutocompleteActive = false
     }
 }
