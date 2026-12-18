@@ -123,6 +123,36 @@ class DataUpdateCheckerTest {
         }
 
     @Test
+    fun conjugateIgnoresUpdatesToTablesItDoesNotStore() =
+        runTest {
+            val prefs = prefsWith(mapOf("${CONJUGATE_LAST_UPDATE_PREFIX}fr" to "2024-06-01"))
+            val source =
+                DataVersionSource { language ->
+                    DataVersionResponse(language, mapOf("nouns" to "2025-01-01", "verbs" to "2024-01-01"))
+                }
+
+            val result = DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX, CONJUGATE_DATA_TABLES).check()
+
+            assertTrue(result.languagesWithUpdates.isEmpty())
+            assertEquals(1, result.checkedCount)
+        }
+
+    @Test
+    fun conjugateReportsANewerVerbsTableWithItsDate() =
+        runTest {
+            val prefs = prefsWith(mapOf("${CONJUGATE_LAST_UPDATE_PREFIX}fr" to "2024-06-01"))
+            val source =
+                DataVersionSource { language ->
+                    DataVersionResponse(language, mapOf("nouns" to "2025-03-01", "verbs" to "2025-01-01"))
+                }
+
+            val result = DataUpdateChecker(prefs, source, CONJUGATE_LAST_UPDATE_PREFIX, CONJUGATE_DATA_TABLES).check()
+
+            assertEquals(listOf("fr"), result.languagesWithUpdates)
+            assertEquals(mapOf("fr" to "2025-01-01"), result.latestServerDates)
+        }
+
+    @Test
     fun cancellationIsNotCountedAsAFailure() =
         runTest {
             val prefs = prefsWith(mapOf("${LAST_UPDATE_PREFIX}fr" to "2024-01-01"))

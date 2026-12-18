@@ -2,6 +2,7 @@
 
 package be.scri.helpers.ui
 
+import DeclensionNode
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
@@ -86,6 +87,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         assertEquals(View.VISIBLE, commandOptionsBar.visibility)
@@ -114,13 +117,23 @@ class KeyboardUIManagerTest {
             autoSuggestEmojis = null,
             conjugateOutput = mockConjugateOutput,
             conjugateLabels = setOf("1ps", "2ps"),
-            selectedConjugationSubCategory = null,
+            selectedConjugationSubCategory = "1ps",
             currentVerbForConjugation = "be",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         assertEquals("Toolbar should be visible", View.VISIBLE, toolbarBar.visibility)
         assertEquals("Grid container should be visible", View.VISIBLE, conjugateGridContainer.visibility)
         assertEquals("Keyboard view should be GONE", View.GONE, keyboardView.visibility)
+
+        val grid = binding.conjugateGrid
+        assertTrue("Grid should have children", grid.childCount > 0)
+        val btn1 = grid.findViewById<android.widget.Button>(be.scri.R.id.conjugate_btn_1)
+        assertTrue(btn1.text.toString().contains("I am"))
+
+        btn1.performClick()
+        verify { listener.commitText("I am ") }
 
         assertTrue(commandBarEditText.text.toString().contains("be"))
     }
@@ -135,6 +148,37 @@ class KeyboardUIManagerTest {
     }
 
     @Test
+    fun `updateUI SELECT_VERB_CONJUNCTION with subcategory shows sub-forms`() {
+        val mockConjugateOutput =
+            mapOf(
+                "Indicative" to
+                    mapOf(
+                        "Present" to listOf("" to "am", "" to "are", "" to "is"),
+                        "Past" to listOf("" to "was", "" to "were"),
+                    ),
+            )
+
+        val sharedPrefs = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
+        sharedPrefs.edit().putInt("conjugate_index", 0).commit()
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = mockConjugateOutput,
+            conjugateLabels = setOf("1ps", "2ps", "3ps"),
+            selectedConjugationSubCategory = "Past",
+            currentVerbForConjugation = "be",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+        )
+
+        val btn1 = binding.conjugateGrid.findViewById<android.widget.Button>(be.scri.R.id.conjugate_btn_1)
+        assertEquals("was", btn1.text.toString())
+    }
+
+    @Test
     fun `updateUI INVALID state shows info icon`() {
         uiManager.updateUI(
             currentState = ScribeState.INVALID,
@@ -145,6 +189,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         assertEquals(View.VISIBLE, toolbarBar.visibility)
@@ -201,6 +247,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
         assertEquals("Toolbar bar should be visible in INVALID state", View.VISIBLE, toolbarBar.visibility)
         assertEquals("Info icon should be visible in INVALID state", View.VISIBLE, ivInfo.visibility)
@@ -224,6 +272,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert no orphaned UI elements remain.
@@ -244,6 +294,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
         assertEquals("Info icon should be visible in ALREADY_PLURAL state", View.VISIBLE, ivInfo.visibility)
 
@@ -262,6 +314,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = null,
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert that no orphaned UI elements remain.
@@ -271,7 +325,18 @@ class KeyboardUIManagerTest {
 
     @Test
     fun `disableAutoSuggest resets buttons to commands`() {
-        uiManager.updateUI(ScribeState.IDLE, "English", false, null, null, null, null, null)
+        uiManager.updateUI(
+            ScribeState.IDLE,
+            "English",
+            false,
+            null,
+            null,
+            null,
+            null,
+            null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+        )
 
         uiManager.disableAutoSuggest("English")
 
@@ -303,6 +368,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Present"),
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = "be",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -333,6 +400,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Прошедшее"),
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = "читать",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -362,6 +431,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Presens"),
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = "vara",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -400,6 +471,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Präsens"),
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = "haben",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -444,6 +517,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Present"),
             selectedConjugationSubCategory = "Singular",
             currentVerbForConjugation = "be",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -475,6 +550,8 @@ class KeyboardUIManagerTest {
             conjugateLabels = setOf("Present"),
             selectedConjugationSubCategory = null,
             currentVerbForConjugation = "verb",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
         )
 
         // Assert
@@ -861,5 +938,67 @@ class KeyboardUIManagerTest {
         assertEquals(expectedCardBg, binding.middleTextviewContainer.backgroundTintList?.defaultColor)
         assertEquals(expectedCardBg, binding.buttonLeft.backgroundTintList?.defaultColor)
         assertEquals(expectedCardBg, binding.buttonRight.backgroundTintList?.defaultColor)
+    }
+
+    @Test
+    fun `updateUI SELECT_DECLENSION shows declension grid and prompt`() {
+        val mockDeclensionOutput =
+            mapOf(
+                "Nominative" to
+                    listOf(
+                        DeclensionNode(label = "Nom", value = "N1"),
+                    ),
+            )
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_DECLENSION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = null,
+            conjugateLabels = null,
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = null,
+            declensionOutput = mockDeclensionOutput,
+            currentDeclensionSubNodes = null,
+        )
+        assertEquals(View.VISIBLE, toolbarBar.visibility)
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals("Decline: ", binding.promptText.text.toString())
+    }
+
+    @Test
+    fun `updateUI SELECT_VERB_CONJUNCTION top level view shows prompt title and arrow clicks update index`() {
+        val mockConjugateOutput =
+            mapOf(
+                "Present" to mapOf("all" to listOf("all" to "runs")),
+                "Past" to mapOf("all" to listOf("all" to "ran")),
+            )
+        val sharedPrefs = context.getSharedPreferences("keyboard_preferences", Context.MODE_PRIVATE)
+        sharedPrefs.edit().putInt("conjugate_index", 0).commit()
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = mockConjugateOutput,
+            conjugateLabels = setOf("all"),
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = "run",
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+        )
+
+        assertEquals(View.VISIBLE, toolbarBar.visibility)
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals("Present", binding.promptText.text.toString())
+
+        val grid = binding.conjugateGrid
+        val rightArrowBtn = grid.findViewById<Button>(be.scri.R.id.conjugate_arrow_right)
+        assertNotNull(rightArrowBtn)
+        rightArrowBtn.performClick()
+
+        verify { listener.onConjugateClicked() }
+        assertEquals(1, sharedPrefs.getInt("conjugate_index", 0))
     }
 }

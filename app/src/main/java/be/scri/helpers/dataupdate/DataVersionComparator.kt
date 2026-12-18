@@ -35,6 +35,15 @@ object DataVersionComparator {
     ): Boolean = serverVersions.values.any { serverDate -> isUpdateAvailable(localUpdatedAt, serverDate) }
 
     /**
+     * Returns only the entries of [serverVersions] whose table is in [tables].
+     * A null [tables] keeps every entry, for apps that store all of a language's tables.
+     */
+    fun versionsForTables(
+        serverVersions: Map<String, String?>,
+        tables: Set<String>?,
+    ): Map<String, String?> = if (tables == null) serverVersions else serverVersions.filterKeys { it in tables }
+
+    /**
      * Returns the latest date in [serverVersions] as `yyyy-MM-dd`, or null when none can be parsed.
      */
     fun latestVersion(serverVersions: Map<String, String?>): String? =

@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Declension of words within an interactive UI for Russian and German keyboards. ([#276](https://github.com/scribe-org/Scribe-Android/issues/276))
+
 ### 🎨 Design
 
 - Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
@@ -29,6 +33,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
 - Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
 - Fixed a bug where choosing an emoji from the picker could delete the word before the cursor if it matched an emoji keyword.
+- Added the emojis from Unicode 16.0, 17.0 and 18.0 that were missing from the emoji keyboard ([#874](https://github.com/scribe-org/Scribe-Android/issues/874)).
 
 ### 🌐 Localization
 
