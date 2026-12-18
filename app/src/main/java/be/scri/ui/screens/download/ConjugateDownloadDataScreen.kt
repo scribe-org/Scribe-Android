@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
 import be.scri.ui.common.components.CircleClickableItemComp
+import be.scri.ui.theme.ScribeShapes
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -97,7 +97,7 @@ fun ConjugateDownloadDataScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ScribeShapes.medium,
                     color = MaterialTheme.colorScheme.surface,
                 ) {
                     Column(Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {

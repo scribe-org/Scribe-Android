@@ -15,6 +15,12 @@
     <dimen name="conjugate_view_key_height_1x1">233dp</dimen>
     <dimen name="vertical_correction">-10dp</dimen>
     <dimen name="clip_pin_size">28dp</dimen>
+    <!--
+        Horizontal key gap in KeyboardView: KEY_MARGIN (8px) - SHADOW_OFFSET (3px) + KEY_PADDING (5px) = 10px
+        inset per side -> 20px total gap between adjacent keys (~6.7dp at xxhdpi 3.0x, 5dp at xxxhdpi 4.0x).
+        3dp per card side produces a 6dp gap between clipboard entries.
+    -->
+    <dimen name="clipboard_item_horizontal_margin">3dp</dimen>
 
     <dimen name="command_button_corner_radius">14dp</dimen>
 

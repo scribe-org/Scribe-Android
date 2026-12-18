@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import be.scri.R
 import be.scri.ui.screens.download.DownloadState
+import be.scri.ui.theme.ScribeShapes
 import be.scri.ui.theme.scribeColorInt
 
 /**
@@ -63,7 +63,7 @@ fun DownloadDataOptionComp(
                 disabledContentColor = textColor,
             ),
         border = border,
-        shape = RoundedCornerShape(8.dp),
+        shape = ScribeShapes.small,
         modifier =
             modifier
                 .height(40.dp)
@@ -103,7 +103,7 @@ fun DeleteDataOptionComp(
                 disabledContentColor = iconColor,
             ),
         border = border,
-        shape = RoundedCornerShape(8.dp),
+        shape = ScribeShapes.small,
         modifier =
             modifier
                 .height(40.dp)

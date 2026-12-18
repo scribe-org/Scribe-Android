@@ -323,7 +323,7 @@ class ConjugateDataDownloadViewModelTest {
                 val initGate = CompletableDeferred<Unit>()
                 val manualCheckGate = CompletableDeferred<DataVersionResponse>()
                 coEvery { apiService.getDataVersion("de") } returns
-                    DataVersionResponse("de", mapOf("verbs" to "2026-01-01"))
+                    DataVersionResponse("de", mapOf("verbs_last_modified" to "2026-01-01"))
                 coEvery { apiService.getDataVersion("fr") } coAnswers { manualCheckGate.await() }
                 coEvery { apiService.getData("fr") } coAnswers { awaitCancellation() }
 
@@ -343,7 +343,7 @@ class ConjugateDataDownloadViewModelTest {
                 assertEquals(CheckUpdateState.Checking, viewModel.checkUpdateState.value)
                 assertEquals(DownloadState.Completed, viewModel.downloadStates["french"])
 
-                manualCheckGate.complete(DataVersionResponse("fr", mapOf("verbs" to "2026-02-01")))
+                manualCheckGate.complete(DataVersionResponse("fr", mapOf("verbs_last_modified" to "2026-02-01")))
                 runCurrent()
 
                 assertEquals(CheckUpdateState.Done, viewModel.checkUpdateState.value)

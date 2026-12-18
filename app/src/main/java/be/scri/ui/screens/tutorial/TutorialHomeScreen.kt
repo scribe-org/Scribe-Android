@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -47,6 +46,7 @@ import be.scri.ui.common.components.KeyboardSwitcherInlineText
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * The tutorial home screen (Screen 0.0 from Figma).
@@ -142,7 +142,7 @@ fun TutorialHomeScreen(
         // MARK: Intro Text
 
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             colors = CardDefaults.cardColors(containerColor = cardBackground),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -168,7 +168,7 @@ fun TutorialHomeScreen(
         Spacer(modifier = Modifier.height(12.dp))
         if (isKeyboardInstalled) {
             Card(
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = cardBackground),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -215,7 +215,7 @@ fun TutorialHomeScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -230,7 +230,7 @@ fun TutorialHomeScreen(
         } else {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = cardBackground),
             ) {
                 Column(

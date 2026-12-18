@@ -318,4 +318,26 @@ class ClipboardRepositoryTest {
             assertFalse(items.first().isPinned)
             assertEquals(ClipboardTips.KEY_COPIED, items.first().tipKey)
         }
+
+    @Test
+    fun clearUnpinned_keepsPinnedAndTipItemsAndDeletesUnpinned() =
+        runBlocking {
+            val dao = database.clipboardDao()
+            dao.insert(ClipboardItem(text = "Pinned clip", timestamp = 3000L, isPinned = true))
+            dao.insert(
+                ClipboardItem(
+                    text = "Pinned tip",
+                    timestamp = 2000L,
+                    isPinned = true,
+                    tipKey = ClipboardTips.KEY_COPIED,
+                ),
+            )
+            dao.insert(ClipboardItem(text = "Unpinned clip", timestamp = 1000L, isPinned = false))
+
+            repository.clearUnpinned()
+
+            val remaining = repository.getAllItems()
+            assertEquals(listOf("Pinned clip", "Pinned tip"), remaining.map { it.text })
+            assertTrue(remaining.all { it.isPinned })
+        }
 }

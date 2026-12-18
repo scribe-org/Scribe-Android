@@ -26,6 +26,9 @@ interface ClipboardDao {
     @Query("DELETE FROM clipboard_items")
     suspend fun deleteAll()
 
+    @Query("DELETE FROM clipboard_items WHERE isPinned = 0")
+    suspend fun deleteAllUnpinned()
+
     @Query("UPDATE clipboard_items SET isPinned = :pinned WHERE id = :id")
     suspend fun updatePinned(
         id: Long,
