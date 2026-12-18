@@ -19,11 +19,12 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Grouped downloaded conjugate packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
+- App cards, CTA buttons and list rows now use the named shape values from `ScribeShapes` instead of hardcoded 4dp, 8dp and 12dp corners. The language and currency list cards go from 10dp to 12dp to match the other cards, and everything else looks the same ([#849](https://github.com/scribe-org/Scribe-Android/issues/849)).
 
 ### 🐛 Bug Fixes
 
 - Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
-- Data update detection now compares the full timestamp instead of only the calendar day, so a second data publish on the same day is detected ([#869](https://github.com/scribe-org/Scribe-Android/issues/869)).
+- Update checks now compare only the verbs table's version, so changes to other tables no longer show an update that downloads nothing new ([#870](https://github.com/scribe-org/Scribe-Android/issues/870)).
 
 ## Conjugate-Android v1.2.0
 
