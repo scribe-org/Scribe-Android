@@ -87,7 +87,10 @@ class KeyboardUIManager(
 
         fun isFloatingModeActive(): Boolean
 
-        fun onEmojiSelected(emoji: String)
+        fun onEmojiSelected(
+            emoji: String,
+            replaceKeyword: Boolean,
+        )
 
         fun onSuggestionClicked(suggestion: String)
 
@@ -1187,7 +1190,7 @@ class KeyboardUIManager(
         binding.emojisList.layoutManager = emojiLayoutManager
         binding.emojisList.adapter =
             EmojiAdapter(context, emojiItems, categoryHeaders) { emojiData ->
-                listener.onEmojiSelected(emojiData.emoji)
+                listener.onEmojiSelected(emojiData.emoji, replaceKeyword = false)
             }
 
         setupEmojiCategoryStrip(categoriesWithRecents, emojiItems, emojiLayoutManager)
@@ -1308,7 +1311,7 @@ class KeyboardUIManager(
 
         if (isAutoSuggestEnabled && autoSuggestEmojis != null) {
             val emojiListener = { emoji: String ->
-                View.OnClickListener { listener.onEmojiSelected(emoji) }
+                View.OnClickListener { listener.onEmojiSelected(emoji, replaceKeyword = true) }
             }
 
             tabletButtons.forEachIndexed { index, button ->

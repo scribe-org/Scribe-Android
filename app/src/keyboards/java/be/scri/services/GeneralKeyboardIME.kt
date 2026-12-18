@@ -753,11 +753,18 @@ abstract class GeneralKeyboardIME(
 
     override fun isFloatingModeActive(): Boolean = isFloatingMode
 
-    override fun onEmojiSelected(emoji: String) {
+    override fun onEmojiSelected(
+        emoji: String,
+        replaceKeyword: Boolean,
+    ) {
         if (emoji.isNotEmpty()) {
             recordRecentEmoji(this, emoji)
             currentInputConnection?.let { ic ->
-                insertEmoji(emoji, ic, emojiKeywords, emojiMaxKeywordLength)
+                if (replaceKeyword) {
+                    insertEmoji(emoji, ic, emojiKeywords, emojiMaxKeywordLength)
+                } else {
+                    ic.commitText(emoji, 1)
+                }
             }
         }
     }

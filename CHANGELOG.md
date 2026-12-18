@@ -31,7 +31,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused. `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
 - Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
-- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
+- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed ([#847](https://github.com/scribe-org/Scribe-Android/issues/847)).
+- Fixed a bug where choosing an emoji from the picker could delete the word before the cursor if it matched an emoji keyword ([#861](https://github.com/scribe-org/Scribe-Android/issues/861)).
 - Added the emojis from Unicode 16.0, 17.0 and 18.0 that were missing from the emoji keyboard ([#874](https://github.com/scribe-org/Scribe-Android/issues/874)).
 
 ### 🌐 Localization
