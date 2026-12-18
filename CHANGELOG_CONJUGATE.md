@@ -23,6 +23,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
+- Data update detection now compares the full timestamp instead of only the calendar day, so a second data publish on the same day is detected ([#869](https://github.com/scribe-org/Scribe-Android/issues/869)).
 
 ## Conjugate-Android v1.2.0
 
