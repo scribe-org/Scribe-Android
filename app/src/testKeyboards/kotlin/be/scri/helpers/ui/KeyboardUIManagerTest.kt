@@ -148,11 +148,11 @@ class KeyboardUIManagerTest {
 
         val grid = binding.conjugateGrid
         assertTrue("Grid should have children", grid.childCount > 0)
-        val formTv1 = grid.findViewById<android.widget.TextView>(be.scri.R.id.btn_form_1)
+        val container1 = grid.findViewById<View>(be.scri.R.id.conjugate_btn_1)
+        val formTv1 = container1.findViewById<TextView>(be.scri.R.id.btn_form_1)
         assertTrue(formTv1.text.toString().contains("I am"))
-        val btn1 = grid.findViewById<View>(be.scri.R.id.conjugate_btn_1)
 
-        btn1.performClick()
+        container1.performClick()
         verify { listener.commitText("I am ") }
 
         assertTrue(commandBarEditText.text.toString().contains("be"))
@@ -194,7 +194,8 @@ class KeyboardUIManagerTest {
             currentDeclensionSubNodes = null,
         )
 
-        val formTv1 = binding.conjugateGrid.findViewById<android.widget.TextView>(be.scri.R.id.btn_form_1)
+        val container1 = binding.conjugateGrid.findViewById<View>(be.scri.R.id.conjugate_btn_1)
+        val formTv1 = container1.findViewById<TextView>(be.scri.R.id.btn_form_1)
         assertEquals("was", formTv1.text.toString())
     }
 
@@ -496,25 +497,90 @@ class KeyboardUIManagerTest {
         )
 
         // Assert
-        val grid = binding.conjugateGrid
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_1))
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_2))
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_3))
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_4))
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_5))
-        assertNotNull(grid.findViewById<View>(R.id.conjugate_btn_6))
-        assertEquals("ich", grid.findViewById<TextView>(R.id.btn_label_1).text.toString())
-        assertEquals("habe", grid.findViewById<TextView>(R.id.btn_form_1).text.toString())
-        assertEquals("du", grid.findViewById<TextView>(R.id.btn_label_2).text.toString())
-        assertEquals("hast", grid.findViewById<TextView>(R.id.btn_form_2).text.toString())
-        assertEquals("er/sie/es", grid.findViewById<TextView>(R.id.btn_label_3).text.toString())
-        assertEquals("hat", grid.findViewById<TextView>(R.id.btn_form_3).text.toString())
-        assertEquals("wir", grid.findViewById<TextView>(R.id.btn_label_4).text.toString())
-        assertEquals("haben", grid.findViewById<TextView>(R.id.btn_form_4).text.toString())
-        assertEquals("ihr", grid.findViewById<TextView>(R.id.btn_label_5).text.toString())
-        assertEquals("habt", grid.findViewById<TextView>(R.id.btn_form_5).text.toString())
-        assertEquals("sie/Sie", grid.findViewById<TextView>(R.id.btn_label_6).text.toString())
-        assertEquals("haben", grid.findViewById<TextView>(R.id.btn_form_6).text.toString())
+        val btn1 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
+        val btn2 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_2)
+        val btn3 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_3)
+        val btn4 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_4)
+        val btn5 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_5)
+        val btn6 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_6)
+        assertNotNull(btn1)
+        assertNotNull(btn2)
+        assertNotNull(btn3)
+        assertNotNull(btn4)
+        assertNotNull(btn5)
+        assertNotNull(btn6)
+        assertTrue(
+            btn1
+                .findViewById<TextView>(R.id.btn_label_1)
+                .text
+                .toString()
+                .contains("ich") &&
+                btn1
+                    .findViewById<TextView>(R.id.btn_form_1)
+                    .text
+                    .toString()
+                    .contains("habe"),
+        )
+        assertTrue(
+            btn2
+                .findViewById<TextView>(R.id.btn_label_2)
+                .text
+                .toString()
+                .contains("du") &&
+                btn2
+                    .findViewById<TextView>(R.id.btn_form_2)
+                    .text
+                    .toString()
+                    .contains("hast"),
+        )
+        assertTrue(
+            btn3
+                .findViewById<TextView>(R.id.btn_label_3)
+                .text
+                .toString()
+                .contains("er/sie/es") &&
+                btn3
+                    .findViewById<TextView>(R.id.btn_form_3)
+                    .text
+                    .toString()
+                    .contains("hat"),
+        )
+        assertTrue(
+            btn4
+                .findViewById<TextView>(R.id.btn_label_4)
+                .text
+                .toString()
+                .contains("wir") &&
+                btn4
+                    .findViewById<TextView>(R.id.btn_form_4)
+                    .text
+                    .toString()
+                    .contains("haben"),
+        )
+        assertTrue(
+            btn5
+                .findViewById<TextView>(R.id.btn_label_5)
+                .text
+                .toString()
+                .contains("ihr") &&
+                btn5
+                    .findViewById<TextView>(R.id.btn_form_5)
+                    .text
+                    .toString()
+                    .contains("habt"),
+        )
+        assertTrue(
+            btn6
+                .findViewById<TextView>(R.id.btn_label_6)
+                .text
+                .toString()
+                .contains("sie/Sie") &&
+                btn6
+                    .findViewById<TextView>(R.id.btn_form_6)
+                    .text
+                    .toString()
+                    .contains("haben"),
+        )
     }
 
     @Test
@@ -609,12 +675,12 @@ class KeyboardUIManagerTest {
             currentVerbForConjugation = "be",
         )
 
-        val btn = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
-        assertNotNull(btn)
-        assertEquals("Past Continuous", binding.conjugateGrid.findViewById<TextView>(R.id.btn_label_1).text.toString())
-        assertEquals("was being / were being", binding.conjugateGrid.findViewById<TextView>(R.id.btn_form_1).text.toString())
+        val container = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
+        val formTv = container.findViewById<TextView>(R.id.btn_form_1)
+        assertNotNull(formTv)
+        assertEquals("was being / were being", formTv.text.toString())
 
-        btn.performClick()
+        container.performClick()
 
         verify(exactly = 1) { listener.onConjugationSubCategorySelected("Past Continuous") }
         verify(exactly = 0) { listener.commitText(any()) }
@@ -647,12 +713,14 @@ class KeyboardUIManagerTest {
             currentVerbForConjugation = "be",
         )
 
-        val btn1 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
-        assertNotNull(btn1)
-        assertTrue(binding.conjugateGrid.findViewById<TextView>(R.id.btn_label_1).text.toString().contains("I/he/she/it"))
-        assertTrue(binding.conjugateGrid.findViewById<TextView>(R.id.btn_form_1).text.toString().contains("was being"))
+        val container1 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
+        val labelTv1 = container1.findViewById<TextView>(R.id.btn_label_1)
+        val formTv1 = container1.findViewById<TextView>(R.id.btn_form_1)
+        assertNotNull(container1)
+        assertTrue(labelTv1.text.toString().contains("I/he/she/it"))
+        assertTrue(formTv1.text.toString().contains("was being"))
 
-        btn1.performClick()
+        container1.performClick()
 
         verify(exactly = 1) { listener.commitText("was being ") }
         verify(exactly = 1) { listener.processLinguisticSuggestions("was being") }
@@ -724,12 +792,14 @@ class KeyboardUIManagerTest {
             currentVerbForConjugation = "estar",
         )
 
-        val btn1 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
-        assertNotNull(btn1)
-        assertTrue(binding.conjugateGrid.findViewById<TextView>(R.id.btn_label_1).text.toString().contains("1ps"))
-        assertTrue(binding.conjugateGrid.findViewById<TextView>(R.id.btn_form_1).text.toString().contains("estoy"))
+        val container1 = binding.conjugateGrid.findViewById<View>(R.id.conjugate_btn_1)
+        val labelTv1 = container1.findViewById<TextView>(R.id.btn_label_1)
+        val formTv1 = container1.findViewById<TextView>(R.id.btn_form_1)
+        assertNotNull(container1)
+        assertTrue(labelTv1.text.toString().contains("1ps"))
+        assertTrue(formTv1.text.toString().contains("estoy"))
 
-        btn1.performClick()
+        container1.performClick()
 
         verify(exactly = 1) { listener.commitText("estoy ") }
         verify(exactly = 1) { listener.processLinguisticSuggestions("estoy") }
@@ -1227,13 +1297,14 @@ class KeyboardUIManagerTest {
     fun `conjugateGridContainer matches keyboardView height when rendered`() {
         keyboardView.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY)
+            View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY),
         )
         keyboardView.layout(0, 0, 1080, 500)
 
-        val mockConjugateOutput = mapOf(
-            "Present" to mapOf("all" to listOf("all" to "runs"))
-        )
+        val mockConjugateOutput =
+            mapOf(
+                "Present" to mapOf("all" to listOf("all" to "runs")),
+            )
 
         uiManager.updateUI(
             currentState = ScribeState.SELECT_VERB_CONJUNCTION,

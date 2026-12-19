@@ -515,7 +515,12 @@ class KeyboardUIManager(
                     val hasLabel = categoryTitle.isNotEmpty()
                     gridItems.add(
                         GridItem(
-                            label = if (hasLabel) categoryTitle else null,
+                            label =
+                                if (hasLabel) {
+                                    categoryTitle
+                                } else {
+                                    null
+                                },
                             form = formsPreview,
                             categoryToOpen = categoryTitle,
                             hasLabel = hasLabel,
@@ -756,8 +761,9 @@ class KeyboardUIManager(
         includeToolbar: Boolean = false,
     ) {
         val applyHeight = {
-            val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
-                ?: binding.keyboardView.height.takeIf { it > 0 }
+            val keyboardHeight =
+                binding.keyboardView.measuredHeight.takeIf { it > 0 }
+                    ?: binding.keyboardView.height.takeIf { it > 0 }
             if (keyboardHeight != null) {
                 val toolbarHeight =
                     if (includeToolbar) {
@@ -773,8 +779,9 @@ class KeyboardUIManager(
             }
         }
 
-        val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
-            ?: binding.keyboardView.height.takeIf { it > 0 }
+        val keyboardHeight =
+            binding.keyboardView.measuredHeight.takeIf { it > 0 }
+                ?: binding.keyboardView.height.takeIf { it > 0 }
         if (keyboardHeight != null) {
             applyHeight()
         } else {
@@ -1839,7 +1846,7 @@ class KeyboardUIManager(
     }
 
     data class GridItem(
-        val label: CharSequence? = null,
+        val label: String? = null,
         val form: String? = null,
         val commitValue: String? = null,
         val categoryToOpen: String? = null,
