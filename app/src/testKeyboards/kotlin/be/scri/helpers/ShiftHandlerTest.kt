@@ -123,6 +123,7 @@ class ShiftHandlerTest {
         assertFalse(ShiftHandler.shouldAutoCapitalize("hello", 0))
         assertFalse(ShiftHandler.shouldAutoCapitalize("hello ", 0))
         assertFalse(ShiftHandler.shouldAutoCapitalize("Hello.", 0))
+        assertFalse(ShiftHandler.shouldAutoCapitalize(null, 0))
     }
 
     @Test

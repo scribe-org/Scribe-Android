@@ -148,7 +148,8 @@ class ShiftHandler(
         ): Boolean {
             if (cursorCapsMode != 0) return true
             if ((inputType and CAP_FLAGS_MASK) == 0) return false
-            if (textBeforeCursor.isNullOrEmpty()) return true
+            if (textBeforeCursor == null) return false
+            if (textBeforeCursor.isEmpty()) return true
             val trimmedRight = textBeforeCursor.trimEnd()
             if (trimmedRight.isEmpty()) return true
             return textBeforeCursor.length > trimmedRight.length &&
