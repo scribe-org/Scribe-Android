@@ -199,7 +199,7 @@ class NativeSuggestionEngine(private val context: Context) {
                 ?.take(limit)
                 ?: emptyList()
         } catch (t: Throwable) {
-            Log.e(TAG, "Error fetching native suggestions for $prefix", t)
+            Log.e(TAG, "Error fetching native suggestions", t)
             emptyList()
         }
     }
@@ -240,7 +240,7 @@ class NativeSuggestionEngine(private val context: Context) {
                 ?.take(limit)
                 ?: emptyList()
         } catch (t: Throwable) {
-            Log.e(TAG, "Error fetching native next-word suggestions for $lastWord", t)
+            Log.e(TAG, "Error fetching native next-word suggestions", t)
             emptyList()
         }
     }
