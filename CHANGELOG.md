@@ -15,6 +15,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+## Scribe-Android v1.3.0
+
 ### ✨ New Features
 
 - Autocompletions are highlighted if they are the word the user has typed ([#410](https://github.com/scribe-org/Scribe-Android/issues/410)).
