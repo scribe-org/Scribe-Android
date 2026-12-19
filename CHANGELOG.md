@@ -38,13 +38,14 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Fixed a bug where choosing an emoji from the picker could delete the word before the cursor if it matched an emoji keyword ([#861](https://github.com/scribe-org/Scribe-Android/issues/861)).
 - Added the emojis from Unicode 16.0, 17.0 and 18.0 that were missing from the emoji keyboard ([#874](https://github.com/scribe-org/Scribe-Android/issues/874)).
 
+### 🔒 Security
+
+- The keyboard no longer shows the typed word, autocompletions or suggestions in password and no-suggestions fields, and no longer looks up what is typed there ([#839](https://github.com/scribe-org/Scribe-Android/issues/839)).
+- Various unneeded logs were removed from the codebase to improve privacy and noise ([#741](https://github.com/scribe-org/Scribe-Android/issues/741)).
+
 ### 🌐 Localization
 
 - Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
-
-### 🔒 Security
-
-- Various unneeded logs were removed from the codebase to improve privacy and noise ([#741](https://github.com/scribe-org/Scribe-Android/issues/741)).
 
 ## Scribe-Android v1.2.0
 
