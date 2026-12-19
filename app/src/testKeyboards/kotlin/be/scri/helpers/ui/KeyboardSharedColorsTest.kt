@@ -319,7 +319,7 @@ class KeyboardSharedColorsTest {
                 .firstOrNull { it.text.toString().startsWith(label) }
         if (labelTv != null) return this
         if (this is ViewGroup) {
-            for (i: Int in 0 until childCount) {
+            for (i in 0 until childCount) {
                 getChildAt(i).findContainerStartingWith(label)?.let { return it }
             }
         }
