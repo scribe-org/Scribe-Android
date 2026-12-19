@@ -124,4 +124,9 @@ class ClipboardRepository internal constructor(
         withContext(Dispatchers.IO) {
             clipboardDao.deleteAll()
         }
+
+    suspend fun clearUnpinned() =
+        withContext(Dispatchers.IO) {
+            clipboardDao.deleteAllUnpinned()
+        }
 }

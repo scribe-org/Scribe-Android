@@ -270,8 +270,12 @@ class KeyboardUIManager(
                     currentDeclensionSubNodes,
                 )
             }
-            ScribeState.ALREADY_PLURAL -> setupAlreadyPluralView()
-            ScribeState.SELECT_DECLENSION ->
+
+            ScribeState.ALREADY_PLURAL -> {
+                setupAlreadyPluralView()
+            }
+
+            ScribeState.SELECT_DECLENSION -> {
                 setupToolbarView(
                     currentState,
                     language,
@@ -282,6 +286,7 @@ class KeyboardUIManager(
                     declensionOutput,
                     currentDeclensionSubNodes,
                 )
+            }
         }
 
         updateEnterKeyColor(isUserDarkMode, currentState)
@@ -578,9 +583,11 @@ class KeyboardUIManager(
                             val formToSuggest = item.rawForm ?: item.label.toString().trim()
                             listener.processLinguisticSuggestions(formToSuggest)
                         }
+
                         item.categoryToOpen != null -> {
                             listener.onConjugationSubCategorySelected(item.categoryToOpen)
                         }
+
                         item.nodeToOpen != null -> {
                             listener.onDeclensionNodeClicked(item.nodeToOpen)
                         }
@@ -645,6 +652,7 @@ class KeyboardUIManager(
                 promptText = renderGrid(title, items, isDarkMode, selectedConjugationSubCategory, prefIndexName)
                 hintWord = conjugateLabels?.lastOrNull()
             }
+
             ScribeState.SELECT_DECLENSION -> {
                 val prefIndexName = "declension_index"
                 val output = declensionOutput ?: listener.declensions
@@ -653,6 +661,7 @@ class KeyboardUIManager(
                 val items = extractDeclensionForms(declensionSectionTitle, output, currentDeclensionSubNodes, isDarkMode)
                 promptText = renderGrid(declensionSectionTitle, items, isDarkMode, null, prefIndexName, isSubSelection = currentDeclensionSubNodes != null)
             }
+
             else -> {
                 binding.conjugateGridContainer.visibility = View.GONE
                 binding.keyboardView.visibility = View.VISIBLE
@@ -892,12 +901,14 @@ class KeyboardUIManager(
                     isFocusable = false
                     isFocusableInTouchMode = false
                 }
+
                 ScribeState.SELECT_DECLENSION -> {
                     setText(HintUtils.getCommandBarHint(currentState, language, word, currentDeclensionSectionTitle))
                     setTextColor(commandBarHintColor)
                     isFocusable = false
                     isFocusableInTouchMode = false
                 }
+
                 else -> {
                     currentCommandBarHint = HintUtils.getCommandBarHint(currentState, language, word, currentDeclensionSectionTitle)
                     isFocusable = true

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keyboard names shown in the system keyboard list. Samsung only shows this label, so it
+    includes the language. -->
+    <string name="keyboard_label_english" translatable="false">Scribe - English</string>
+    <string name="keyboard_label_french" translatable="false">Scribe - Français</string>
+    <string name="keyboard_label_german" translatable="false">Scribe - Deutsch</string>
+    <string name="keyboard_label_italian" translatable="false">Scribe - Italiano</string>
+    <string name="keyboard_label_portuguese" translatable="false">Scribe - Português</string>
+    <string name="keyboard_label_russian" translatable="false">Scribe - Русский</string>
+    <string name="keyboard_label_spanish" translatable="false">Scribe - Español</string>
+    <string name="keyboard_label_swedish" translatable="false">Scribe - Svenska</string>
+</resources>

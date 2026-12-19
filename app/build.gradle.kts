@@ -50,8 +50,8 @@ android {
         create("keyboards") {
             applicationIdSuffix = ".keyboards"
             isDefault = true
-            versionCode = 9
-            versionName = "1.2.0"
+            versionCode = 10
+            versionName = "1.3.0"
             resValue(
                 "string",
                 "app_launcher_name",
@@ -60,8 +60,8 @@ android {
         }
         create("conjugate") {
             applicationIdSuffix = ".conjugate"
-            versionCode = 9
-            versionName = "1.2.0"
+            versionCode = 10
+            versionName = "1.3.0"
             resValue(
                 "string",
                 "app_launcher_name",

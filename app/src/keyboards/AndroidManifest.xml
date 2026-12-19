@@ -5,7 +5,7 @@
         <service
             android:name=".services.EnglishKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_english"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -18,7 +18,7 @@
         <service
             android:name=".services.FrenchKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_french"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -31,7 +31,7 @@
         <service
             android:name=".services.GermanKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_german"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -44,7 +44,7 @@
         <service
             android:name=".services.PortugueseKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_portuguese"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -57,7 +57,7 @@
         <service
             android:name=".services.RussianKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_russian"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -70,7 +70,7 @@
         <service
             android:name=".services.SpanishKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_spanish"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -83,7 +83,7 @@
         <service
             android:name=".services.SwedishKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_swedish"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
@@ -96,7 +96,7 @@
         <service
             android:name=".services.ItalianKeyboardIME"
             android:exported="true"
-            android:label="Scribe"
+            android:label="@string/keyboard_label_italian"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />
