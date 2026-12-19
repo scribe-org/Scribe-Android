@@ -123,6 +123,7 @@ class ConjugateDataDownloadViewModel(
     ): String? =
         try {
             val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
+            DataVersionComparator.latestVersion(
                 DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
             ) ?: contractUpdatedAt
         } catch (e: IOException) {
