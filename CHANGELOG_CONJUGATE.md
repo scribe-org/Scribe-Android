@@ -30,6 +30,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Update checks now compare only the verbs table's version, so changes to other tables no longer show an update that downloads nothing new ([#870](https://github.com/scribe-org/Scribe-Android/issues/870)).
 - Data update detection now compares full timestamps instead of calendar days, so a second verb data publish on the same day is no longer missed ([#869](https://github.com/scribe-org/Scribe-Android/issues/869)).
 
+### 🌐 Localization
+
+- Enabled Greek (`el`), Japanese (`ja`), Kannada (`kn`), Nepali (`ne`), and Tamil (`ta`) app localizations in `locales_config.xml`.
+
 ## Conjugate-Android v1.2.0
 
 ### ✨ New Features
