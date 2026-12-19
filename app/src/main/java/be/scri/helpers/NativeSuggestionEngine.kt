@@ -199,8 +199,26 @@ class NativeSuggestionEngine(private val context: Context) {
                 ?.take(limit)
                 ?: emptyList()
         } catch (t: Throwable) {
-            Log.e(TAG, "Error fetching native suggestions for $prefix", t)
+            Log.e(TAG, "Error fetching native suggestions", t)
             emptyList()
+        }
+    }
+
+    /**
+     * Checks whether the given word is itself a complete, valid word in the native dictionary,
+     * independent of whatever completions [getAutocompletions] returns for it.
+     */
+    fun isValidWord(language: String, word: String): Boolean {
+        val dict = getDictionary(language) ?: return false
+        if (word.isBlank()) return false
+
+        return try {
+            dict.isValidWord(word) ||
+                dict.isValidWord(word.lowercase(Locale.ROOT)) ||
+                dict.isValidWord(word.replaceFirstChar { it.uppercaseChar() })
+        } catch (e: Exception) {
+            Log.e(TAG, "Error checking dictionary validity for $word", e)
+            false
         }
     }
 
@@ -240,7 +258,7 @@ class NativeSuggestionEngine(private val context: Context) {
                 ?.take(limit)
                 ?: emptyList()
         } catch (t: Throwable) {
-            Log.e(TAG, "Error fetching native next-word suggestions for $lastWord", t)
+            Log.e(TAG, "Error fetching native next-word suggestions", t)
             emptyList()
         }
     }

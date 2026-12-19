@@ -499,11 +499,15 @@ class DataDownloadViewModelTest {
                         firstRequestStarted.complete(Unit)
                         awaitCancellation()
                     }
+
                     2 -> {
                         failReplacement.await()
                         throw IOException("Replacement failed")
                     }
-                    else -> throw IOException("Retry reached API")
+
+                    else -> {
+                        throw IOException("Retry reached API")
+                    }
                 }
             }
             val vm = DataDownloadViewModel(application)

@@ -42,13 +42,14 @@ class AutocompletionHandler(
      * This function is called whenever the user types. The word being typed is
      * shown immediately (it's already known, no lookup needed), while the
      * dictionary/engine completions are debounced to avoid excessive lookups.
+     * Nothing is shown or looked up in password and no-suggestions fields.
      *
      * @param currentWord The word currently being typed by the user.
      */
     fun processAutocomplete(currentWord: String?) {
         autocompleteRunnable?.let { handler.removeCallbacks(it) }
 
-        if (ime.currentState != ScribeState.IDLE || currentWord.isNullOrEmpty()) {
+        if (ime.currentState != ScribeState.IDLE || currentWord.isNullOrEmpty() || ime.isSensitiveInput) {
             ime.clearAutocomplete()
             return
         }
@@ -57,12 +58,21 @@ class AutocompletionHandler(
 
         autocompleteRunnable =
             Runnable {
-                if (ime.currentState != ScribeState.IDLE) return@Runnable
+                // Recheck, since the user may have moved to a sensitive field before this queued lookup runs.
+                if (ime.currentState != ScribeState.IDLE || ime.isSensitiveInput) return@Runnable
 
                 val previousWord = ime.getPreviousWordBeforeCursor()
                 val completions = ime.getAutocompletions(currentWord, previousWord, limit = MAX_COMPLETIONS + 1)
 
-                ime.updateAutocompleteCompletions(buildCompletions(currentWord, completions))
+                val shownCompletions = buildCompletions(currentWord, completions)
+                // Highlight the typed word if it's a real word, else the only possible completion.
+                val highlightedSuggestion =
+                    when {
+                        ime.isValidWord(currentWord) -> currentWord
+                        completions.size == 1 -> shownCompletions.firstOrNull()
+                        else -> null
+                    }
+                ime.updateAutocompleteCompletions(shownCompletions, highlightedSuggestion)
             }.also { handler.postDelayed(it, AUTOCOMPLETE_DELAY_MS) }
     }
 
