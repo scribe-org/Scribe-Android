@@ -445,6 +445,12 @@ abstract class GeneralKeyboardIME(
         val editorInfo = attribute ?: EditorInfo()
         inputTypeClass = editorInfo.inputType and TYPE_MASK_CLASS
         isSensitiveInput = SensitiveInputHelper.isSensitiveInput(editorInfo.inputType)
+
+        if (isSensitiveInput and this::uiManager.isInitialized) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        }
+
         enterKeyType = editorInfo.imeOptions and (IME_MASK_ACTION or IME_FLAG_NO_ENTER_ACTION)
         currentEnterKeyType = enterKeyType
 
