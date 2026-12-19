@@ -3,6 +3,7 @@ package be.scri.helpers.data
 
 import DataContract
 import android.database.sqlite.SQLiteDatabase
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.StringUtils.isWordCapitalized
 
@@ -91,13 +92,12 @@ class PluralFormsManager(
         pluralCol: String,
         noun: String,
     ): Map<String, String?> {
-        val query =
-            "SELECT " +
-                "`$singularCol`, " +
-                "`$pluralCol` " +
-                "FROM nouns " +
-                "WHERE `$singularCol` = ? " +
-                "COLLATE NOCASE"
+        // SQLite treats an unknown double-quoted identifier as a string literal, so check the columns first.
+        if (!db.columnExists("nouns", singularCol) || !db.columnExists("nouns", pluralCol)) return emptyMap()
+
+        val singular = SqlIdentifier.quote(singularCol)
+        val plural = SqlIdentifier.quote(pluralCol)
+        val query = "SELECT $singular, $plural FROM nouns WHERE $singular = ? COLLATE NOCASE"
 
         return db.rawQuery(query, arrayOf(noun)).use { cursor ->
             if (cursor.moveToFirst()) {
@@ -121,14 +121,18 @@ class PluralFormsManager(
         pluralColumns: List<String>,
     ): List<String> {
         val result = mutableListOf<String>()
-        val columns = pluralColumns.joinToString(", ") { "`$it`" }
+        // SQLite treats an unknown double-quoted identifier as a string literal, so only select existing columns.
+        val existingColumns = pluralColumns.filter { db.columnExists("nouns", it) }
+        if (existingColumns.isEmpty()) return result
+
+        val columns = existingColumns.joinToString(", ") { SqlIdentifier.quote(it) }
         val query = "SELECT $columns FROM nouns"
 
         db.rawQuery(query, null).use { cursor ->
             if (!cursor.moveToFirst()) return@use
 
             do {
-                addPluralsFromRow(cursor, pluralColumns.indices, result)
+                addPluralsFromRow(cursor, existingColumns.indices, result)
             } while (cursor.moveToNext())
         }
         return result

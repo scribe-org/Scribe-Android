@@ -5,6 +5,7 @@ import DataContract
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 
 /**
@@ -154,7 +155,7 @@ class GenderDataManager(
             }
         }
 
-        val selection = columnsToSelect.joinToString(", ") { "`$it`" }
+        val selection = columnsToSelect.joinToString(", ") { SqlIdentifier.quote(it) }
 
         db.rawQuery("SELECT $selection FROM nouns", null).use { cursor ->
             val nounIndex = cursor.getColumnIndex(nounColumn)

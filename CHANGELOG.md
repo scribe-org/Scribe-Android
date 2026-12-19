@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ♻️ Code Refactoring
+
+- Data managers now quote dynamic table and column names with `SqlIdentifier` for consistency, and `PluralFormsManager` and `GenderDataManager` have unit tests ([#811](https://github.com/scribe-org/Scribe-Android/issues/811)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
