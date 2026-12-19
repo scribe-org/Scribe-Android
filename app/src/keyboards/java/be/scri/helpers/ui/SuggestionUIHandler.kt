@@ -12,6 +12,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -460,6 +461,8 @@ class SuggestionUIHandler(
     ) {
         button.text = text
         button.isAllCaps = false
+        button.maxLines = 1
+        button.ellipsize = TextUtils.TruncateAt.MIDDLE
         button.visibility = View.VISIBLE
         button.textSize = SUGGESTION_SIZE
         button.setOnClickListener(null)
