@@ -418,7 +418,7 @@ internal fun LanguagesListSection(
                     Text(
                         text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                 }
