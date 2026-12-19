@@ -2,6 +2,7 @@
 
 package be.scri.helpers
 
+import android.text.InputType
 import be.scri.services.GeneralKeyboardIME
 import be.scri.views.KeyboardView
 import io.mockk.every
@@ -10,6 +11,8 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -105,5 +108,71 @@ class ShiftHandlerTest {
 
         verify { keyboardView.setShifted(SHIFT_OFF) }
         verify { ime.lastShiftPressTS = 2000L }
+    }
+
+    @Test
+    fun shouldAutoCapitalize_emptyOrAfterSentencePunctuation_returnsTrue() {
+        assertTrue(ShiftHandler.shouldAutoCapitalize("", 0))
+        assertTrue(ShiftHandler.shouldAutoCapitalize("Hello. ", 0))
+        assertTrue(ShiftHandler.shouldAutoCapitalize("What?  ", 0))
+        assertTrue(ShiftHandler.shouldAutoCapitalize("Hello", 1))
+    }
+
+    @Test
+    fun shouldAutoCapitalize_midWordOrMidSentence_returnsFalse() {
+        assertFalse(ShiftHandler.shouldAutoCapitalize("hello", 0))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("hello ", 0))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("Hello.", 0))
+        assertFalse(ShiftHandler.shouldAutoCapitalize(null, 0))
+    }
+
+    @Test
+    fun shouldAutoCapitalize_emailOrUrlFieldWithoutCapFlags_returnsFalse() {
+        val emailType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        val urlType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+
+        assertFalse(ShiftHandler.shouldAutoCapitalize("", 0, emailType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("user. ", 0, emailType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("", 0, urlType))
+        assertFalse(ShiftHandler.shouldAutoCapitalize("example. ", 0, urlType))
+    }
+
+    @Test
+    fun syncAutoCapitalization_afterSentenceEnd_setsShiftOnOneChar() {
+        every { ime.keyboardMode } returns 0
+        every { ime.keyboard } returns keyboard
+        every { ime.keyboardView } returns keyboardView
+        every { keyboard.mShiftState } returns SHIFT_OFF
+
+        val handler = ShiftHandler(ime)
+        handler.syncAutoCapitalization("Hello. ", 0)
+
+        verify { keyboardView.setShifted(SHIFT_ON_ONE_CHAR) }
+    }
+
+    @Test
+    fun syncAutoCapitalization_midWordWhenShifted_resetsToShiftOff() {
+        every { ime.keyboardMode } returns 0
+        every { ime.keyboard } returns keyboard
+        every { ime.keyboardView } returns keyboardView
+        every { keyboard.mShiftState } returns SHIFT_ON_ONE_CHAR
+
+        val handler = ShiftHandler(ime)
+        handler.syncAutoCapitalization("hello", 0)
+
+        verify { keyboardView.setShifted(SHIFT_OFF) }
+    }
+
+    @Test
+    fun syncAutoCapitalization_capsLockActive_doesNotChangeShiftState() {
+        every { ime.keyboardMode } returns 0
+        every { ime.keyboard } returns keyboard
+        every { ime.keyboardView } returns keyboardView
+        every { keyboard.mShiftState } returns SHIFT_ON_PERMANENT
+
+        val handler = ShiftHandler(ime)
+        handler.syncAutoCapitalization("hello", 0)
+
+        verify(exactly = 0) { keyboardView.setShifted(any()) }
     }
 }

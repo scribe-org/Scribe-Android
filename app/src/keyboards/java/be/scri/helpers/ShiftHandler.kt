@@ -3,6 +3,7 @@
 package be.scri.helpers
 
 import android.content.Context
+import android.text.InputType
 import be.scri.R
 import be.scri.services.GeneralKeyboardIME
 import be.scri.views.KeyboardView
@@ -103,6 +104,56 @@ class ShiftHandler(
         keyboardView?.invalidateAllKeys()
         if (keyboardXml == R.xml.keys_symbols) {
             ime.uiManager.setupCurrencySymbol(ime.language)
+        }
+    }
+
+    /**
+     * Syncs the letter keyboard shift state to match the text before the cursor when selection
+     * moves, preserving [SHIFT_ON_PERMANENT] (Caps Lock) and non-letter keyboard modes.
+     */
+    fun syncAutoCapitalization(
+        textBeforeCursor: String?,
+        cursorCapsMode: Int,
+        inputType: Int = InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+    ) {
+        if (ime.keyboardMode != ime.keyboardLetters) return
+        val keyboard = ime.keyboard ?: return
+        if (keyboard.mShiftState == SHIFT_ON_PERMANENT) return
+
+        val targetShiftState =
+            if (shouldAutoCapitalize(textBeforeCursor, cursorCapsMode, inputType)) {
+                SHIFT_ON_ONE_CHAR
+            } else {
+                SHIFT_OFF
+            }
+        if (keyboard.mShiftState != targetShiftState) {
+            ime.keyboardView?.setShifted(targetShiftState)
+        }
+    }
+
+    companion object {
+        private const val CAP_FLAGS_MASK =
+            InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                InputType.TYPE_TEXT_FLAG_CAP_WORDS or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+
+        /**
+         * Returns true if auto-capitalization should be enabled given [textBeforeCursor],
+         * [cursorCapsMode], and [inputType].
+         */
+        internal fun shouldAutoCapitalize(
+            textBeforeCursor: String?,
+            cursorCapsMode: Int,
+            inputType: Int = InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
+        ): Boolean {
+            if (cursorCapsMode != 0) return true
+            if ((inputType and CAP_FLAGS_MASK) == 0) return false
+            if (textBeforeCursor == null) return false
+            if (textBeforeCursor.isEmpty()) return true
+            val trimmedRight = textBeforeCursor.trimEnd()
+            if (trimmedRight.isEmpty()) return true
+            return textBeforeCursor.length > trimmedRight.length &&
+                trimmedRight.last() in punctuationFollowedByCapitalization
         }
     }
 }
