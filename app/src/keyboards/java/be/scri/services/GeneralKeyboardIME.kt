@@ -964,18 +964,19 @@ abstract class GeneralKeyboardIME(
         word: String,
         previousWord: String?,
         limit: Int,
-    ): List<String> =
-        // The lexicon is a deterministic prefix match and is preferred; the native engine's
-        // suggestions can drift on longer words, so it's only the fallback.
-        dataHandler.getAutocompletions(word, limit).ifEmpty {
-            if (this::nativeSuggestionEngine.isInitialized) {
+    ): List<String> {
+        // The native engine is preferred, but its suggestions can drift on longer words, so only
+        // those that start with the typed word are kept. The lexicon is the fallback.
+        if (this::nativeSuggestionEngine.isInitialized) {
+            val nativeCompletions =
                 nativeSuggestionEngine
                     .getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
                     .map { it.substringBefore("-") }
-            } else {
-                emptyList()
-            }
+                    .filter { it.startsWith(word, ignoreCase = true) }
+            if (nativeCompletions.isNotEmpty()) return nativeCompletions
         }
+        return dataHandler.getAutocompletions(word, limit)
+    }
 
     override fun isValidWord(word: String): Boolean {
         if (!this::nativeSuggestionEngine.isInitialized) return false

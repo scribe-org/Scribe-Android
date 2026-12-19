@@ -427,7 +427,7 @@ class SuggestionUIHandler(
         val suggestion3 = suggestions.getOrNull(2).orEmpty()
 
         val emojiCount = ime.autoSuggestEmojis?.size ?: 0
-        setSuggestionButton(uiManager.binding.conjugateBtn, suggestion1)
+        setSuggestionButton(uiManager.binding.conjugateBtn, suggestion1, showGenderUnderline = true)
 
         when {
             hasLinguisticSuggestions && emojiCount != 0 -> {
@@ -435,17 +435,17 @@ class SuggestionUIHandler(
             }
 
             hasLinguisticSuggestions && emojiCount == 0 -> {
-                uiManager.pluralBtn?.let { setSuggestionButton(it, suggestion2) }
+                uiManager.pluralBtn?.let { setSuggestionButton(it, suggestion2, showGenderUnderline = true) }
             }
 
             !hasLinguisticSuggestions && emojiCount != 0 -> {
-                setSuggestionButton(uiManager.binding.translateBtn, suggestion2)
+                setSuggestionButton(uiManager.binding.translateBtn, suggestion2, showGenderUnderline = true)
                 uiManager.updateButtonVisibility(ime.currentState, true, ime.autoSuggestEmojis)
             }
 
             else -> {
-                setSuggestionButton(uiManager.binding.translateBtn, suggestion2)
-                uiManager.pluralBtn?.let { setSuggestionButton(it, suggestion3) }
+                setSuggestionButton(uiManager.binding.translateBtn, suggestion2, showGenderUnderline = true)
+                uiManager.pluralBtn?.let { setSuggestionButton(it, suggestion3, showGenderUnderline = true) }
             }
         }
     }
@@ -453,13 +453,15 @@ class SuggestionUIHandler(
     private fun setSuggestionButton(
         button: Button,
         text: String,
+        showGenderUnderline: Boolean = false,
     ) {
         button.text = text
         button.isAllCaps = false
         button.visibility = View.VISIBLE
         button.textSize = SUGGESTION_SIZE
         button.setOnClickListener(null)
-        button.background = null
+        button.background =
+            if (showGenderUnderline && text.isNotBlank()) buildSuggestionBackground(text, isHighlighted = false) else null
         button.foreground = null
         button.setTextColor(themeManager.getSuggestionTextColor(ime.imeContext))
         button.setTypeface(button.typeface, Typeface.NORMAL)
