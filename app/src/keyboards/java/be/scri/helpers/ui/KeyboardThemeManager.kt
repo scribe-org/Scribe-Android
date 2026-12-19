@@ -227,6 +227,7 @@ class KeyboardThemeManager {
             "preposition" -> {
                 button.isClickable = true
             }
+
             else -> {
                 button.isClickable = false
                 button.setOnClickListener(null)

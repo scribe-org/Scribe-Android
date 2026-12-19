@@ -15,13 +15,18 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+## Scribe-Android v1.3.0
+
 ### ✨ New Features
 
+- Autocompletions are highlighted if they are the word the user has typed ([#410](https://github.com/scribe-org/Scribe-Android/issues/410)).
+- Noun-gender annotations appear as small colored lines under autocompletions and autosuggestions ([#407](https://github.com/scribe-org/Scribe-Android/issues/407)).
 - Declension of words within an interactive UI for Russian and German keyboards. ([#276](https://github.com/scribe-org/Scribe-Android/issues/276))
 
 ### 🎨 Design
 
 - Grouped downloaded language packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
+- The `Update all` action below the downloaded language packs on the data download screen is now an orange CTA button instead of light blue text, for better accessibility ([#891](https://github.com/scribe-org/Scribe-Android/issues/891)).
 - Updated the installation and tutorial screens to display the globe, keyboard, and microphone keyboard-switcher icons inline with the updated `i18n` strings ([#815](https://github.com/scribe-org/Scribe-Android/issues/815)) and transitioned the temporary clipboard and Roboto license fallback strings to `Scribe-i18n` ([#822](https://github.com/scribe-org/Scribe-Android/issues/822)).
 - Keyboard rows are 52dp instead of 58dp on phones in portrait, the extra space under the keyboard is 4dp instead of 10dp so the bottom row lines up with other keyboards, and the small number hints on the top row are smaller and sit in the top right corner of the key ([#792](https://github.com/scribe-org/Scribe-Android/issues/792)).
 - Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
@@ -30,13 +35,20 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Each Scribe keyboard now shows its language in the system keyboard list, like "Scribe - English", so the keyboards can be told apart on Samsung ([#890](https://github.com/scribe-org/Scribe-Android/issues/890)).
 - Stabilized IME window insets and navigation bar updates when switching from floating mode back to normal (docked) mode to prevent transient layout jumps ([#857](https://github.com/scribe-org/Scribe-Android/issues/857)).
-- The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused. `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
+- The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
 - Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
 - Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed ([#847](https://github.com/scribe-org/Scribe-Android/issues/847)).
 - Fixed a bug where choosing an emoji from the picker could delete the word before the cursor if it matched an emoji keyword ([#861](https://github.com/scribe-org/Scribe-Android/issues/861)).
 - Added the emojis from Unicode 16.0, 17.0 and 18.0 that were missing from the emoji keyboard ([#874](https://github.com/scribe-org/Scribe-Android/issues/874)).
+- Data update detection now compares full timestamps instead of calendar days, so a second data publish on the same day is no longer missed ([#869](https://github.com/scribe-org/Scribe-Android/issues/869)).
+
+### 🔒 Security
+
+- The keyboard no longer shows the typed word, autocompletions or suggestions in password and no-suggestions fields, and no longer looks up what is typed there ([#839](https://github.com/scribe-org/Scribe-Android/issues/839)).
+- Various unneeded logs were removed from the codebase to improve privacy and noise ([#741](https://github.com/scribe-org/Scribe-Android/issues/741)).
 
 ### 🌐 Localization
 

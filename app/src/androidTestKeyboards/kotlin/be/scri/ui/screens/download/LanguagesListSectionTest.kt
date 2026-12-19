@@ -4,10 +4,13 @@ package be.scri.ui.screens.download
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import be.scri.R
@@ -16,6 +19,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,13 +39,16 @@ class LanguagesListSectionTest {
     private fun setSection(
         languages: ImmutableList<LanguageItem>,
         states: Map<String, DownloadState>,
+        onDownloadAll: () -> Unit = {},
+        isDarkTheme: Boolean = false,
     ) {
         composeTestRule.setContent {
             LanguagesListSection(
                 languages = languages,
                 downloadStates = states,
                 onLanguageSelect = null,
-                onDownloadAll = {},
+                onDownloadAll = onDownloadAll,
+                isDarkTheme = isDarkTheme,
                 onDownloadAction = { _, _ -> },
                 isLanguageDownloaded = { lang ->
                     isPackDownloaded(
@@ -97,5 +104,43 @@ class LanguagesListSectionTest {
 
         assertTrue(german.getUnclippedBoundsInRoot().bottom <= updateAll.getUnclippedBoundsInRoot().top)
         assertTrue(english.getUnclippedBoundsInRoot().top >= updateAll.getUnclippedBoundsInRoot().bottom)
+    }
+
+    @Test
+    fun updateAllButton_isClickableAndCallsOnDownloadAll() {
+        every {
+            sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}es", null)
+        } returns "2026-01-01"
+        var updateAllClicks = 0
+
+        setSection(
+            languages = persistentListOf(LanguageItem("spanish", "Spanish", isDark = false)),
+            states = mapOf("spanish" to DownloadState.Completed),
+            onDownloadAll = { updateAllClicks++ },
+        )
+
+        composeTestRule
+            .onNodeWithText(updateAllText)
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .assertHasClickAction()
+            .performClick()
+
+        assertEquals(1, updateAllClicks)
+    }
+
+    @Test
+    fun updateAllButton_isDisplayedInDarkTheme() {
+        every {
+            sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}es", null)
+        } returns "2026-01-01"
+
+        setSection(
+            languages = persistentListOf(LanguageItem("spanish", "Spanish", isDark = true)),
+            states = mapOf("spanish" to DownloadState.Completed),
+            isDarkTheme = true,
+        )
+
+        composeTestRule.onNodeWithText(updateAllText).assertIsDisplayed().assertHasClickAction()
     }
 }

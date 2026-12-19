@@ -4,10 +4,10 @@ package be.scri.ui.screens.download
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,8 +58,8 @@ import be.scri.ui.common.components.LanguageItemComp
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
+import be.scri.ui.theme.ScribeBorderWidth
 import be.scri.ui.theme.ScribeShapes
-import be.scri.ui.theme.scribeColorResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -385,28 +386,40 @@ internal fun LanguagesListSection(
                     thickness = 1.dp,
                     modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    onClick = onDownloadAll,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    border =
+                        if (isDarkTheme) {
+                            BorderStroke(ScribeBorderWidth.Default, MaterialTheme.colorScheme.outline)
+                        } else {
+                            null
+                        },
+                    shape = ScribeShapes.small,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier =
                         Modifier
                             .align(Alignment.End)
-                            .clickable {
-                                onDownloadAll()
-                            }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .height(40.dp),
                 ) {
                     if (isCheckingUpdates) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 2.dp,
-                            color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
+                            color = MaterialTheme.colorScheme.onPrimary,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                     }
                     Text(
                         text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
-                        color = scribeColorResource(R.color.scribe_accent_blue, dark = isDarkTheme),
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
                 }
             }

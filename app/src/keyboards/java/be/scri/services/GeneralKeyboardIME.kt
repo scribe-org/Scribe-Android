@@ -49,6 +49,7 @@ import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
+import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
 import be.scri.helpers.clipboard.ClipboardHandler
@@ -106,6 +107,10 @@ abstract class GeneralKeyboardIME(
     abstract var inputTypeClass: Int
     abstract override var enterKeyType: Int
     abstract var switchToLetters: Boolean
+
+    // True in password and no-suggestions fields, where typed text must not be shown or looked up.
+    final override var isSensitiveInput: Boolean = false
+        private set
 
     // Language-specific layout and behavior configurations (decoupled from base class).
     open override val defaultConjugateModeType: String = "2x2"
@@ -439,6 +444,13 @@ abstract class GeneralKeyboardIME(
         super.onStartInput(attribute, restarting)
         val editorInfo = attribute ?: EditorInfo()
         inputTypeClass = editorInfo.inputType and TYPE_MASK_CLASS
+        isSensitiveInput = SensitiveInputHelper.isSensitiveInput(editorInfo.inputType)
+
+        if (isSensitiveInput and this::uiManager.isInitialized) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        }
+
         enterKeyType = editorInfo.imeOptions and (IME_MASK_ACTION or IME_FLAG_NO_ENTER_ACTION)
         currentEnterKeyType = enterKeyType
 
@@ -475,6 +487,8 @@ abstract class GeneralKeyboardIME(
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        // Cancel autocomplete lookups queued in the previous field.
+        autocompletionHandler.clearAutocomplete()
 
         moveToIdleState()
 
@@ -965,13 +979,22 @@ abstract class GeneralKeyboardIME(
         previousWord: String?,
         limit: Int,
     ): List<String> {
+        // The native engine is preferred, but its suggestions can drift on longer words, so only
+        // those that start with the typed word are kept. The lexicon is the fallback.
         if (this::nativeSuggestionEngine.isInitialized) {
-            val nativeCompletions = nativeSuggestionEngine.getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
-            if (nativeCompletions.isNotEmpty()) {
-                return nativeCompletions.map { it.substringBefore("-") }
-            }
+            val nativeCompletions =
+                nativeSuggestionEngine
+                    .getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
+                    .map { it.substringBefore("-") }
+                    .filter { it.startsWith(word, ignoreCase = true) }
+            if (nativeCompletions.isNotEmpty()) return nativeCompletions
         }
         return dataHandler.getAutocompletions(word, limit)
+    }
+
+    override fun isValidWord(word: String): Boolean {
+        if (!this::nativeSuggestionEngine.isInitialized) return false
+        return nativeSuggestionEngine.isValidWord(language, word)
     }
 
     /**
@@ -1220,7 +1243,12 @@ abstract class GeneralKeyboardIME(
 
     override fun updateTypedWordSuggestion(word: String?) = suggestionUIHandler.updateTypedWordSuggestion(word)
 
-    override fun updateAutocompleteCompletions(completions: List<String>) = suggestionUIHandler.updateAutocompleteCompletions(completions)
+    override fun updateAutocompleteCompletions(
+        completions: List<String>,
+        highlightedSuggestion: String?,
+    ) = suggestionUIHandler.updateAutocompleteCompletions(completions, highlightedSuggestion)
+
+    override fun tryInsertHighlightedAutocompleteSuggestion(): Boolean = suggestionUIHandler.tryInsertHighlightedAutocompleteSuggestion()
 
     /**
      * Clears autocomplete suggestions by resetting the suggestion strip
