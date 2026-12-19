@@ -1221,4 +1221,33 @@ class KeyboardUIManagerTest {
             assertEquals(View.VISIBLE, binding.keyboardView.visibility)
         }
     }
+
+    @Test
+    fun `conjugateGridContainer matches keyboardView height when rendered`() {
+        keyboardView.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY)
+        )
+        keyboardView.layout(0, 0, 1080, 500)
+
+        val mockConjugateOutput = mapOf(
+            "Present" to mapOf("all" to listOf("all" to "runs"))
+        )
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = mockConjugateOutput,
+            conjugateLabels = setOf("all"),
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = "run",
+        )
+
+        ShadowLooper.idleMainLooper()
+
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals(500, conjugateGridContainer.layoutParams.height)
+    }
 }
