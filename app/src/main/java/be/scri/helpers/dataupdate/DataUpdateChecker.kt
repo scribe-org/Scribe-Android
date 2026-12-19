@@ -45,10 +45,13 @@ class DataUpdateChecker(
     private val downloadPrefs: SharedPreferences,
     private val source: DataVersionSource,
     private val keyPrefix: String = LAST_UPDATE_PREFIX,
+    private val tables: Set<String>? = null,
 ) {
     /**
      * Compares each downloaded language's saved timestamp with the server.
      * [keyPrefix] is `last_update_` in Keyboards and `last_conjugate_update_` in Conjugate.
+     * [tables] limits the comparison to the tables the app stores ([CONJUGATE_DATA_TABLES] in Conjugate);
+     * null compares every table.
      */
     @Suppress("TooGenericExceptionCaught")
     suspend fun check(): DataUpdateCheckResult {
@@ -61,9 +64,10 @@ class DataUpdateChecker(
             checked++
             try {
                 val response = source.getDataVersion(code)
-                if (DataVersionComparator.anyVersionNewer(localUpdatedAt, response.versions)) {
+                val versions = DataVersionComparator.versionsForTables(response.versions, tables)
+                if (DataVersionComparator.anyVersionNewer(localUpdatedAt, versions)) {
                     updates.add(code)
-                    DataVersionComparator.latestVersion(response.versions)?.let { serverDates[code] = it }
+                    DataVersionComparator.latestVersion(versions)?.let { serverDates[code] = it }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -100,3 +104,6 @@ const val CONJUGATE_DOWNLOAD_PREFS_NAME = "scribe_conjugate_prefs"
 
 /** Prefix for a conjugate language timestamp, followed by a lowercase ISO code. */
 const val CONJUGATE_LAST_UPDATE_PREFIX = "last_conjugate_update_"
+
+/** Data tables the Conjugate app downloads and stores; only their versions count as updates. */
+val CONJUGATE_DATA_TABLES: Set<String> = setOf("verbs_last_modified")

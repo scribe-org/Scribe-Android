@@ -3,6 +3,7 @@
 package be.scri.services
 
 import DataContract
+import DeclensionNode
 import android.app.Dialog
 import android.content.Context
 import android.content.Intent
@@ -22,6 +23,7 @@ import android.widget.TextView
 import be.scri.R
 import be.scri.activities.MainActivity
 import be.scri.databinding.InputMethodViewBinding
+import be.scri.helpers.AnnotationTextUtils
 import be.scri.helpers.AutocompletionHandler
 import be.scri.helpers.BackspaceHandler
 import be.scri.helpers.CommandHandler
@@ -47,6 +49,7 @@ import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
+import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
 import be.scri.helpers.clipboard.ClipboardHandler
@@ -55,6 +58,7 @@ import be.scri.helpers.recordRecentEmoji
 import be.scri.helpers.ui.KeyboardThemeManager
 import be.scri.helpers.ui.KeyboardUIManager
 import be.scri.helpers.ui.SuggestionUIHandler
+import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
@@ -103,6 +107,10 @@ abstract class GeneralKeyboardIME(
     abstract var inputTypeClass: Int
     abstract override var enterKeyType: Int
     abstract var switchToLetters: Boolean
+
+    // True in password and no-suggestions fields, where typed text must not be shown or looked up.
+    final override var isSensitiveInput: Boolean = false
+        private set
 
     // Language-specific layout and behavior configurations (decoupled from base class).
     open override val defaultConjugateModeType: String = "2x2"
@@ -180,6 +188,12 @@ abstract class GeneralKeyboardIME(
         set(value) {
             dataHandler.conjugateOutput = value
         }
+
+    var declensionOutput: Map<String, List<DeclensionNode>>? = null
+    var currentDeclensionSubNodes: List<DeclensionNode>? = null
+    override var currentDeclensionSubNodeTitle: String? = null
+    private val declensionStack = mutableListOf<List<DeclensionNode>>()
+    private val declensionTitleStack = mutableListOf<String?>()
 
     internal var conjugateLabels: Set<String>
         get() = dataHandler.conjugateLabels
@@ -269,6 +283,7 @@ abstract class GeneralKeyboardIME(
         internal const val MAX_TEXT_LENGTH = 1000
         const val COMMIT_TEXT_CURSOR_POSITION = 1
         internal const val CUSTOM_CURSOR = "│" // special tall cursor character
+        const val TAG = "GeneralKeyboardIME"
     }
 
     // MARK: Lifecycle Methods
@@ -388,8 +403,17 @@ abstract class GeneralKeyboardIME(
                         outInsets.touchableRegion.setEmpty()
                     }
                 } else {
-                    outInsets.visibleTopInsets = location[1]
-                    outInsets.contentTopInsets = location[1]
+                    val card = binding.keyboardCard
+                    val topInset =
+                        if (card.height > 0) {
+                            val cardLocation = IntArray(2)
+                            card.getLocationInWindow(cardLocation)
+                            maxOf(location[1], cardLocation[1])
+                        } else {
+                            location[1]
+                        }
+                    outInsets.visibleTopInsets = topInset
+                    outInsets.contentTopInsets = topInset
                     outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
                 }
             }
@@ -420,6 +444,13 @@ abstract class GeneralKeyboardIME(
         super.onStartInput(attribute, restarting)
         val editorInfo = attribute ?: EditorInfo()
         inputTypeClass = editorInfo.inputType and TYPE_MASK_CLASS
+        isSensitiveInput = SensitiveInputHelper.isSensitiveInput(editorInfo.inputType)
+
+        if (isSensitiveInput and this::uiManager.isInitialized) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        }
+
         enterKeyType = editorInfo.imeOptions and (IME_MASK_ACTION or IME_FLAG_NO_ENTER_ACTION)
         currentEnterKeyType = enterKeyType
 
@@ -456,6 +487,8 @@ abstract class GeneralKeyboardIME(
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        // Cancel autocomplete lookups queued in the previous field.
+        autocompletionHandler.clearAutocomplete()
 
         moveToIdleState()
 
@@ -661,6 +694,8 @@ abstract class GeneralKeyboardIME(
             emojiAutoSuggestionEnabled = emojiAutoSuggestionEnabled,
             autoSuggestEmojis = autoSuggestEmojis,
             conjugateOutput = conjugateOutput,
+            declensionOutput = declensionOutput,
+            currentDeclensionSubNodes = currentDeclensionSubNodes,
             conjugateLabels = conjugateLabels,
             selectedConjugationSubCategory = selectedConjugationSubCategory,
             currentVerbForConjugation = currentVerbForConjugation,
@@ -677,6 +712,9 @@ abstract class GeneralKeyboardIME(
         saveConjugateModeType("none")
         currentVerbForConjugation = null
         selectedConjugationSubCategory = null
+        declensionOutput = null
+        currentDeclensionSubNodes = null
+        declensionStack.clear()
         if (this::uiManager.isInitialized) refreshUI()
     }
 
@@ -738,11 +776,18 @@ abstract class GeneralKeyboardIME(
 
     override fun isFloatingModeActive(): Boolean = isFloatingMode
 
-    override fun onEmojiSelected(emoji: String) {
+    override fun onEmojiSelected(
+        emoji: String,
+        replaceKeyword: Boolean,
+    ) {
         if (emoji.isNotEmpty()) {
             recordRecentEmoji(this, emoji)
             currentInputConnection?.let { ic ->
-                insertEmoji(emoji, ic, emojiKeywords, emojiMaxKeywordLength)
+                if (replaceKeyword) {
+                    insertEmoji(emoji, ic, emojiKeywords, emojiMaxKeywordLength)
+                } else {
+                    ic.commitText(emoji, 1)
+                }
             }
         }
     }
@@ -781,6 +826,13 @@ abstract class GeneralKeyboardIME(
 
     override fun onConjugationSubCategoryDismissed() {
         selectedConjugationSubCategory = null
+        if (declensionStack.isNotEmpty()) {
+            currentDeclensionSubNodes = declensionStack.removeAt(declensionStack.lastIndex)
+            currentDeclensionSubNodeTitle = declensionTitleStack.removeAt(declensionTitleStack.lastIndex)
+        } else {
+            currentDeclensionSubNodes = null
+            currentDeclensionSubNodeTitle = null
+        }
         refreshUI()
     }
 
@@ -788,8 +840,11 @@ abstract class GeneralKeyboardIME(
         currentInputConnection?.commitText(text, 1)
         suggestionHandler.processLinguisticSuggestions(text.trim())
 
-        if (currentState == ScribeState.SELECT_VERB_CONJUNCTION) {
+        if (currentState == ScribeState.SELECT_VERB_CONJUNCTION || currentState == ScribeState.SELECT_DECLENSION) {
             selectedConjugationSubCategory = null
+            currentDeclensionSubNodes = null
+            declensionStack.clear()
+            declensionOutput = null
             moveToIdleState()
         }
     }
@@ -924,13 +979,22 @@ abstract class GeneralKeyboardIME(
         previousWord: String?,
         limit: Int,
     ): List<String> {
+        // The native engine is preferred, but its suggestions can drift on longer words, so only
+        // those that start with the typed word are kept. The lexicon is the fallback.
         if (this::nativeSuggestionEngine.isInitialized) {
-            val nativeCompletions = nativeSuggestionEngine.getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
-            if (nativeCompletions.isNotEmpty()) {
-                return nativeCompletions.map { it.substringBefore("-") }
-            }
+            val nativeCompletions =
+                nativeSuggestionEngine
+                    .getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
+                    .map { it.substringBefore("-") }
+                    .filter { it.startsWith(word, ignoreCase = true) }
+            if (nativeCompletions.isNotEmpty()) return nativeCompletions
         }
         return dataHandler.getAutocompletions(word, limit)
+    }
+
+    override fun isValidWord(word: String): Boolean {
+        if (!this::nativeSuggestionEngine.isInitialized) return false
+        return nativeSuggestionEngine.isValidWord(language, word)
     }
 
     /**
@@ -1129,13 +1193,45 @@ abstract class GeneralKeyboardIME(
 
     // MARK: Suggestion UI Logic
 
+    override fun onDeclensionNodeClicked(node: DeclensionNode) {
+        val children = node.declensionForms?.values?.toList()
+        if (!children.isNullOrEmpty()) {
+            currentDeclensionSubNodes?.let { declensionStack.add(it) }
+            declensionTitleStack.add(currentDeclensionSubNodeTitle)
+            currentDeclensionSubNodes = children
+            currentDeclensionSubNodeTitle = node.title
+            refreshUI()
+        }
+    }
+
+    override val declensions: Map<String, List<DeclensionNode>>?
+        get() = dataHandler.declensions
+
+    override fun onGridPageChanged() {
+        refreshUI()
+    }
+
+    override fun onPrepositionClicked(suggestionText: String) {
+        val localizedKeyword = AnnotationTextUtils.getLocalizedKeyword(language, suggestionText)
+        if (localizedKeyword.isEmpty()) return
+
+        val filtered =
+            dataHandler.declensions?.filterKeys { title ->
+                title.startsWith(localizedKeyword, ignoreCase = true)
+            }
+        if (filtered.isNullOrEmpty()) {
+            Log.d(TAG, "No declension data found for keyword: $localizedKeyword with language: $language and suggestionText: $suggestionText")
+            return
+        }
+
+        declensionOutput = filtered
+        stateManager.moveToState(ScribeState.SELECT_DECLENSION)
+        refreshUI()
+    }
+
     /**
-     * The main dispatcher for displaying linguistic auto-suggestions (gender, case, plurality).
-     * Delegated to [SuggestionUIHandler].
+     * Displays word prediction suggestions on the command buttons.
      *
-     * @param nounTypeSuggestion The detected gender(s) of the last word.
-     * @param isPlural true if the last word is plural.
-     * @param caseAnnotationSuggestion The detected case(s) required by the last word.
      * @param wordSuggestions The list of predicted words to display.
      */
     override fun updateAutoSuggestText(
@@ -1147,7 +1243,12 @@ abstract class GeneralKeyboardIME(
 
     override fun updateTypedWordSuggestion(word: String?) = suggestionUIHandler.updateTypedWordSuggestion(word)
 
-    override fun updateAutocompleteCompletions(completions: List<String>) = suggestionUIHandler.updateAutocompleteCompletions(completions)
+    override fun updateAutocompleteCompletions(
+        completions: List<String>,
+        highlightedSuggestion: String?,
+    ) = suggestionUIHandler.updateAutocompleteCompletions(completions, highlightedSuggestion)
+
+    override fun tryInsertHighlightedAutocompleteSuggestion(): Boolean = suggestionUIHandler.tryInsertHighlightedAutocompleteSuggestion()
 
     /**
      * Clears autocomplete suggestions by resetting the suggestion strip

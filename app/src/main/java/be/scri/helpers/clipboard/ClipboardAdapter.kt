@@ -1,18 +1,22 @@
 package be.scri.helpers.clipboard
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.PopupMenu
+import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import be.scri.R
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
+import be.scri.ui.theme.scribeColorInt
 
 data class ClipboardSectionTitles(
     val recent: String = "Recent",
@@ -148,20 +152,76 @@ class ClipboardAdapter(
         }
 
         holder.itemView.setOnLongClickListener { view ->
-            val popup = PopupMenu(view.context, view)
-            popup.menu.add(if (item.isPinned) "Unpin" else "Pin")
-            popup.menu.add("Delete")
-
-            popup.setOnMenuItemClickListener { menuItem ->
-                when (menuItem.title) {
-                    "Pin", "Unpin" -> onItemPinToggle(item)
-                    "Delete" -> onItemDelete(item)
-                }
-                true
-            }
-            popup.show()
+            showClipOptionsPopup(view, item)
             true
         }
+    }
+
+    private fun showClipOptionsPopup(
+        anchor: View,
+        item: ClipboardItem,
+    ) {
+        val context: Context = anchor.context
+        val isDarkMode = getIsDarkModeOrNot(context)
+        val popupView =
+            LayoutInflater
+                .from(context)
+                .inflate(R.layout.clipboard_item_popup, null)
+
+        val popupCard = popupView.findViewById<View>(R.id.clipboard_popup_card)
+        val bgColor =
+            ContextCompat.getColor(
+                context,
+                if (isDarkMode) R.color.dark_key_color else R.color.white,
+            )
+        val strokeColor =
+            if (isDarkMode) {
+                ContextCompat.getColor(context, R.color.light_grey_stroke)
+            } else {
+                ContextCompat.getColor(context, R.color.light_cmd_bar_border_color)
+            }
+        val strokeWidth = context.resources.getDimensionPixelSize(R.dimen.shape_border_width)
+        val cardBg = popupCard.background?.mutate() as? GradientDrawable
+        if (cardBg != null) {
+            cardBg.setColor(bgColor)
+            cardBg.setStroke(strokeWidth, strokeColor)
+            popupCard.background = cardBg
+        }
+
+        val pinAction = popupView.findViewById<TextView>(R.id.clipboard_popup_pin)
+        val deleteAction = popupView.findViewById<TextView>(R.id.clipboard_popup_delete)
+        // Fallback until i18n.app.keyboard.clipboard.pin/unpin are added to Scribe-i18n.
+        pinAction.setText(
+            if (item.isPinned) {
+                R.string.clipboard_unpin
+            } else {
+                R.string.clipboard_pin
+            },
+        )
+        pinAction.setTextColor(if (isDarkMode) Color.WHITE else Color.BLACK)
+        deleteAction.setTextColor(context.scribeColorInt(R.color.scribe_delete, dark = isDarkMode))
+
+        val popupWindow =
+            PopupWindow(
+                popupView,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true,
+            ).apply {
+                isOutsideTouchable = true
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            }
+
+        pinAction.setOnClickListener {
+            popupWindow.dismiss()
+            onItemPinToggle(item)
+        }
+        deleteAction.setOnClickListener {
+            popupWindow.dismiss()
+            onItemDelete(item)
+        }
+
+        popupWindow.showAsDropDown(anchor, 0, 0)
     }
 
     override fun getItemCount(): Int = entries.size

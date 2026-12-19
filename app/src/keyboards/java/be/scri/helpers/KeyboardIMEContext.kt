@@ -54,6 +54,9 @@ interface KeyboardIMEContext {
     val isFloatingMode: Boolean
     val enterKeyType: Int
 
+    /** True when the current field is a password or no-suggestions field, so typed text must not be shown or looked up. */
+    val isSensitiveInput: Boolean
+
     var lastShiftPressTS: Long
 
     val currentCommandBarHint: String
@@ -111,7 +114,14 @@ interface KeyboardIMEContext {
 
     fun updateTypedWordSuggestion(word: String?)
 
-    fun updateAutocompleteCompletions(completions: List<String>)
+    fun updateAutocompleteCompletions(
+        completions: List<String>,
+        highlightedSuggestion: String? = null,
+    )
+
+    fun tryInsertHighlightedAutocompleteSuggestion(): Boolean
+
+    fun isValidWord(word: String): Boolean
 
     fun getPreviousWordBeforeCursor(): String?
 
@@ -214,4 +224,6 @@ interface KeyboardIMEContext {
     fun setBackDisposition(disposition: Int)
 
     fun applyNavBarColor()
+
+    fun onPrepositionClicked(suggestionText: String)
 }

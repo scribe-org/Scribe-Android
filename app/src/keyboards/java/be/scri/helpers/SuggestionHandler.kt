@@ -14,8 +14,8 @@ import be.scri.models.ScribeState
  */
 class SuggestionHandler(
     private val ime: KeyboardIMEContext,
+    private val handler: Handler = Handler(Looper.getMainLooper()),
 ) {
-    private val handler = Handler(Looper.getMainLooper())
     private var emojiSuggestionRunnable: Runnable? = null
     private var linguisticSuggestionRunnable: Runnable? = null
     private var wordSuggestionRunnable: Runnable? = null
@@ -38,9 +38,11 @@ class SuggestionHandler(
      */
     fun processLinguisticSuggestions(completedWord: String?) {
         linguisticSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         linguisticSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable
@@ -81,9 +83,11 @@ class SuggestionHandler(
 
     fun processWordSuggestions(completedWord: String?) {
         wordSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         wordSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable
@@ -135,9 +139,11 @@ class SuggestionHandler(
      */
     fun processEmojiSuggestions(currentWord: String?) {
         emojiSuggestionRunnable?.let { handler.removeCallbacks(it) }
+        if (ime.isSensitiveInput) return
 
         emojiSuggestionRunnable =
             Runnable {
+                if (ime.isSensitiveInput) return@Runnable
                 if (ime.currentState != ScribeState.IDLE) {
                     clearAllSuggestionsAndHideButtonUI()
                     return@Runnable

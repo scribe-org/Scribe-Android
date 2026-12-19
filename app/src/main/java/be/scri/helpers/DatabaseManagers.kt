@@ -7,12 +7,14 @@ import be.scri.helpers.data.AutoSuggestionDataManager
 import be.scri.helpers.data.AutocompletionDataManager
 import be.scri.helpers.data.ConjugateDataManager
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.data.DeclensionDataManager
 import be.scri.helpers.data.EmojiDataManager
 import be.scri.helpers.data.GenderDataManager
 import be.scri.helpers.data.PluralFormsManager
 import be.scri.helpers.data.PrepositionDataManager
 import be.scri.helpers.data.TranslationDataManager
 import be.scri.helpers.data.getProfanity
+import java.io.File
 
 /**
  * The primary entry point for all data-related operations.
@@ -21,7 +23,7 @@ import be.scri.helpers.data.getProfanity
  * @param context The application context.
  */
 class DatabaseManagers(
-    context: Context,
+    private val context: Context,
 ) {
     // Centralized providers for file and contract loading.
     private val fileManager = DatabaseFileManager(context)
@@ -36,6 +38,8 @@ class DatabaseManagers(
     val conjugateDataManager = ConjugateDataManager(fileManager)
     val suggestionManager = AutoSuggestionDataManager(fileManager)
     val autocompletionManager = AutocompletionDataManager(fileManager)
+
+    val declensionManager = DeclensionDataManager()
 
     /**
      * A facade method to load the data contract for a given language.
@@ -61,4 +65,19 @@ class DatabaseManagers(
      * @return The set of profane words, or an empty set if the language data has none.
      */
     fun getProfanity(language: String): Set<String> = fileManager.getLanguageDatabase(language)?.use { it.getProfanity() } ?: emptySet()
+
+    /**
+     * Returns a key that changes whenever the language's data files change,
+     * such as after a data download, a data update or a newly saved contract.
+     *
+     * @param language The language code (e.g., "DE", "FR").
+     *
+     * @return A string built from the name, modification time and size of each data file.
+     */
+    fun getLanguageDataVersion(language: String): String {
+        val dbFile = context.getDatabasePath("${language.uppercase()}LanguageData.sqlite")
+        val walFile = File(dbFile.path + "-wal")
+        val contractFile = contractLoader.contractFile(language)
+        return listOf(dbFile, walFile, contractFile).joinToString("|") { "${it.name}:${it.lastModified()}:${it.length()}" }
+    }
 }
