@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -393,8 +393,14 @@ internal fun LanguagesListSection(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                         ),
-                    border = BorderStroke(ScribeBorderWidth.Default, MaterialTheme.colorScheme.outline),
+                    border =
+                        if (isDarkTheme) {
+                            BorderStroke(ScribeBorderWidth.Default, MaterialTheme.colorScheme.outline)
+                        } else {
+                            null
+                        },
                     shape = ScribeShapes.small,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                     modifier =
                         Modifier
                             .align(Alignment.End)
@@ -411,7 +417,7 @@ internal fun LanguagesListSection(
                     }
                     Text(
                         text = stringResource(R.string.i18n_app_download_menu_ui_download_data_update_all),
-                        fontSize = 16.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                     )
