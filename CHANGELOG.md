@@ -17,6 +17,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- Autocompletions are highlighted if they are the word the user has typed ([#410](https://github.com/scribe-org/Scribe-Android/issues/410)).
+- Noun-gender annotations appear as small colored lines under autocompletions and autosuggestions ([#407](https://github.com/scribe-org/Scribe-Android/issues/407)).
 - Declension of words within an interactive UI for Russian and German keyboards. ([#276](https://github.com/scribe-org/Scribe-Android/issues/276))
 
 ### 🎨 Design
@@ -31,6 +33,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - Synced auto-capitalization and autocompletion/suggestion state when the cursor or selection moves inside a text field ([#848](https://github.com/scribe-org/Scribe-Android/issues/848)).
+- Each Scribe keyboard now shows its language in the system keyboard list, like "Scribe - English", so the keyboards can be told apart on Samsung ([#890](https://github.com/scribe-org/Scribe-Android/issues/890)).
 - Stabilized IME window insets and navigation bar updates when switching from floating mode back to normal (docked) mode to prevent transient layout jumps ([#857](https://github.com/scribe-org/Scribe-Android/issues/857)).
 - The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused. `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.

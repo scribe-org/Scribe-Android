@@ -158,11 +158,21 @@ class DataDownloadViewModel(
         val hasSavedTimestamp = !prefs.getString("$LAST_UPDATE_PREFIX$langCode", null).isNullOrBlank()
         val errorFallbackState =
             when {
-                currentState == DownloadState.Downloading ->
+                currentState == DownloadState.Downloading -> {
                     if (hasSavedTimestamp) DownloadState.Update else DownloadState.Ready
-                currentState == DownloadState.Update -> DownloadState.Update
-                hasSavedTimestamp && !forceDownload -> DownloadState.Update
-                else -> currentState
+                }
+
+                currentState == DownloadState.Update -> {
+                    DownloadState.Update
+                }
+
+                hasSavedTimestamp && !forceDownload -> {
+                    DownloadState.Update
+                }
+
+                else -> {
+                    currentState
+                }
             }
 
         // Set to downloading before hitting the network.
