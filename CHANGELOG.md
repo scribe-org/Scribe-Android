@@ -37,7 +37,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Each Scribe keyboard now shows its language in the system keyboard list, like "Scribe - English", so the keyboards can be told apart on Samsung ([#890](https://github.com/scribe-org/Scribe-Android/issues/890)).
 - Stabilized IME window insets and navigation bar updates when switching from floating mode back to normal (docked) mode to prevent transient layout jumps ([#857](https://github.com/scribe-org/Scribe-Android/issues/857)).
-- The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused. `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
+- The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).
 - Updated inline keyboard-switcher icon stand-in text to use localized `Scribe-i18n` accessibility labels so screen readers announce readable names instead of internal placeholder IDs.
 - Keyboard rows are 58dp instead of 24dp on screens 600–719dp wide in portrait, so keys are no longer squashed on foldables and small tablets ([#832](https://github.com/scribe-org/Scribe-Android/issues/832)).
 - Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed ([#847](https://github.com/scribe-org/Scribe-Android/issues/847)).
