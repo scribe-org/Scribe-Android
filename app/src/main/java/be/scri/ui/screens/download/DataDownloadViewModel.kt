@@ -36,7 +36,6 @@ import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
-import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -112,7 +111,24 @@ class DataDownloadViewModel(
         serverUpdatedAt: String?,
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
-    private fun isValidTimestamp(value: String?): Boolean = runCatching { LocalDate.parse(value.orEmpty().take(10)) }.isSuccess
+    /**
+     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
+     * The contract's `updated_at` only has a date, so it is the fallback when that request fails.
+     */
+    private suspend fun resolveServerTimestamp(
+        langCode: String,
+        contractUpdatedAt: String?,
+    ): String? =
+        try {
+            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
+            DataVersionComparator.latestVersion(versions) ?: contractUpdatedAt
+        } catch (e: IOException) {
+            Log.w("DownloadVM", "Could not fetch data version for $langCode: ${e.message}")
+            contractUpdatedAt
+        } catch (e: HttpException) {
+            Log.w("DownloadVM", "Data version request failed for $langCode: ${e.code()}")
+            contractUpdatedAt
+        }
 
     /**
      * Handles the download action based on the current state.
@@ -180,10 +196,10 @@ class DataDownloadViewModel(
                         withTimeout(300_000) {
                             RetrofitClient.apiService.getData(langCode)
                         }
-                    val serverLastUpdate = response.contract.updatedAt
+                    val serverLastUpdate = resolveServerTimestamp(langCode, response.contract.updatedAt)
 
                     // Comparator treats a bad timestamp as "not newer", which would skip the download.
-                    if (!forceDownload && !isValidTimestamp(serverLastUpdate)) {
+                    if (!forceDownload && !DataVersionComparator.isValid(serverLastUpdate)) {
                         throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
                     }
 
@@ -213,7 +229,7 @@ class DataDownloadViewModel(
                     }
 
                     // Save timestamp only if both database and contract saved successfully.
-                    if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
+                    if (updateNeeded && DataVersionComparator.isValid(serverLastUpdate)) {
                         prefs.edit().putString("$LAST_UPDATE_PREFIX$langCode", serverLastUpdate).apply()
                     }
 

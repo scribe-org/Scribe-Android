@@ -50,7 +50,8 @@ object DataVersionComparator {
     ): Map<String, String?> = if (tables == null) serverVersions else serverVersions.filterKeys { it in tables }
 
     /**
-     * Returns the latest date in [serverVersions] as `yyyy-MM-dd`, or null when none can be parsed.
+     * Returns the newest timestamp in [serverVersions] exactly as the server sent it, including
+     * its time of day, or null when none can be parsed.
      */
     fun latestVersion(serverVersions: Map<String, String?>): String? =
         serverVersions.values
@@ -72,6 +73,12 @@ object DataVersionComparator {
         val serverTime = parseTimestamp(serverUpdatedAt) ?: return false
         return serverTime.isAfter(notifiedTime)
     }
+
+    /**
+     * Returns true when [value] is a timestamp this comparator can read.
+     * Use this before saving a value, so a saved value is always one that later comparisons can parse.
+     */
+    fun isValid(value: String?): Boolean = parseTimestamp(value) != null
 
     private fun parseTimestamp(value: String?): Instant? {
         if (value.isNullOrBlank()) return null

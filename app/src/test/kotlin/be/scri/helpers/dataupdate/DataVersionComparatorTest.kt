@@ -114,4 +114,32 @@ class DataVersionComparatorTest {
         val versions = mapOf("nouns" to "2025-01-01", "verbs" to "2024-01-01")
         assertEquals(versions, DataVersionComparator.versionsForTables(versions, null))
     }
+
+    @Test
+    fun savedLatestVersionIsNotAnUpdateRightAfterDownload() {
+        val versions = mapOf("nouns" to "2026-12-09 02:40:56", "profanity" to "2026-12-14 23:50:39")
+        val saved = DataVersionComparator.latestVersion(versions)!!
+        assertFalse(DataVersionComparator.anyVersionNewer(saved, versions))
+    }
+
+    @Test
+    fun isValidAcceptsSupportedFormats() {
+        assertTrue(DataVersionComparator.isValid("2026-12-14"))
+        assertTrue(DataVersionComparator.isValid("2026-12-14 23:50:39"))
+        assertTrue(DataVersionComparator.isValid("2026-12-14T23:50:39Z"))
+    }
+
+    @Test
+    fun isValidRejectsNullBlankAndMalformedValues() {
+        assertFalse(DataVersionComparator.isValid(null))
+        assertFalse(DataVersionComparator.isValid(""))
+        assertFalse(DataVersionComparator.isValid("2026-12-14 garbage"))
+        assertFalse(DataVersionComparator.isValid("not-a-date"))
+    }
+
+    @Test
+    fun dateOnlySavedValueIsUpdatedByLaterSameDayTime() {
+        // Legacy saved values (date only) count as midnight, so a same-day publish shows as an update once.
+        assertTrue(DataVersionComparator.isUpdateAvailable("2026-12-09", "2026-12-09 02:40:56"))
+    }
 }
