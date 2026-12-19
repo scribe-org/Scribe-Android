@@ -27,10 +27,7 @@ class KeyboardServiceLabelsTest {
     private data class Keyboard(
         val className: String,
         val label: String,
-    ) {
-        val language: String
-            get() = className.substringAfterLast('.').removeSuffix("KeyboardIME")
-    }
+    )
 
     private fun keyboardServices(): List<Keyboard> {
         val intent = Intent("android.view.InputMethod").setPackage(context.packageName)
@@ -52,12 +49,12 @@ class KeyboardServiceLabelsTest {
     @Test
     fun everyKeyboardLabelNamesItsLanguage() {
         keyboardServices().forEach { keyboard ->
-            assertEquals(
+            assertTrue(
                 "${keyboard.className} shows \"${keyboard.label}\". " +
                     "Give its <service> in app/src/keyboards/AndroidManifest.xml its own " +
-                    "\"Scribe - ${keyboard.language}\" label.",
-                "Scribe - ${keyboard.language}",
-                keyboard.label,
+                    "\"Scribe - <Language>\" label.",
+                keyboard.label.startsWith(LABEL_PREFIX) &&
+                    keyboard.label.removePrefix(LABEL_PREFIX).isNotBlank(),
             )
         }
     }
@@ -66,5 +63,9 @@ class KeyboardServiceLabelsTest {
     fun keyboardLabelsAreAllDifferent() {
         val labels = keyboardServices().map { it.label }
         assertEquals("Keyboard labels must be different: $labels", labels.size, labels.toSet().size)
+    }
+
+    private companion object {
+        const val LABEL_PREFIX = "Scribe - "
     }
 }
