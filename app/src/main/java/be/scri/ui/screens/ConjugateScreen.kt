@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * The conjugate page of the application with details for downloading conjugation data.
@@ -354,59 +355,6 @@ fun ConjugateScreen(
                     }
                 }
 
-                // Direct link to ConjugationSelectionScreen (issue #567).
-                // Andrew requested a link on the Conjugate tab while search-based
-                // navigation (#570) is not yet wired up.
-                Text(
-                    text = stringResource(R.string.i18n_app_conjugate_choose_conjugation_title),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier =
-                        Modifier
-                            .padding(
-                                start = 4.dp,
-                                top = Dimensions.PaddingLarge,
-                                bottom = Dimensions.PaddingSmall,
-                            ).align(Alignment.Start),
-                )
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = Dimensions.PaddingSmall)
-                            .clickable { onNavigateToConjugationSelection("verb", "DE") },
-                    shape = RoundedCornerShape(dimensionResource(id = R.dimen.rounded_corner_radius_standard)),
-                    colors =
-                        CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                ) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .padding(Dimensions.PaddingMedium)
-                                .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.i18n_app_conjugate_choose_conjugation_select_tense),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        Image(
-                            painter = painterResource(R.drawable.right_arrow),
-                            contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
-                            modifier =
-                                Modifier
-                                    .size(Dimensions.IconSize)
-                                    .alpha(Alpha.HIGH),
-                        )
-                    }
-                }
-
                 // Header 3: Recently conjugated — only shown when real items exist.
                 if (recentlyConjugated.isNotEmpty()) {
                     Row(
@@ -427,8 +375,8 @@ fun ConjugateScreen(
                         Row(
                             modifier =
                                 Modifier
-                                    .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(4.dp))
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(4.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainer, ScribeShapes.extraSmall)
+                                    .border(1.dp, MaterialTheme.colorScheme.outline, ScribeShapes.extraSmall)
                                     .clickable { viewModel.clearAllRecentlyConjugated() }
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,

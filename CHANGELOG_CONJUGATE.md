@@ -15,6 +15,33 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🎨 Design
+
+- Grouped downloaded conjugate packs above the `Update all` action and remaining non-downloaded packs below, and scoped `Update all` to only update packs with available updates ([#773](https://github.com/scribe-org/Scribe-Android/issues/773)).
+- Added named shape values to the theme: corner sizes, a pill shape, border widths and elevations in `Shapes.kt` and matching `shape_*` dimens. Nothing uses them yet, so the app looks the same ([#828](https://github.com/scribe-org/Scribe-Android/issues/828)).
+- App cards, CTA buttons and list rows now use the named shape values from `ScribeShapes` instead of hardcoded 4dp, 8dp and 12dp corners. The language and currency list cards go from 10dp to 12dp to match the other cards, and everything else looks the same ([#849](https://github.com/scribe-org/Scribe-Android/issues/849)).
+
+### 🐛 Bug Fixes
+
+- Fixed language downloads getting stuck after a failed retry and update checks losing their progress indicator when the language list refreshed.
+- Update checks now compare only the verbs table's version, so changes to other tables no longer show an update that downloads nothing new ([#870](https://github.com/scribe-org/Scribe-Android/issues/870)).
+
+## Conjugate-Android v1.2.0
+
+### ✨ New Features
+
+- The "Regularly update data" switch is saved and defaults to off. When it is on, the app checks Scribe-Server for newer verb data immediately and once during the second week of each month, then posts a quiet local notification, once for each new data version. Turning the switch back on reports a pending update right away. If notifications are not allowed, the switch stays off and opens the notification settings. It does not download the data ([#768](https://github.com/scribe-org/Scribe-Android/issues/768)).
+
+### 🎨 Design
+
+- The "Choose a conjugation below" section was removed from the Conjugate landing page ([#823](https://github.com/scribe-org/Scribe-Android/issues/823)).
+- Bundled Roboto fonts (regular, medium and bold) in `res/font` and pointed `Typography.kt` and XML `fontFamily` at them ([#785](https://github.com/scribe-org/Scribe-Android/issues/785)).
+- Compose screens use the shared `scribe_*` colors where the hex is identical in light and dark: the hint and confirmation dialog blue, the confirmation dialog and tutorial button text, the tutorial correct-answer green, the download button label and the bottom bar grey. Small intentional changes agreed on the pull request: the hint dialog icon uses `scribe_button` like the confirmation dialog (darker orange in dark mode), the "Update all" and "Keyboard settings" links use `scribe_accent_blue` (lighter blue in light mode), and the tutorial's wrong-answer text uses `scribe_delete` instead of `#E53935` ([#784](https://github.com/scribe-org/Scribe-Android/issues/784)).
+
+### ♻️ Code Refactoring
+
+- The unused Material color swatches (`md_*`), the `AppTheme` swatch styles and the unused `arrays.xml` color lists were removed. The few greys that are still used keep the same hex, so no pixel changes ([#786](https://github.com/scribe-org/Scribe-Android/issues/786)).
+
 ## Conjugate-Android v1.1.0
 
 ### 🗃️ Data

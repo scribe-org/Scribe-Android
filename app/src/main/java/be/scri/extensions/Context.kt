@@ -20,9 +20,9 @@ val Context.config: BaseConfig get() = BaseConfig.newInstance(applicationContext
 fun Context.getStrokeColor(): Int =
     if (config.isUsingSystemTheme) {
         if (isUsingSystemDarkTheme()) {
-            resources.getColor(R.color.md_grey_800, theme)
+            resources.getColor(R.color.grey_stroke_dark, theme)
         } else {
-            resources.getColor(R.color.md_grey_400, theme)
+            resources.getColor(R.color.grey_stroke_light, theme)
         }
     } else {
         val lighterColor = getProperBackgroundColor().lightenColor()

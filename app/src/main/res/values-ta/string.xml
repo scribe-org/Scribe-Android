@@ -71,6 +71,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">விசைப்பலகை அமைப்புகளைத் திறக்கவும்</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">விசைப்பலகைகள்</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Scribe அமைப்புகளைத் திறக்கவும்</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">தட்டச்சு செய்யும் போது, அமுக்கவும் {globe_icon}/{keyboard_icon} விசைப்பலகைகளைத் தேர்ந்தெடுக்க (அல்லது சில சாதனங்களில் {mic_icon} ஐ அழுத்திப் பிடித்திருக்கவும்)</string>
     <string name="i18n.app.installation.keyboard.text_1">தேர்ந்தெடுக்கவும்</string>
     <string name="i18n.app.installation.keyboard.text_2">நீங்கள் பயன்படுத்த விரும்பும் விசைப்பலகைகளை இயக்கவும்</string>
     <string name="i18n.app.installation.keyboard.text_3">தட்டச்சு செய்யும் போது, அமுக்கவும்</string>

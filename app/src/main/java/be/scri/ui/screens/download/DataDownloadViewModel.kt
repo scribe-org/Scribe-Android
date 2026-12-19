@@ -17,6 +17,11 @@ import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
+import be.scri.helpers.dataupdate.DataVersionComparator
+import be.scri.helpers.dataupdate.LAST_UPDATE_PREFIX
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -24,6 +29,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -49,7 +55,10 @@ class DataDownloadViewModel(
     @VisibleForTesting
     internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
 
-    private val prefs = getApplication<Application>().getSharedPreferences("scribe_prefs", Context.MODE_PRIVATE)
+    @VisibleForTesting
+    internal val failedUpdateCheckKeys = ConcurrentHashMap.newKeySet<String>()
+
+    private val prefs = getApplication<Application>().getSharedPreferences(DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
     private val _checkUpdateState = MutableStateFlow(CheckUpdateState.Idle)
     val checkUpdateState = _checkUpdateState.asStateFlow()
 
@@ -57,6 +66,8 @@ class DataDownloadViewModel(
     val toastMessage = _toastMessage.asStateFlow()
 
     private var checkUpdateJob: Job? = null
+    private var updateAllJob: Job? = null
+    private var toastJob: Job? = null
 
     /**
      * Initializes the download states for the provided languages.
@@ -64,6 +75,8 @@ class DataDownloadViewModel(
      * @param languages A list of language keys to initialize states for.
      */
     fun initializeStates(languages: List<String>) {
+        _checkUpdateState.compareAndSet(CheckUpdateState.Done, CheckUpdateState.Idle)
+
         languages.forEach { key ->
             if (downloadStates.containsKey(key)) return@forEach
 
@@ -74,18 +87,17 @@ class DataDownloadViewModel(
                     ).lowercase()
 
             // Check if a timestamp exists in SharedPreferences.
-            val savedTimestamp = prefs.getString("last_update_$langCode", null)
+            val savedTimestamp = prefs.getString("$LAST_UPDATE_PREFIX$langCode", null)
 
             if (savedTimestamp != null) {
                 downloadStates[key] = DownloadState.Completed
+                val job = viewModelScope.launch(start = CoroutineStart.LAZY) { checkForUpdates(key) }
+                checkUpdateJobs[key] = job
+                job.start()
             } else {
                 downloadStates[key] = DownloadState.Ready
             }
         }
-
-        // After initializing, check for updates on all Completed languages.
-        checkAllForUpdates()
-        _checkUpdateState.value = CheckUpdateState.Idle
     }
 
     /**
@@ -98,12 +110,7 @@ class DataDownloadViewModel(
     private fun isUpdateAvailable(
         localUpdatedAt: String,
         serverUpdatedAt: String?,
-    ): Boolean {
-        val localDate = LocalDate.parse(localUpdatedAt.take(10))
-        val serverDate = LocalDate.parse(serverUpdatedAt.orEmpty().take(10))
-
-        return serverDate.isAfter(localDate)
-    }
+    ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     private fun isValidTimestamp(value: String?): Boolean = runCatching { LocalDate.parse(value.orEmpty().take(10)) }.isSuccess
 
@@ -142,16 +149,26 @@ class DataDownloadViewModel(
             }
         }
 
-        // Set to downloading before hitting the network.
-        downloadStates[key] = DownloadState.Downloading
-
         val langCode =
             LanguageMappingConstants
                 .getLanguageAlias(
                     key.replaceFirstChar { it.uppercase() },
                 ).lowercase()
 
-        val localLastUpdate = prefs.getString("last_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val hasSavedTimestamp = !prefs.getString("$LAST_UPDATE_PREFIX$langCode", null).isNullOrBlank()
+        val errorFallbackState =
+            when {
+                currentState == DownloadState.Downloading ->
+                    if (hasSavedTimestamp) DownloadState.Update else DownloadState.Ready
+                currentState == DownloadState.Update -> DownloadState.Update
+                hasSavedTimestamp && !forceDownload -> DownloadState.Update
+                else -> currentState
+            }
+
+        // Set to downloading before hitting the network.
+        downloadStates[key] = DownloadState.Downloading
+
+        val localLastUpdate = prefs.getString("$LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         // Store the job so we can cancel it later if needed.
         downloadJobs[key] =
@@ -164,6 +181,11 @@ class DataDownloadViewModel(
                             RetrofitClient.apiService.getData(langCode)
                         }
                     val serverLastUpdate = response.contract.updatedAt
+
+                    // Comparator treats a bad timestamp as "not newer", which would skip the download.
+                    if (!forceDownload && !isValidTimestamp(serverLastUpdate)) {
+                        throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
+                    }
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
@@ -186,13 +208,13 @@ class DataDownloadViewModel(
                                 R.string.i18n_app_download_error_server,
                             )
                         val errorMsg = StringUtils.formatStringWithParams(template, "Contract download failed")
-                        updateErrorState(key, errorMsg)
+                        updateErrorState(key, errorMsg, errorFallbackState)
                         return@launch
                     }
 
                     // Save timestamp only if both database and contract saved successfully.
                     if (updateNeeded && isValidTimestamp(serverLastUpdate)) {
-                        prefs.edit().putString("last_update_$langCode", serverLastUpdate).apply()
+                        prefs.edit().putString("$LAST_UPDATE_PREFIX$langCode", serverLastUpdate).apply()
                     }
 
                     withContext(Dispatchers.Main) {
@@ -217,33 +239,33 @@ class DataDownloadViewModel(
                             R.string.i18n_app_download_error_network,
                         )
                     val errorMsg = StringUtils.formatStringWithParams(template, e.message ?: "")
-                    updateErrorState(key, errorMsg)
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: SQLiteException) {
                     val template =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_database,
                         )
                     val errorMsg = StringUtils.formatStringWithParams(template, e.message ?: "")
-                    updateErrorState(key, errorMsg)
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: HttpException) {
                     val template =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_server,
                         )
                     val errorMsg = StringUtils.formatStringWithParams(template, e.code().toString())
-                    updateErrorState(key, errorMsg)
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: DateTimeParseException) {
                     val errorMsg =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_invalid_response,
                         )
-                    updateErrorState(key, errorMsg)
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: TimeoutCancellationException) {
                     val errorMsg =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_timeout,
                         )
-                    updateErrorState(key, errorMsg)
+                    updateErrorState(key, errorMsg, errorFallbackState)
                     throw e
                 } finally {
                     // Clean up the job reference when done.
@@ -254,7 +276,8 @@ class DataDownloadViewModel(
     }
 
     /**
-     * Handles the "All languages" download action by initiating downloads for all languages that are not already completed or downloading.
+     * Handles the "Update all" action by initiating updates for all downloaded languages
+     * that currently have an update available.
      */
     fun handleDownloadAllLanguages() {
         if (!NetworkMonitor.isOnline(getApplication())) {
@@ -262,11 +285,81 @@ class DataDownloadViewModel(
             return
         }
 
-        val toDownload =
-            downloadStates.keys.filter { key ->
-                downloadStates[key] != DownloadState.Completed && downloadStates[key] != DownloadState.Downloading
+        val retryKeys = failedUpdateCheckKeys.filter { downloadStates[it] == DownloadState.Completed }
+        val hasActiveChecks = activeCheckJobs().isNotEmpty()
+
+        if (!hasActiveChecks && retryKeys.isEmpty()) {
+            executeDownloadAllLanguages()
+        } else {
+            showToast(
+                getApplication<Application>().getString(
+                    R.string.i18n_app_download_menu_ui_download_data_checking_updates,
+                ),
+            )
+            if (updateAllJob?.isActive != true) {
+                _checkUpdateState.value = CheckUpdateState.Checking
+                updateAllJob = viewModelScope.launch { awaitChecksAndDownloadAll(retryKeys) }
             }
-        toDownload.forEach { key ->
+        }
+    }
+
+    private fun activeCheckJobs(): List<Job> =
+        checkUpdateJobs.values.filter { it.isActive } +
+            listOfNotNull(checkUpdateJob?.takeIf { it.isActive })
+
+    private suspend fun awaitChecksAndDownloadAll(initialRetryKeys: List<String>) {
+        try {
+            var retryKeys = initialRetryKeys
+            while (true) {
+                val jobsToWait = activeCheckJobs()
+                if (jobsToWait.isNotEmpty()) {
+                    jobsToWait.joinAll()
+                } else if (retryKeys.isNotEmpty() && NetworkMonitor.isOnline(getApplication())) {
+                    val keys = retryKeys
+                    retryKeys = emptyList()
+                    coroutineScope {
+                        keys.forEach { key ->
+                            checkUpdateJobs[key] = launch { checkForUpdates(key) }
+                        }
+                    }
+                } else {
+                    break
+                }
+            }
+            if (_checkUpdateState.value == CheckUpdateState.Checking) {
+                _checkUpdateState.value = CheckUpdateState.Idle
+            }
+            if (NetworkMonitor.isOnline(getApplication())) {
+                executeDownloadAllLanguages()
+            } else {
+                showToast(
+                    getApplication<Application>().getString(R.string.i18n_app_download_error_no_network),
+                )
+            }
+        } catch (e: CancellationException) {
+            if (_checkUpdateState.value == CheckUpdateState.Checking && activeCheckJobs().isEmpty()) {
+                _checkUpdateState.value = CheckUpdateState.Idle
+            }
+            throw e
+        }
+    }
+
+    private fun executeDownloadAllLanguages() {
+        val toUpdate =
+            downloadStates.keys.filter { key ->
+                downloadStates[key] == DownloadState.Update
+            }
+        if (toUpdate.isEmpty()) {
+            val messageRes =
+                if (failedUpdateCheckKeys.any { downloadStates[it] == DownloadState.Completed }) {
+                    R.string.i18n_app_download_error_update_check_failed
+                } else {
+                    R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date
+                }
+            showToast(getApplication<Application>().getString(messageRes))
+            return
+        }
+        toUpdate.forEach { key ->
             handleDownloadAction(key)
         }
     }
@@ -281,12 +374,14 @@ class DataDownloadViewModel(
         val currentState = downloadStates[key] ?: DownloadState.Ready
         if (currentState == DownloadState.Downloading) return
 
+        failedUpdateCheckKeys.remove(key)
+
         val langCode =
             LanguageMappingConstants
                 .getLanguageAlias(key.replaceFirstChar { it.uppercase() })
                 .lowercase()
 
-        val localLastUpdate = prefs.getString("last_update_$langCode", "1970-01-01") ?: "1970-01-01"
+        val localLastUpdate = prefs.getString("$LAST_UPDATE_PREFIX$langCode", "1970-01-01") ?: "1970-01-01"
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
@@ -298,36 +393,25 @@ class DataDownloadViewModel(
 
             withContext(Dispatchers.Main) {
                 // Do not update state if data was deleted or is currently downloading.
-                if (prefs.getString("last_update_$langCode", null) != null &&
+                if (prefs.getString("$LAST_UPDATE_PREFIX$langCode", null) != null &&
                     downloadStates[key] != DownloadState.Downloading
                 ) {
+                    failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
                 }
             }
         } catch (e: IOException) {
+            failedUpdateCheckKeys.add(key)
             Log.w("DownloadVM", "Network error while checking updates for $key: ${e.message}")
         } catch (e: HttpException) {
+            failedUpdateCheckKeys.add(key)
             Log.w("DownloadVM", "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
+            failedUpdateCheckKeys.add(key)
             Log.w("DownloadVM", "Database error while checking updates for $key: ${e.message}")
-        } catch (e: DateTimeParseException) {
-            Log.w("DownloadVM", "Invalid timestamp while checking updates for $key: ${e.parsedString}")
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
-        }
-    }
-
-    /**
-     * Checks all languages for updates.
-     */
-    private fun checkAllForUpdates() {
-        downloadStates.keys.forEach { key ->
-            // Only check languages that have been downloaded before.
-            if (downloadStates[key] == DownloadState.Completed) {
-                val job = viewModelScope.launch { checkForUpdates(key) }
-                checkUpdateJobs[key] = job
-            }
         }
     }
 
@@ -341,6 +425,8 @@ class DataDownloadViewModel(
         }
 
         checkUpdateJob?.cancel()
+        checkUpdateJobs.values.toList().forEach { it.cancel() }
+        checkUpdateJobs.clear()
 
         val keysToCheck = downloadStates.keys.filter { downloadStates[it] == DownloadState.Completed }
 
@@ -367,6 +453,8 @@ class DataDownloadViewModel(
      * Cancels the ongoing check for available updates.
      */
     fun cancelCheckForNewData() {
+        updateAllJob?.cancel()
+        updateAllJob = null
         checkUpdateJob?.cancel()
         checkUpdateJob = null
         checkUpdateJobs.values.forEach { it.cancel() }
@@ -383,10 +471,11 @@ class DataDownloadViewModel(
     private suspend fun updateErrorState(
         key: String,
         message: String,
+        fallbackState: DownloadState = DownloadState.Ready,
     ) {
         withContext(Dispatchers.Main) {
-            // Reset status so user can retry.
-            downloadStates[key] = DownloadState.Ready
+            // Preserve Update state when an update fails so Update all can retry it.
+            downloadStates[key] = fallbackState
             showToast(message)
         }
     }
@@ -419,6 +508,7 @@ class DataDownloadViewModel(
 
         // Cancel any in-flight version check for this language.
         checkUpdateJobs.remove(key)?.cancel()
+        failedUpdateCheckKeys.remove(key)
 
         val langCode =
             LanguageMappingConstants
@@ -442,7 +532,7 @@ class DataDownloadViewModel(
                 }
             }
 
-            prefs.edit().remove("last_update_$langCode").apply()
+            prefs.edit().remove("$LAST_UPDATE_PREFIX$langCode").apply()
 
             withContext(Dispatchers.Main) {
                 downloadStates[key] = DownloadState.Ready
@@ -458,11 +548,13 @@ class DataDownloadViewModel(
     }
 
     private fun showToast(msg: String) {
-        viewModelScope.launch {
-            _toastMessage.value = msg
-            kotlinx.coroutines.delay(3000)
-            _toastMessage.value = null
-        }
+        toastJob?.cancel()
+        toastJob =
+            viewModelScope.launch {
+                _toastMessage.value = msg
+                kotlinx.coroutines.delay(3000)
+                _toastMessage.value = null
+            }
     }
 }
 

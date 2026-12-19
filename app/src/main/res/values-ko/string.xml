@@ -65,6 +65,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">키보드 설정 열기</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">키보드</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">Scribe 설정 열기</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">입력 시, 다음을 누르세요 {globe_icon}/{keyboard_icon} 키보드를 선택할 수 있습니다 (일부 기기에서는 {mic_icon}을 길게 누르세요).</string>
     <string name="i18n.app.installation.keyboard.text_1">선택하기</string>
     <string name="i18n.app.installation.keyboard.text_2">사용할 키보드 활성화</string>
     <string name="i18n.app.installation.keyboard.text_3">입력 시, 다음을 누르세요</string>

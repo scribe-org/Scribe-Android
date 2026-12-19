@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -43,9 +42,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.appcomponents.InstallKeyboardButton
+import be.scri.ui.common.components.KeyboardSwitcherInlineText
 import be.scri.ui.screens.settings.SettingsUtil
 import be.scri.ui.screens.settings.SettingsViewModel
 import be.scri.ui.screens.settings.SettingsViewModelFactory
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * The tutorial home screen (Screen 0.0 from Figma).
@@ -141,12 +142,12 @@ fun TutorialHomeScreen(
         // MARK: Intro Text
 
         Card(
-            shape = RoundedCornerShape(12.dp),
+            shape = ScribeShapes.medium,
             colors = CardDefaults.cardColors(containerColor = cardBackground),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = stringResource(R.string.i18n_app_keyboard_tutorial_description),
+            KeyboardSwitcherInlineText(
+                text = stringResource(R.string.i18n_app_keyboard_tutorial_description_android),
                 color = textColor,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(16.dp),
@@ -167,7 +168,7 @@ fun TutorialHomeScreen(
         Spacer(modifier = Modifier.height(12.dp))
         if (isKeyboardInstalled) {
             Card(
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = cardBackground),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -214,7 +215,7 @@ fun TutorialHomeScreen(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -223,13 +224,13 @@ fun TutorialHomeScreen(
                 Text(
                     text = stringResource(R.string.i18n_app_keyboard_tutorial_start_full_tutorial),
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                 )
             }
         } else {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = ScribeShapes.medium,
                 colors = CardDefaults.cardColors(containerColor = cardBackground),
             ) {
                 Column(

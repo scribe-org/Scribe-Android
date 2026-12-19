@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import be.scri.R
 import be.scri.ui.screens.download.CheckUpdateState
+import be.scri.ui.theme.ScribeShapes
 
 /**
  * A composable component that displays a clickable item with a title and a circular clickable icon on the right.
@@ -68,7 +68,7 @@ fun CircleClickableItemComp(
                     .padding(
                         horizontal = 12.dp,
                         vertical = 5.dp,
-                    ).clip(RoundedCornerShape(8.dp)),
+                    ).clip(ScribeShapes.small),
         ) {
             Row(
                 modifier = Modifier.wrapContentSize(),
@@ -93,7 +93,7 @@ fun CircleClickableItemComp(
                                         .size(28.dp)
                                         .border(
                                             width = 2.dp,
-                                            color = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.md_grey_600),
+                                            color = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.grey_icon),
                                             shape = CircleShape,
                                         ),
                             )
@@ -109,7 +109,7 @@ fun CircleClickableItemComp(
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = stringResource(R.string.i18n_app_settings_option_cancel),
-                                tint = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.md_grey_600),
+                                tint = if (isDarkTheme) colorResource(R.color.light_special_key_color) else colorResource(R.color.grey_icon),
                                 modifier = Modifier.size(20.dp),
                             )
                         }

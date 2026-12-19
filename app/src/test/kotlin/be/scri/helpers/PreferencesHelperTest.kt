@@ -54,4 +54,34 @@ class PreferencesHelperTest {
         PreferencesHelper.setClipboardEnabled(context, true)
         assertEquals(true, PreferencesHelper.getIsClipboardEnabled(context))
     }
+
+    @Test
+    fun testClipboardDefaultsSeededPreference() {
+        val context = mockk<Context>()
+        val sharedPreferences = mockk<SharedPreferences>()
+        val editor = mockk<SharedPreferences.Editor>()
+
+        var storedValue: Boolean? = null
+        every { context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE) } returns sharedPreferences
+        every { sharedPreferences.getBoolean(PreferencesHelper.CLIPBOARD_DEFAULTS_SEEDED, false) } answers {
+            storedValue ?: false
+        }
+        every { sharedPreferences.edit() } returns editor
+        every { editor.putBoolean(PreferencesHelper.CLIPBOARD_DEFAULTS_SEEDED, any()) } answers {
+            storedValue = secondArg()
+            editor
+        }
+        every { editor.apply() } returns Unit
+
+        // Default is false
+        assertEquals(false, PreferencesHelper.getIsClipboardDefaultsSeeded(context))
+
+        // Set true then get
+        PreferencesHelper.setClipboardDefaultsSeeded(context, true)
+        assertEquals(true, PreferencesHelper.getIsClipboardDefaultsSeeded(context))
+
+        // Set false then get
+        PreferencesHelper.setClipboardDefaultsSeeded(context, false)
+        assertEquals(false, PreferencesHelper.getIsClipboardDefaultsSeeded(context))
+    }
 }

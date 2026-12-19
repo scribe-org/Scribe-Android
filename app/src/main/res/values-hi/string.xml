@@ -137,6 +137,7 @@
     <string name="i18n.app.installation.keyboard.keyboard_settings">कीबोर्ड सेटिंग्स खोलें</string>
     <string name="i18n.app.installation.keyboard.keyboards_bold">कीबोर्ड</string>
     <string name="i18n.app.installation.keyboard.scribe_settings">स्क्राइब सेटिंग्स खोलें</string>
+    <string name="i18n.app.installation.keyboard.select_keyboards_android">टाइप करते समय दबाएं {globe_icon}/{keyboard_icon} कीबोर्ड चुनने के लिए (या कुछ डिवाइस पर {mic_icon} को दबाकर रखें)</string>
     <string name="i18n.app.installation.keyboard.text_1">चुनें</string>
     <string name="i18n.app.installation.keyboard.text_2">उन कीबोर्ड को सक्रिय करें जिन्हें आप उपयोग करना चाहते हैं</string>
     <string name="i18n.app.installation.keyboard.text_3">टाइप करते समय दबाएं</string>
@@ -149,7 +150,8 @@
     <string name="i18n.app.keyboard.scribe_key">Scribe की</string>
     <string name="i18n.app.keyboard.suggestion">सुझाव</string>
     <string name="i18n.app.keyboard.tutorial.chapters">ट्यूटोरियल अध्याय</string>
-    <string name="i18n.app.keyboard.tutorial.description">यह त्वरित ट्यूटोरियल आपको दिखाएगा कि आप अपनी दूसरी भाषा में लिखने में सहायता के लिए Scribe का उपयोग कैसे करें।\n\nटाइप करते समय 🌐 दबाकर सुनिश्चित करें कि आपने वांछित Scribe कीबोर्ड चुना है।</string>
+    <string name="i18n.app.keyboard.tutorial.description_android">यह त्वरित ट्यूटोरियल आपको दिखाएगा कि आप अपनी दूसरी भाषा में लिखने में सहायता के लिए Scribe का उपयोग कैसे करें।\n\nटाइप करते समय {globe_icon}/{keyboard_icon} दबाकर सुनिश्चित करें कि आपने वांछित Scribe कीबोर्ड चुना है (या कुछ डिवाइस पर {mic_icon} को दबाकर रखें)।</string>
+    <string name="i18n.app.keyboard.tutorial.description_ios">यह त्वरित ट्यूटोरियल आपको दिखाएगा कि आप अपनी दूसरी भाषा में लिखने में सहायता के लिए Scribe का उपयोग कैसे करें।\n\nटाइप करते समय {globe_icon} दबाकर सुनिश्चित करें कि आपने वांछित Scribe कीबोर्ड चुना है।</string>
     <string name="i18n.app.keyboard.tutorial.finish_tutorial">ट्यूटोरियल समाप्त करें</string>
     <string name="i18n.app.keyboard.tutorial.next">अगला</string>
     <string name="i18n.app.keyboard.tutorial.non_scribe_keyboard">गैर-Scribe कीबोर्ड</string>
@@ -161,7 +163,8 @@
     <string name="i18n.app.keyboard.tutorial.noun_plurals">संज्ञा बहुवचन</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.instruction">Scribe Wikidata में मौजूद किसी भी संज्ञा का बहुवचन आसानी से खोज सकता है। अपने कीबोर्ड के ऊपर-बाएं कोने में पेंसिल जैसी Scribe key पर टैप करें, और {plural} चुनें।\n\nफिर वह संज्ञा लिखें जिसका आप बहुवचन चाहते हैं, ▶ दबाएं, और बहुवचन आपको वापस मिल जाएगा।</string>
     <string name="i18n.app.keyboard.tutorial.noun_plurals.invalid_language">{language} के लिए संज्ञा बहुवचन उपलब्ध नहीं है क्योंकि संज्ञाओं में व्याकरणिक वचन नहीं होता। कृपया अगले ट्यूटोरियल पर आगे बढ़ें।</string>
-    <string name="i18n.app.keyboard.tutorial.select_keyboard">Scribe कीबोर्ड चुनने के लिए 🌐 बटन दबाएं।</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_android">Scribe कीबोर्ड चुनने के लिए {globe_icon}/{keyboard_icon} दबाएं (या कुछ डिवाइस पर {mic_icon} को दबाकर रखें)।</string>
+    <string name="i18n.app.keyboard.tutorial.select_keyboard_ios">Scribe कीबोर्ड चुनने के लिए {globe_icon} बटन दबाएं।</string>
     <string name="i18n.app.keyboard.tutorial.start_full_tutorial">पूरा ट्यूटोरियल शुरू करें</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation">क्रिया संयोजन</string>
     <string name="i18n.app.keyboard.tutorial.verb_conjugation.instruction">Scribe Wikidata पर किसी भी क्रिया का संयोजन कर सकता है! अपने कीबोर्ड के ऊपर-बाएं कोने में पेंसिल जैसी Scribe की पर टैप करें, और {conjugate} चुनें।\n\nजिस क्रिया का आप संयोजन करना चाहते हैं उसे लिखें, ▶ दबाएं, और आपको सभी क्रिया कालों वाली एक तालिका दिखाई देगी। आपको जो चाहिए उसे चुनें और वह जोड़ दी जाएगी!</string>
