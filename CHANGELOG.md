@@ -17,6 +17,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- Autocompletions are highlighted if they are the word the user has typed ([#410](https://github.com/scribe-org/Scribe-Android/issues/410)).
+- Noun-gender annotations appear as small colored lines under autocompletions and autosuggestions ([#407](https://github.com/scribe-org/Scribe-Android/issues/407)).
 - Declension of words within an interactive UI for Russian and German keyboards. ([#276](https://github.com/scribe-org/Scribe-Android/issues/276))
 
 ### 🎨 Design
