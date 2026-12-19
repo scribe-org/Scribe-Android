@@ -50,6 +50,9 @@ class SuggestionUIHandler(
      */
     private var highlightedAutocompleteSuggestion: String? = null
 
+    /** The typed word the highlight was computed for; it must still be right before the cursor to be replaced. */
+    private var typedWordForHighlight: String = ""
+
     private val uiManager: KeyboardUIManager
         get() = ime.uiManager
 
@@ -479,6 +482,7 @@ class SuggestionUIHandler(
      */
     fun updateTypedWordSuggestion(word: String?) {
         highlightedAutocompleteSuggestion = null
+        typedWordForHighlight = word.orEmpty()
         if (ime.currentState != ScribeState.IDLE || word.isNullOrEmpty()) {
             uiManager.disableAutoSuggest(ime.language)
             if (!ime.autoSuggestEmojis.isNullOrEmpty() && ime.emojiAutoSuggestionEnabled) {
@@ -587,14 +591,22 @@ class SuggestionUIHandler(
     }
 
     /**
-     * If a suggestion is currently highlighted, replaces the typed word with it, appends a
-     * space, and returns true. Otherwise does nothing and returns false.
+     * If a suggestion is currently highlighted and the text right before the cursor is still
+     * exactly the word it was computed for, replaces that word with the suggestion, appends a
+     * space, and returns true. Otherwise (cursor moved, trailing space, stale state) does nothing
+     * and returns false so the space key behaves normally.
      */
     fun tryInsertHighlightedAutocompleteSuggestion(): Boolean {
         val suggestion = highlightedAutocompleteSuggestion ?: return false
+        val typedWord = typedWordForHighlight
         highlightedAutocompleteSuggestion = null
-        replaceCurrentWordWithSuggestion(suggestion)
-        ime.getInputConnection()?.commitText(" ", 1)
+        if (typedWord.isEmpty()) return false
+
+        val ic = ime.getInputConnection() ?: return false
+        if (ic.getTextBeforeCursor(typedWord.length, 0)?.toString() != typedWord) return false
+
+        ic.deleteSurroundingText(typedWord.length, 0)
+        ic.commitText("$suggestion ", 1)
         ime.moveToIdleState()
         return true
     }
