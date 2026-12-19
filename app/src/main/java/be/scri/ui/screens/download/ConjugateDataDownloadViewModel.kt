@@ -123,7 +123,8 @@ class ConjugateDataDownloadViewModel(
     ): String? =
         try {
             val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            DataVersionComparator.latestVersion(versions) ?: contractUpdatedAt
+                DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
+            ) ?: contractUpdatedAt
         } catch (e: IOException) {
             Log.w("DownloadVM", "Could not fetch data version for $langCode: ${e.message}")
             contractUpdatedAt
