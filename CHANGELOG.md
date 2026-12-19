@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Unified the active `KeyboardBase` instance across `GeneralKeyboardIME` and `KeyboardUIManager` so shift and Caps Lock state stay in sync, and preserved Caps Lock across idle reinitialization within the same input session ([#897](https://github.com/scribe-org/Scribe-Android/issues/897)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
