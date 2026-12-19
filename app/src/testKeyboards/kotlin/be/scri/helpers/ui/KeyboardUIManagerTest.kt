@@ -1305,6 +1305,18 @@ class KeyboardUIManagerTest {
             mapOf(
                 "Present" to mapOf("all" to listOf("all" to "runs")),
             )
+=======
+    fun `conjugateGridContainer matches keyboardView height when rendered`() {
+        keyboardView.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(500, View.MeasureSpec.EXACTLY)
+        )
+        keyboardView.layout(0, 0, 1080, 500)
+
+        val mockConjugateOutput = mapOf(
+            "Present" to mapOf("all" to listOf("all" to "runs"))
+        )
+>>>>>>> 7371471f (CW - Fixing the height of the conjugate/declension keyboard to match the regular keyboard and emoji keyboard.)
 
         uiManager.updateUI(
             currentState = ScribeState.SELECT_VERB_CONJUNCTION,
