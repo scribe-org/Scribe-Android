@@ -3,7 +3,6 @@
 package be.scri.helpers
 
 import android.content.Context
-import android.util.Log
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import be.scri.helpers.KeyboardIMEContext.Companion.COMMIT_TEXT_CURSOR_POSITION
@@ -28,10 +27,6 @@ class KeyHandler(
 
     /** Tracks if the last key pressed was a space, used for "period on double space" logic. */
     private var wasLastKeySpace: Boolean = false
-
-    private companion object {
-        private const val TAG = "KeyHandler"
-    }
 
     /**
      * Handles a key press event. This is the main entry point for processing key codes from the keyboard.
@@ -333,7 +328,6 @@ class KeyHandler(
         val currentValue = PreferencesHelper.updateKeyboardIndex(context, preferenceKey, delta)
 
         ime.updateUI()
-        Log.d(TAG, "New $preferenceKey: $currentValue")
     }
 
     /**
