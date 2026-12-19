@@ -54,6 +54,9 @@ interface KeyboardIMEContext {
     val isFloatingMode: Boolean
     val enterKeyType: Int
 
+    /** True when the current field is a password or no-suggestions field, so typed text must not be shown or looked up. */
+    val isSensitiveInput: Boolean
+
     var lastShiftPressTS: Long
 
     val currentCommandBarHint: String
