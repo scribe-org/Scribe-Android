@@ -601,7 +601,7 @@ abstract class GeneralKeyboardIME(
     ) {
         if (!this::autocompletionHandler.isInitialized || !this::suggestionHandler.isInitialized) return
 
-        if (isNoSuggestionsOrPasswordInput(inputType) || selStart != selEnd || textBefore.isNullOrEmpty()) {
+        if (SensitiveInputHelper.isSensitiveInput(inputType) || selStart != selEnd || textBefore.isNullOrEmpty()) {
             autocompletionHandler.clearAutocomplete()
             suggestionHandler.clearAllSuggestionsAndHideButtonUI()
             return
@@ -628,20 +628,6 @@ abstract class GeneralKeyboardIME(
                 autocompletionHandler.processAutocomplete(currentWord)
             }
             suggestionHandler.processEmojiSuggestions(currentWord)
-        }
-    }
-
-    private fun isNoSuggestionsOrPasswordInput(inputType: Int): Boolean {
-        val inputClass = inputType and TYPE_MASK_CLASS
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return when (inputClass) {
-            InputType.TYPE_CLASS_TEXT ->
-                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                    (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
-            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            else -> false
         }
     }
 
