@@ -28,10 +28,6 @@ class KeyHandler(
     /** Tracks if the last key pressed was a space, used for "period on double space" logic. */
     private var wasLastKeySpace: Boolean = false
 
-    private companion object {
-        private const val TAG = "KeyHandler"
-    }
-
     /**
      * Handles a key press event. This is the main entry point for processing key codes from the keyboard.
      * It routes the key code to the appropriate handler method based on the code and the current IME state.
