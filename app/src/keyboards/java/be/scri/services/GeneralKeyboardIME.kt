@@ -28,6 +28,7 @@ import be.scri.helpers.AutocompletionHandler
 import be.scri.helpers.BackspaceHandler
 import be.scri.helpers.CommandHandler
 import be.scri.helpers.ConjugationHandler
+import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.DatabaseManagers
 import be.scri.helpers.EmojiUtils.insertEmoji
 import be.scri.helpers.FloatingKeyboardHandler
@@ -493,8 +494,7 @@ abstract class GeneralKeyboardIME(
         moveToIdleState()
 
         val languageAlias = getLanguageAlias(language)
-        val dbFile = applicationContext.getDatabasePath("${languageAlias}LanguageData.sqlite")
-        val hasData = dbFile.exists()
+        val hasData = DatabaseFileManager(applicationContext).getLanguageDatabase(languageAlias)?.use { true } ?: false
         val bannerContainer = binding.root.findViewById<View>(R.id.empty_state_banner_container)
         val banner = binding.root.findViewById<TextView>(R.id.empty_state_banner)
         val downloadDataText =
