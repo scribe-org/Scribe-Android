@@ -2,7 +2,12 @@
 
 package be.scri.helpers.clipboard
 
+import android.content.ClipDescription
+import android.util.Log
 import android.view.View
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputContentInfo
+import android.widget.Toast
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import be.scri.R
 import be.scri.helpers.KeyboardIMEContext
@@ -26,6 +31,9 @@ class ClipboardHandler internal constructor(
 
     var latestClipText: String? = null
         internal set
+
+    private var latestClipImage: ClipboardImage? = null
+
     var hasNewClip: Boolean = false
         internal set
 
@@ -37,7 +45,10 @@ class ClipboardHandler internal constructor(
 
     fun initClipboardMonitor() {
         clipboardMonitor =
-            ClipboardMonitor(ime.imeContext) { text ->
+            ClipboardMonitor(
+                context = ime.imeContext,
+                onImageClip = ::onClipboardImageChanged,
+            ) { text ->
                 if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return@ClipboardMonitor
                 latestClipText = text
                 hasNewClip = true
@@ -49,12 +60,13 @@ class ClipboardHandler internal constructor(
 
     fun startMonitoring() {
         if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) {
-            hideClipboardSuggestionChip()
             stopMonitoring()
             return
         }
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.startMonitoring()
+            // Check for images copied while the keyboard was closed.
+            clipboardMonitor.refreshImageSuggestion()
         }
     }
 
@@ -62,17 +74,33 @@ class ClipboardHandler internal constructor(
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.stopMonitoring()
         }
+        hideClipboardSuggestionChip()
     }
 
     fun release() {
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.release()
         }
+        hideClipboardSuggestionChip()
     }
 
     fun onClipboardSuggestionClicked() {
-        latestClipText?.let { text ->
-            ime.getInputConnection()?.commitText(text, 1)
+        val image = latestClipImage
+        if (image != null) {
+            if (!pasteImage(image)) {
+                Toast
+                    .makeText(
+                        ime.imeContext,
+                        R.string.clipboard_image_paste_failed,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+            }
+        } else {
+            latestClipText?.let { text ->
+                if (PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) {
+                    ime.getInputConnection()?.commitText(text, 1)
+                }
+            }
         }
         hideClipboardSuggestionChip()
     }
@@ -80,6 +108,7 @@ class ClipboardHandler internal constructor(
     fun hideClipboardSuggestionChip() {
         hasNewClip = false
         latestClipText = null
+        latestClipImage = null
         if (ime.isUiManagerInitialized) {
             ime.uiManager.hideClipboardSuggestionChip()
         }
@@ -142,7 +171,6 @@ class ClipboardHandler internal constructor(
         if (!enabled) {
             clearHistoryOnDisable()
             stopMonitoring()
-            hideClipboardSuggestionChip()
         } else {
             startMonitoring()
         }
@@ -207,5 +235,78 @@ class ClipboardHandler internal constructor(
         clipboardAdapter?.updateItems(items)
         ime.binding.clipboardEmptyText.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         ime.binding.clipboardItemsList.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** Checks whether the editor accepts the copied image format. */
+    private fun canPasteImage(image: ClipboardImage): Boolean {
+        if (!PreferencesHelper.getIsClipboardEnabled(ime.imeContext)) return false
+
+        val supportedMimeTypes =
+            ime.getEditorInfo()?.contentMimeTypes ?: return false
+
+        return supportedMimeTypes.any { supportedType ->
+            ClipDescription.compareMimeTypes(image.mimeType, supportedType)
+        }
+    }
+
+    /** Updates the image suggestion when the clipboard content changes. */
+    private fun onClipboardImageChanged(image: ClipboardImage?) {
+        if (image == null) {
+            if (latestClipImage != null) {
+                hideClipboardSuggestionChip()
+            }
+            return
+        }
+
+        // Clear any previous clipboard suggestion before displaying the image.
+        hideClipboardSuggestionChip()
+
+        if (
+            canPasteImage(image) &&
+            ime.currentState == ScribeState.IDLE &&
+            ime.isUiManagerInitialized &&
+            ime.binding.keyboardView.visibility == View.VISIBLE
+        ) {
+            latestClipImage = image
+            hasNewClip = true
+            ime.uiManager.showClipboardImageSuggestion(image.uri)
+        }
+    }
+
+    /** Sends the current clipboard image to the focused editor. */
+    private fun pasteImage(image: ClipboardImage): Boolean {
+        if (!canPasteImage(image) || ime.currentState != ScribeState.IDLE) return false
+        // The copied image may have changed or expired since the suggestion appeared.
+        if (clipboardMonitor.currentImage() != image) return false
+
+        val inputConnection = ime.getInputConnection() ?: return false
+
+        val contentInfo =
+            InputContentInfo(
+                image.uri,
+                ClipDescription(
+                    "Clipboard image",
+                    arrayOf(image.mimeType),
+                ),
+                null,
+            )
+
+        return try {
+            // Finish composing text before committing rich content.
+            inputConnection.finishComposingText()
+
+            // Let the receiving application request temporary URI read permission.
+            inputConnection.commitContent(
+                contentInfo,
+                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
+                null,
+            )
+        } catch (e: SecurityException) {
+            Log.w("ClipboardHandler", "Image paste denied (${e.javaClass.simpleName})")
+            false
+        } catch (e: IllegalArgumentException) {
+            Log.w("ClipboardHandler", "Image paste rejected (${e.javaClass.simpleName})")
+            false
+        }
     }
 }

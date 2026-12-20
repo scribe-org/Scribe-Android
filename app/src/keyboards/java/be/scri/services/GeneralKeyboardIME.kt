@@ -80,6 +80,8 @@ abstract class GeneralKeyboardIME(
 
     override fun getInputConnection(): InputConnection? = getCurrentInputConnection()
 
+    override fun getEditorInfo(): EditorInfo? = currentInputEditorInfo
+
     override fun getImeResources(): Resources = resources
 
     override fun getImeWindow(): Dialog? = getWindow()
@@ -497,7 +499,6 @@ abstract class GeneralKeyboardIME(
         restarting: Boolean,
     ) {
         super.onStartInputView(editorInfo, restarting)
-        clipboardHandler.startMonitoring()
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
@@ -550,6 +551,9 @@ abstract class GeneralKeyboardIME(
             }
             keyboardView?.invalidateAllKeys()
         }
+
+        // The editor and keyboard UI are ready for clipboard suggestions.
+        clipboardHandler.startMonitoring()
     }
 
     /**

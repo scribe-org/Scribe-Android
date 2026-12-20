@@ -20,5 +20,8 @@
     <string name="i18n_app_accessibility_globe_icon" translatable="false">globe icon</string>
     <string name="i18n_app_accessibility_keyboard_icon" translatable="false">keyboard icon</string>
     <string name="i18n_app_accessibility_mic_icon" translatable="false">microphone icon</string>
+    <!-- Clipboard image suggestion strings. -->
+    <string name="clipboard_paste_image">Paste image</string>
+    <string name="clipboard_image_paste_failed">Could not paste image</string>
 </resources>
 

@@ -138,7 +138,6 @@ GeneralKeyboardIME.kt
         </RelativeLayout>
     </RelativeLayout>
 
-
     <LinearLayout
         android:id="@+id/top_container"
         android:layout_width="match_parent"
@@ -147,6 +146,37 @@ GeneralKeyboardIME.kt
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Clipboard image suggestion with a thumbnail and paste action. -->
+        <LinearLayout
+            android:id="@+id/clipboard_image_suggestion"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/toolbar_height"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/cmd_key_background_rounded"
+            android:backgroundTint="@color/theme_scribe_blue"
+            android:clickable="true"
+            android:focusable="true"
+            android:contentDescription="@string/clipboard_paste_image"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/clipboard_image_preview"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/clipboard_paste_image"
+                android:textColor="@color/white" />
+        </LinearLayout>
 
     <!-- ================================================================================= -->
     <!--  Container for the "IDLE" and "SELECT_COMMAND" state (previously from
@@ -811,7 +841,7 @@ GeneralKeyboardIME.kt
                 android:contentDescription="@string/i18n.app.clipboard.close_clipboard"
                 android:padding="@dimen/small_margin"
                 android:src="@drawable/ic_arrow_left_vector"
-                android:tint="@color/icon_color" />
+                app:tint="@color/icon_color" />
 
             <TextView
                 android:id="@+id/clipboard_panel_label"
