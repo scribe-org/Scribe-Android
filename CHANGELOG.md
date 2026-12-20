@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Fixed a `NullPointerException` crash when pressing Space on the symbols or numeric keyboard in editors where `getExtractedText()` returns `null` ([#902](https://github.com/scribe-org/Scribe-Android/issues/902)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features

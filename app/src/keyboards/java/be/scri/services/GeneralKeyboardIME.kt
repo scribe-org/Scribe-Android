@@ -904,10 +904,10 @@ abstract class GeneralKeyboardIME(
             }
 
             if (keyboardMode != keyboardLetters && code == KeyboardBase.KEYCODE_SPACE) {
-                val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0).text
+                val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
                 inputConnection.commitText(codeChar.toString(), 1)
-                val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0).text
-                switchToLetters = originalText != newText
+                val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
+                switchToLetters = originalText != null && newText != null && originalText != newText
             } else {
                 inputConnection.commitText(codeChar.toString(), 1)
             }
