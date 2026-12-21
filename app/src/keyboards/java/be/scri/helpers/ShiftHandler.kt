@@ -3,6 +3,7 @@
 package be.scri.helpers
 
 import android.content.Context
+import be.scri.BuildConfig
 import be.scri.R
 import be.scri.services.GeneralKeyboardIME
 import be.scri.views.KeyboardView
@@ -61,6 +62,11 @@ class ShiftHandler(
             ime.keyboard =
                 keyboardFactory(ime, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
                     .also { keyboardView?.setKeyboard(it) }
+            if (BuildConfig.DEBUG && keyboardView?.mKeyboard != null) {
+                check(ime.keyboard === keyboardView.mKeyboard) {
+                    "Invariant violated: ime.keyboard !== keyboardView.mKeyboard"
+                }
+            }
 
             // Handle switching back to the primary number and symbols layout when on secondary.
             if (keyboardXml == R.xml.keys_symbols) {
@@ -100,6 +106,11 @@ class ShiftHandler(
                     }
                     keyboardView?.setKeyboard(it)
                 }
+        if (BuildConfig.DEBUG && keyboardView?.mKeyboard != null) {
+            check(ime.keyboard === keyboardView.mKeyboard) {
+                "Invariant violated: ime.keyboard !== keyboardView.mKeyboard"
+            }
+        }
         keyboardView?.invalidateAllKeys()
         if (keyboardXml == R.xml.keys_symbols) {
             ime.uiManager.setupCurrencySymbol(ime.language)
