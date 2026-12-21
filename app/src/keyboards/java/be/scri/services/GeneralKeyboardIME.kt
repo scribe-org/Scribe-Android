@@ -49,6 +49,7 @@ import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
+import be.scri.helpers.SearchBarHelper
 import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
@@ -62,7 +63,6 @@ import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
-import java.util.Locale
 
 @Suppress("TooManyFunctions", "LargeClass")
 abstract class GeneralKeyboardIME(
@@ -632,25 +632,18 @@ abstract class GeneralKeyboardIME(
     }
 
     /**
-     * This function is updated to reliably detect search bars in various apps,
-     * including browsers like Chrome and Firefox, not just fields with IME_ACTION_SEARCH.
-     * The logic is combined into a single return statement to satisfy the `detekt` ReturnCount rule.
-     * It checks multiple signals:
-     * 1. The explicit IME action for search.
-     * 2. The input type variation for URIs (common in address bars).
-     * 3. The hint text for keywords like "search" or "address".
+     * Detects search bars in various apps, including browser address bars like Chrome and Firefox,
+     * not just fields with IME_ACTION_SEARCH. See [SearchBarHelper.isSearchBar] for the signals used.
      *
      * @return true if the current input field is likely a search or address bar, false otherwise.
      */
     override fun isSearchBar(): Boolean {
         val editorInfo = currentInputEditorInfo
-        val isActionSearch = (enterKeyType == EditorInfo.IME_ACTION_SEARCH)
-        val isUriType = editorInfo?.let { (it.inputType and InputType.TYPE_TEXT_VARIATION_URI) != 0 } == true
-        val hasSearchHint =
-            editorInfo?.hintText?.toString()?.lowercase(Locale.ROOT)?.let {
-                it.contains("search") || it.contains("address")
-            } == true
-        return isActionSearch || isUriType || hasSearchHint
+        return SearchBarHelper.isSearchBar(
+            inputType = editorInfo?.inputType ?: InputType.TYPE_NULL,
+            imeOptions = enterKeyType,
+            hintText = editorInfo?.hintText,
+        )
     }
 
     private fun loadLanguageData() {

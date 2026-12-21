@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Email subject, long message, postal address and "Email address" fields are no longer treated as search bars, so they get the normal period and comma keys ([#896](https://github.com/scribe-org/Scribe-Android/issues/896)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
