@@ -20,6 +20,7 @@ import android.view.inputmethod.EditorInfo.IME_MASK_ACTION
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import android.widget.TextView
+import be.scri.BuildConfig
 import be.scri.R
 import be.scri.activities.MainActivity
 import be.scri.databinding.InputMethodViewBinding
@@ -97,6 +98,10 @@ abstract class GeneralKeyboardIME(
     abstract override val keyboardSymbols: Int
     abstract override val keyboardSymbolShift: Int
 
+    /**
+     * The active keyboard instance.
+     * Invariant: `ime.keyboard` and `keyboardView.mKeyboard` must always be the same instance.
+     */
     override var keyboard: KeyboardBase? = null
     override var keyboardView: KeyboardView? = null
 
@@ -329,6 +334,7 @@ abstract class GeneralKeyboardIME(
             setSound = getIsSoundEnabled(applicationContext, language)
             setHoldForAltCharacters = getHoldKeyStyle(applicationContext, language)
             this@GeneralKeyboardIME.keyboard?.let { setKeyboard(it) }
+            assertKeyboardInstanceInvariant()
             mOnKeyboardActionListener = this@GeneralKeyboardIME
         }
 
@@ -461,11 +467,19 @@ abstract class GeneralKeyboardIME(
 
         loadLanguageData()
 
+        if (!restarting && this::uiManager.isInitialized) {
+            uiManager.resetKeyboardSession()
+        }
+
         keyboard =
             KeyboardBase(this, keyboardXml, enterKeyType, getKeyboardWidth())
                 .also {
+                    if (!restarting) {
+                        it.setShifted(SHIFT_OFF)
+                    }
                     keyboardView?.setKeyboard(it)
                 }
+        assertKeyboardInstanceInvariant()
 
         if (this::uiManager.isInitialized && keyboardXml == R.xml.keys_symbols) {
             uiManager.setupCurrencySymbol(language)
@@ -599,6 +613,7 @@ abstract class GeneralKeyboardIME(
             keyboard?.let {
                 keyboardView?.setKeyboard(it)
             }
+            assertKeyboardInstanceInvariant()
             switchToLetters = false
         }
     }
@@ -1311,6 +1326,19 @@ abstract class GeneralKeyboardIME(
     // MARK: Floating Keyboard Integration
 
     override fun getKeyboardWidth(): Int = layoutHandler.getKeyboardWidth()
+
+    override fun onKeyboardInitialized(keyboard: KeyboardBase) {
+        this.keyboard = keyboard
+        assertKeyboardInstanceInvariant()
+    }
+
+    private fun assertKeyboardInstanceInvariant() {
+        if (BuildConfig.DEBUG && keyboardView?.mKeyboard != null) {
+            check(keyboard === keyboardView?.mKeyboard) {
+                "Invariant violated: ime.keyboard ($keyboard) !== keyboardView.mKeyboard (${keyboardView?.mKeyboard})"
+            }
+        }
+    }
 
     override fun recreateKeyboard() = layoutHandler.recreateKeyboard()
 
