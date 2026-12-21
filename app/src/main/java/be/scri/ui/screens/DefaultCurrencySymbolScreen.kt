@@ -45,16 +45,7 @@ fun DefaultCurrencySymbolScreen(
             mutableStateOf(PreferencesHelper.getDefaultCurrencyName(context, currentLanguage))
         }
     val scrollState = rememberScrollState()
-    val symbolMap =
-        mapOf(
-            "Dollar" to "$",
-            "Euro" to "€",
-            "Pound" to "£",
-            "Rouble" to "₽",
-            "Rupee" to "₹",
-            "Won" to "₩",
-            "Yen" to "¥",
-        )
+    val symbolMap = PreferencesHelper.CURRENCY_SYMBOLS
 
     // Show ALL currencies, don't filter any out.
     val options = symbolMap.keys.toList()

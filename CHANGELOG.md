@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish), and Swedish krona and Brazilian real were added to the default currency options ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
