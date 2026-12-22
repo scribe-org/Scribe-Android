@@ -46,6 +46,7 @@ import be.scri.helpers.KeyboardLanguageMappingConstants.translatePlaceholder
 import be.scri.helpers.LanguageMappingConstants.getLanguageAlias
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.PreferencesHelper.getIsDarkModeOrNot
+import be.scri.helpers.SHIFT_ON_PERMANENT
 import be.scri.helpers.english.ENInterfaceVariables.ALREADY_PLURAL_MSG
 import be.scri.helpers.getCategoryIconRes
 import be.scri.helpers.getRecentEmojis
@@ -114,6 +115,8 @@ class KeyboardUIManager(
 
         fun getKeyboardWidth(): Int
 
+        fun onKeyboardInitialized(keyboard: KeyboardBase)
+
         fun onClipboardSuggestionClicked()
 
         fun onDeclensionNodeClicked(node: DeclensionNode)
@@ -126,7 +129,8 @@ class KeyboardUIManager(
     }
 
     var keyboardView: KeyboardView = binding.keyboardView
-    var keyboard: KeyboardBase? = null
+    val keyboard: KeyboardBase?
+        get() = keyboardView.mKeyboard
 
     // UI Elements
     var pluralBtn: Button? = binding.pluralBtn
@@ -152,6 +156,10 @@ class KeyboardUIManager(
     private var currentPage = 0
     private val totalPages = 3
     private var currentInvalidTexts: Array<String> = HintUtils.getInvalidTextsWikidata("English")
+    private var lastKeyboardXmlId: Int? = null
+    private var lastEnterKeyType: Int? = null
+    private var lastKeyboardWidth: Int? = null
+    private var isWithinInputSession: Boolean = false
 
     init {
         setupClickListeners()
@@ -938,14 +946,36 @@ class KeyboardUIManager(
      *
      * @param xmlId The resource ID of the keyboard layout XML.
      */
+    fun resetKeyboardSession() {
+        isWithinInputSession = false
+        lastKeyboardXmlId = null
+        lastEnterKeyType = null
+        lastKeyboardWidth = null
+    }
+
     fun initializeKeyboard(xmlId: Int) {
         val enterKeyType = listener.getCurrentEnterKeyType()
         val width = listener.getKeyboardWidth()
-        keyboard =
-            KeyboardBase(context, xmlId, enterKeyType, width)
-                .also {
-                    keyboardView.setKeyboard(it)
-                }
+        val previousShiftState = keyboardView.mKeyboard?.mShiftState
+        val shouldPreserveCapsLock =
+            isWithinInputSession &&
+                previousShiftState == SHIFT_ON_PERMANENT &&
+                lastKeyboardXmlId == xmlId &&
+                lastEnterKeyType == enterKeyType &&
+                lastKeyboardWidth == width
+
+        val newKeyboard = KeyboardBase(context, xmlId, enterKeyType, width)
+        if (shouldPreserveCapsLock) {
+            newKeyboard.setShifted(SHIFT_ON_PERMANENT)
+        }
+
+        isWithinInputSession = true
+        lastKeyboardXmlId = xmlId
+        lastEnterKeyType = enterKeyType
+        lastKeyboardWidth = width
+
+        keyboardView.setKeyboard(newKeyboard)
+        listener.onKeyboardInitialized(newKeyboard)
         keyboardView.mOnKeyboardActionListener = listener.onKeyboardActionListener()
         keyboardView.requestLayout()
     }
