@@ -215,16 +215,17 @@ class DataDownloadViewModel(
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
-                    if (updateNeeded) {
+                    // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
+                    val contractLoader = ContractDataLoader(getApplication())
+                    val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
+                    if (newContract != null) {
                         val dbHelper = DynamicDbHelper(getApplication(), langCode)
                         dbHelper.syncDatabase(response)
                     }
 
-                    // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-                    val contractLoader = ContractDataLoader(getApplication())
                     val contractReady =
                         if (updateNeeded) {
-                            contractLoader.downloadAndSaveContract(langCode)
+                            newContract != null && contractLoader.saveContract(langCode, newContract)
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
