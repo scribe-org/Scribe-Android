@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
+
 ### 🐛 Bug Fixes
 
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
