@@ -20,6 +20,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Fixed a `NullPointerException` crash when pressing Space on the symbols or numeric keyboard in editors where `getExtractedText()` returns `null` ([#902](https://github.com/scribe-org/Scribe-Android/issues/902)).
 - Unified the active `KeyboardBase` instance across `GeneralKeyboardIME` and `KeyboardUIManager` so shift and Caps Lock state stay in sync, and preserved Caps Lock across idle reinitialization within the same input session ([#897](https://github.com/scribe-org/Scribe-Android/issues/897)).
 
+### 🎨 Design
+
+- The clipboard long-press menu shows pin and delete icons next to its options, and the Pin and Unpin labels are now localized through `Scribe-i18n` ([#885](https://github.com/scribe-org/Scribe-Android/issues/885)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
