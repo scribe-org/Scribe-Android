@@ -2,12 +2,16 @@
 package be.scri.helpers
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * Manages access to all SQLite database files.
@@ -25,6 +29,8 @@ class DatabaseFileManager(
      */
     companion object {
         private const val TAG = "DatabaseFileManager"
+        private const val ASSET_PREFS = "database_asset_prefs"
+        private val copyLock = Any()
     }
 
     /**
@@ -129,9 +135,15 @@ class DatabaseFileManager(
     ): SQLiteDatabase? {
         val dbFile = context.getDatabasePath(dbName)
 
-        if (!dbFile.exists()) {
-            if (!copyDatabaseFromAssets(dbFile, assetPath)) {
-                return null
+        synchronized(copyLock) {
+            val prefs = context.getSharedPreferences(ASSET_PREFS, Context.MODE_PRIVATE)
+            val appUpdateTime = getAppLastUpdateTime()
+            if (!dbFile.exists() || prefs.getLong(dbName, -1L) != appUpdateTime) {
+                if (copyDatabaseFromAssets(dbFile, assetPath)) {
+                    prefs.edit().putLong(dbName, appUpdateTime).apply()
+                } else if (!dbFile.exists()) {
+                    return null
+                }
             }
         }
 
@@ -156,20 +168,50 @@ class DatabaseFileManager(
     private fun copyDatabaseFromAssets(
         dbFile: File,
         assetPath: String,
-    ): Boolean =
-        try {
+    ): Boolean {
+        val tempFile = File("${dbFile.path}.tmp")
+        return try {
             dbFile.parentFile?.mkdirs()
 
             context.assets.open(assetPath).use { inputStream ->
-                FileOutputStream(dbFile).use { outputStream ->
+                FileOutputStream(tempFile).use { outputStream ->
                     inputStream.copyTo(outputStream)
+                    outputStream.fd.sync()
                 }
             }
+            replaceFile(tempFile, dbFile)
             Log.i(TAG, "Database copied from assets to ${dbFile.path}")
             true
         } catch (e: IOException) {
             Log.e(TAG, "Error copying database from assets to ${dbFile.path}", e)
-            dbFile.delete()
             false
+        } finally {
+            tempFile.delete()
+        }
+    }
+
+    private fun replaceFile(
+        source: File,
+        target: File,
+    ) {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (e: AtomicMoveNotSupportedException) {
+            Log.w(TAG, "Atomic move not supported for ${target.path}", e)
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+
+    private fun getAppLastUpdateTime(): Long =
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        } catch (e: PackageManager.NameNotFoundException) {
+            Log.w(TAG, "Could not read the app update time", e)
+            0L
         }
 }

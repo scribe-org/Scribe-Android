@@ -30,6 +30,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The clipboard scrollbar sits next to the clips instead of drawing over them ([#886](https://github.com/scribe-org/Scribe-Android/issues/886)).
 - Backups and device transfers now copy only your settings, leaving out downloaded language data, dictionaries and clipboard history, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
 - Downloading a language now checks the data version first, so the full dataset is no longer downloaded and then discarded when you are already up to date ([#868](https://github.com/scribe-org/Scribe-Android/issues/868)).
+- The bundled translation database is now copied safely, so an interrupted copy can no longer leave translations broken, and it is refreshed when the app is updated ([#865](https://github.com/scribe-org/Scribe-Android/issues/865)).
 
 ### 🎨 Design
 
