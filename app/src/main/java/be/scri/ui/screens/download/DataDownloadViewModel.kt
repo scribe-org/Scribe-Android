@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.DynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -24,7 +25,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,10 +32,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -206,10 +206,7 @@ class DataDownloadViewModel(
                 downloadSemaphore.acquire()
                 try {
                     // Fetch API.
-                    val response =
-                        withTimeout(300_000) {
-                            RetrofitClient.apiService.getData(langCode)
-                        }
+                    val response = DownloadRetry.withBackoff { RetrofitClient.apiService.getData(langCode) }
                     val serverLastUpdate = resolveServerTimestamp(langCode, response.contract.updatedAt)
 
                     // Comparator treats a bad timestamp as "not newer", which would skip the download.
@@ -264,6 +261,13 @@ class DataDownloadViewModel(
                             }
                         showToast(msg)
                     }
+                } catch (e: SocketTimeoutException) {
+                    Log.w(TAG, "Download timed out for $langCode", e)
+                    val errorMsg =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_error_timeout,
+                        )
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: IOException) {
                     val template =
                         getApplication<Application>().getString(
@@ -291,13 +295,6 @@ class DataDownloadViewModel(
                             R.string.i18n_app_download_error_invalid_response,
                         )
                     updateErrorState(key, errorMsg, errorFallbackState)
-                } catch (e: TimeoutCancellationException) {
-                    val errorMsg =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_timeout,
-                        )
-                    updateErrorState(key, errorMsg, errorFallbackState)
-                    throw e
                 } finally {
                     // Clean up the job reference when done.
                     downloadSemaphore.release()
