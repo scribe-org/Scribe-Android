@@ -45,10 +45,33 @@ class DatabaseFileManager(
             return null
         }
 
+        val db =
+            try {
+                SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
+            } catch (e: SQLiteException) {
+                Log.e(TAG, "Failed to open database $dbName", e)
+                return null
+            }
+
         return try {
-            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
+            // SQLiteOpenHelper creates the file before the language download commits its tables.
+            val hasDataTables =
+                db
+                    .rawQuery(
+                        "SELECT 1 FROM sqlite_master WHERE type = 'table' " +
+                            "AND name NOT IN ('android_metadata', 'sqlite_sequence') LIMIT 1",
+                        null,
+                    ).use { it.moveToFirst() }
+
+            if (hasDataTables) {
+                db
+            } else {
+                db.close()
+                null
+            }
         } catch (e: SQLiteException) {
-            Log.e(TAG, "Failed to open database $dbName", e)
+            db.close()
+            Log.e(TAG, "Failed to read schema for $dbName", e)
             null
         }
     }
