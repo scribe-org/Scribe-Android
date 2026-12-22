@@ -239,6 +239,8 @@ abstract class GeneralKeyboardIME(
     override var emojiAutoSuggestionEnabled: Boolean = false
     override var lastWord: String? = null
     override var autoSuggestEmojis: MutableList<String>? = null
+
+    private var emojiSearchQuery: String = ""
     override var caseAnnotationSuggestion: MutableList<String>? = null
     override var nounTypeSuggestion: List<String>? = null
     override var wordSuggestions: List<String>? = null
@@ -730,7 +732,11 @@ abstract class GeneralKeyboardIME(
         declensionOutput = null
         currentDeclensionSubNodes = null
         declensionStack.clear()
-        if (this::uiManager.isInitialized) refreshUI()
+        emojiSearchQuery = ""
+        if (this::uiManager.isInitialized) {
+            uiManager.hideEmojiSearch()
+            refreshUI()
+        }
     }
 
     /**
@@ -870,7 +876,37 @@ abstract class GeneralKeyboardIME(
      * Handles the logic for the Enter key press.
      * Delegated to [CommandHandler].
      */
-    override fun handleKeycodeEnter() = commandHandler.handleKeycodeEnter()
+    override fun onEmojiSearchOpened() {
+        emojiSearchQuery = ""
+        stateManager.moveToState(ScribeState.EMOJI_SEARCH)
+        keyboardView?.setShifted(SHIFT_OFF)
+        uiManager.updateEmojiSearchResults(emojiSearchQuery, emojiKeywords)
+    }
+
+    override fun onEmojiSearchClosed() {
+        emojiSearchQuery = ""
+        uiManager.hideEmojiSearch()
+        stateManager.moveToIdle()
+        uiManager.showEmojiPalette(language)
+    }
+
+    override fun onEmojiSearchQueryChanged(query: String) {
+        emojiSearchQuery = query
+        uiManager.updateEmojiSearchResults(emojiSearchQuery, emojiKeywords)
+    }
+
+    override fun handleKeycodeEnter() {
+        if (currentState == ScribeState.EMOJI_SEARCH) {
+            val firstEmoji = uiManager.getFirstEmojiSearchResult()
+            if (firstEmoji != null) {
+                onEmojiSelected(firstEmoji, replaceKeyword = false)
+            } else {
+                onEmojiSearchClosed()
+            }
+            return
+        }
+        commandHandler.handleKeycodeEnter()
+    }
 
     /**
      * Commits the output of a Scribe command (like translation or pluralization) to the input field.
@@ -895,6 +931,16 @@ abstract class GeneralKeyboardIME(
         commandBarState: Boolean,
     ) {
         val currentShiftState = keyboardView?.mKeyboard?.mShiftState ?: SHIFT_OFF
+        if (currentState == ScribeState.EMOJI_SEARCH) {
+            val codeChar = code.toChar()
+            emojiSearchQuery += codeChar
+            uiManager.updateEmojiSearchResults(emojiSearchQuery, emojiKeywords)
+            if (currentShiftState == SHIFT_ON_ONE_CHAR && keyboardMode == keyboardLetters) {
+                keyboardView?.mKeyboard?.mShiftState = SHIFT_OFF
+                keyboardView?.invalidateAllKeys()
+            }
+            return
+        }
         if (commandBarState) {
             val codeChar =
                 if (Character.isLetter(code.toChar()) && currentShiftState > SHIFT_OFF) {
@@ -945,6 +991,13 @@ abstract class GeneralKeyboardIME(
      * @param isLongPress true` if this is a long press/repeat action, false for single tap.
      */
     override fun handleDelete(isLongPress: Boolean) {
+        if (currentState == ScribeState.EMOJI_SEARCH) {
+            if (emojiSearchQuery.isNotEmpty()) {
+                emojiSearchQuery = if (isLongPress) "" else emojiSearchQuery.dropLast(1)
+                uiManager.updateEmojiSearchResults(emojiSearchQuery, emojiKeywords)
+            }
+            return
+        }
         val effectiveIsCommandBar =
             currentState != ScribeState.IDLE &&
                 currentState != ScribeState.SELECT_COMMAND
