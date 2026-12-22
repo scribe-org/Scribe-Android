@@ -28,6 +28,7 @@ class GenderDataManager(
     ): HashMap<String, List<String>> =
         contract?.let {
             fileManager.getLanguageDatabase(language)?.use { db ->
+                if (!db.tableExists("nouns")) return@use hashMapOf()
                 processGenderData(db, it)
             }
         } ?: hashMapOf()
