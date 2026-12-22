@@ -18,6 +18,10 @@ class ConjugateDynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}ConjugateData.sqlite", null, 1) {
+    private companion object {
+        private const val TAG = "CONJUGATE_DB"
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         // Tables are created dynamically via syncConjugateDatabase from API contract.
     }
@@ -64,17 +68,17 @@ class ConjugateDynamicDbHelper(
                         }
                         db.insert("verbs", null, cv)
                     }
-                    Log.i("CONJUGATE_DB", "Successfully synced ${verbsData.size} verb records for ${response.language}")
+                    Log.i(TAG, "Successfully synced ${verbsData.size} verb records for ${response.language}")
                 } else {
-                    Log.w("CONJUGATE_DB", "No verbs data found in response for ${response.language}")
+                    Log.w(TAG, "No verbs data found in response for ${response.language}")
                 }
             } else {
-                Log.e("CONJUGATE_DB", "No verbs table found in contract for ${response.language}")
+                Log.e(TAG, "No verbs table found in contract for ${response.language}")
             }
 
             db.setTransactionSuccessful()
         } catch (e: SQLiteException) {
-            Log.e("CONJUGATE_DB", "Error during conjugate database sync: ${e.message}")
+            Log.e(TAG, "Error during conjugate database sync", e)
             throw e
         } finally {
             db.endTransaction()

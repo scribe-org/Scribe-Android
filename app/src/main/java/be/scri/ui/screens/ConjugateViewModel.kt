@@ -37,6 +37,7 @@ class ConjugateViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     companion object {
+        private const val TAG = "ConjugateViewModel"
         private val SUPPORTED_ALIASES = ScribeLanguage.entries.map { it.isoCode }
     }
 
@@ -148,14 +149,14 @@ class ConjugateViewModel(
                             }
                     }
                 } catch (e: android.database.sqlite.SQLiteException) {
-                    Log.e("ConjugateViewModel", "Error searching db for $alias", e)
+                    Log.e(TAG, "Error searching db for $alias", e)
                 } catch (e: IllegalStateException) {
-                    Log.e("ConjugateViewModel", "Error searching db for $alias", e)
+                    Log.e(TAG, "Error searching db for $alias", e)
                 } finally {
                     try {
                         db.close()
                     } catch (e: android.database.sqlite.SQLiteException) {
-                        Log.e("ConjugateViewModel", "Error closing db for $alias", e)
+                        Log.e(TAG, "Error closing db for $alias", e)
                     }
                 }
             }

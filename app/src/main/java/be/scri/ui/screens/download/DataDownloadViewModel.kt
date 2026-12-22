@@ -45,6 +45,10 @@ import kotlin.coroutines.coroutineContext
 class DataDownloadViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+    private companion object {
+        private const val TAG = "DownloadVM"
+    }
+
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
 
@@ -123,10 +127,10 @@ class DataDownloadViewModel(
             val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
             DataVersionComparator.latestVersion(versions) ?: contractUpdatedAt
         } catch (e: IOException) {
-            Log.w("DownloadVM", "Could not fetch data version for $langCode: ${e.message}")
+            Log.w(TAG, "Could not fetch data version for $langCode", e)
             contractUpdatedAt
         } catch (e: HttpException) {
-            Log.w("DownloadVM", "Data version request failed for $langCode: ${e.code()}")
+            Log.w(TAG, "Data version request failed for $langCode: ${e.code()}")
             contractUpdatedAt
         }
 
@@ -429,13 +433,13 @@ class DataDownloadViewModel(
             }
         } catch (e: IOException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("DownloadVM", "Network error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Network error while checking updates for $key", e)
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("DownloadVM", "Server error while checking updates for $key: ${e.code()}")
+            Log.w(TAG, "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("DownloadVM", "Database error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Database error while checking updates for $key", e)
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }

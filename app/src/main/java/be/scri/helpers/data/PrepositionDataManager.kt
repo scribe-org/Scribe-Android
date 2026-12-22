@@ -13,6 +13,10 @@ import be.scri.helpers.DatabaseFileManager
 class PrepositionDataManager(
     private val fileManager: DatabaseFileManager,
 ) {
+    private companion object {
+        private const val TAG = "PrepositionDataManager"
+    }
+
     /**
      * Retrieves a map of prepositions to their required grammatical cases for a specific language.
      * This functionality is currently only supported for German ("DE") and Russian ("RU").
@@ -48,7 +52,7 @@ class PrepositionDataManager(
         val caseIndex = cursor.getColumnIndex("grammaticalCase")
 
         if (prepIndex == -1 || caseIndex == -1 || !cursor.moveToFirst()) {
-            Log.e("PrepositionDataManager", "Required columns not found in prepositions table.")
+            Log.e(TAG, "Required columns not found in prepositions table.")
             return result
         }
 
