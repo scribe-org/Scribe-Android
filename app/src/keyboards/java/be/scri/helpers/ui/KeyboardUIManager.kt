@@ -842,6 +842,7 @@ class KeyboardUIManager(
             }
 
         binding.ivInfo.visibility = View.VISIBLE
+        updateInfoIconTint(isDarkMode)
         binding.promptText.text = "$invalidMsg: "
         binding.commandBar.hint = ""
         binding.scribeKeyToolbar.foreground = AppCompatResources.getDrawable(context, R.drawable.ic_scribe_icon_vector)
@@ -851,6 +852,16 @@ class KeyboardUIManager(
      * Background of the command bar while it shows the invalid or already-plural message.
      */
     private fun commandInfoBarColor(isDarkMode: Boolean): Int = context.scribeColorInt(R.color.scribe_keyboard_background, dark = isDarkMode)
+
+    private fun updateInfoIconTint(isDarkMode: Boolean) {
+        val tintColor =
+            if (isDarkMode) {
+                ContextCompat.getColor(context, R.color.dark_scribe_blue)
+            } else {
+                context.scribeColorInt(R.color.you_primary_color, dark = false)
+            }
+        binding.ivInfo.imageTintList = ColorStateList.valueOf(tintColor)
+    }
 
     /**
      * Configures the UI for the `ALREADY_PLURAL` state, which is shown when the user
@@ -863,6 +874,7 @@ class KeyboardUIManager(
         val isDarkMode = getIsDarkModeOrNot(context)
         binding.toolbarBar.setBackgroundColor(commandInfoBarColor(isDarkMode))
         binding.ivInfo.visibility = View.VISIBLE
+        updateInfoIconTint(isDarkMode)
         binding.promptText.text = "$ALREADY_PLURAL_MSG: "
         binding.commandBar.hint = ""
         binding.scribeKeyToolbar.foreground = AppCompatResources.getDrawable(context, R.drawable.ic_scribe_icon_vector)
