@@ -14,6 +14,9 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import be.scri.R
 import be.scri.databinding.InputMethodViewBinding
+import be.scri.extensions.getProperBackgroundColor
+import be.scri.extensions.getStrokeColor
+import be.scri.extensions.lightenColor
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.ui.KeyboardUIManager.KeyboardUIListener
 import be.scri.models.ScribeState
@@ -1025,5 +1028,71 @@ class KeyboardUIManagerTest {
     fun getCurrencyPopupSymbols_multiCharacterSymbol_keepsAllSymbols() {
         assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("kr"))
         assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("R$"))
+    }
+
+    @Test
+    fun `INVALID state tints ivInfo with dark_scribe_blue in dark mode and you_primary_color in light mode`() {
+        val sharedPrefs = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPrefs
+            .edit()
+            .putBoolean("dark_mode", true)
+            .putBoolean("last_system_dark_mode", false)
+            .commit()
+
+        uiManager.updateUI(
+            currentState = ScribeState.INVALID,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = null,
+            conjugateLabels = null,
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+            invalidCommandSource = ScribeState.CONJUGATE,
+        )
+        assertEquals(ContextCompat.getColor(context, R.color.dark_scribe_blue), ivInfo.imageTintList?.defaultColor)
+
+        sharedPrefs
+            .edit()
+            .putBoolean("dark_mode", false)
+            .putBoolean("last_system_dark_mode", false)
+            .commit()
+
+        uiManager.updateUI(
+            currentState = ScribeState.INVALID,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = null,
+            conjugateLabels = null,
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = null,
+            declensionOutput = null,
+            currentDeclensionSubNodes = null,
+            invalidCommandSource = ScribeState.CONJUGATE,
+        )
+        assertEquals(ContextCompat.getColor(context, R.color.you_primary_color), ivInfo.imageTintList?.defaultColor)
+    }
+
+    @Test
+    fun `getStrokeColor returns grey_stroke_dark in dark mode and lightened background in light mode`() {
+        val sharedPrefs = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPrefs
+            .edit()
+            .putBoolean("dark_mode", true)
+            .putBoolean("last_system_dark_mode", false)
+            .commit()
+
+        assertEquals(ContextCompat.getColor(context, R.color.grey_stroke_dark), context.getStrokeColor())
+
+        sharedPrefs
+            .edit()
+            .putBoolean("dark_mode", false)
+            .putBoolean("last_system_dark_mode", false)
+            .commit()
+
+        assertEquals(context.getProperBackgroundColor().lightenColor(), context.getStrokeColor())
     }
 }

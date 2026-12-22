@@ -18,6 +18,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
+- Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
 - Fixed a `NullPointerException` crash when pressing Space on the symbols or numeric keyboard in editors where `getExtractedText()` returns `null` ([#902](https://github.com/scribe-org/Scribe-Android/issues/902)).
 - Unified the active `KeyboardBase` instance across `GeneralKeyboardIME` and `KeyboardUIManager` so shift and Caps Lock state stay in sync, and preserved Caps Lock across idle reinitialization within the same input session ([#897](https://github.com/scribe-org/Scribe-Android/issues/897)).
 
