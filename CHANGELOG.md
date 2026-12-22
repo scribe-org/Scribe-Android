@@ -24,6 +24,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The clipboard scrollbar sits next to the clips instead of drawing over them ([#886](https://github.com/scribe-org/Scribe-Android/issues/886)).
 - Backups and device transfers now copy only your settings, leaving out downloaded language data, dictionaries and clipboard history, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
 
+### 🎨 Design
+
+- The clipboard long-press menu shows pin and delete icons next to its options, and the Pin and Unpin labels are now localized through `Scribe-i18n` ([#885](https://github.com/scribe-org/Scribe-Android/issues/885)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features
