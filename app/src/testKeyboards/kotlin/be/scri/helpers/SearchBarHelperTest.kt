@@ -47,6 +47,20 @@ class SearchBarHelperTest {
     fun isSearchBar_searchHint_returnsTrue() {
         assertTrue(isSearchBar(text, IME_ACTION_NONE, "Search or type web address"))
         assertTrue(isSearchBar(text, IME_ACTION_NONE, "SEARCH"))
+        assertTrue(isSearchBar(text, IME_ACTION_NONE, "Search…"))
+    }
+
+    @Test
+    fun isSearchBar_browserHint_returnsTrue() {
+        assertTrue(isSearchBar(text, IME_ACTION_GO, "Search or enter address"))
+        assertTrue(isSearchBar(text, IME_ACTION_GO, "Enter URL"))
+        assertTrue(isSearchBar(text, IME_ACTION_GO, "Type a web address"))
+    }
+
+    @Test
+    fun isSearchBar_searchInsideAnotherWord_returnsFalse() {
+        assertFalse(isSearchBar(text, IME_ACTION_DONE, "Research notes"))
+        assertFalse(isSearchBar(text, IME_ACTION_DONE, "Researcher name"))
     }
 
     @Test
