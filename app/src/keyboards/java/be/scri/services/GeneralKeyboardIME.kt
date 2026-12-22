@@ -1377,6 +1377,10 @@ abstract class GeneralKeyboardIME(
         clipboardHandler.onClipboardSuggestionClicked()
     }
 
+    override fun onClipboardImageSuggestionDismissed() {
+        clipboardHandler.onClipboardImageSuggestionDismissed()
+    }
+
     override fun hideClipboardSuggestionChip() {
         clipboardHandler.hideClipboardSuggestionChip()
     }

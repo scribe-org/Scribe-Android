@@ -10,8 +10,10 @@ import android.util.Log
 import be.scri.helpers.PreferencesHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ClipboardMonitor(
     private val context: Context,
@@ -26,14 +28,16 @@ class ClipboardMonitor(
     private var lastProcessedTime: Long = 0L
     private val debounceMs = 1000L
     private var isMonitoring = false
+    private var imageLookupJob: Job? = null
 
     private val listener =
         ClipboardManager.OnPrimaryClipChangedListener {
-            if (isMonitoring) processCurrentClip()
+            if (isMonitoring) resolveCurrentClip(processText = true)
         }
 
     fun startMonitoring() {
         isMonitoring = false
+        cancelImageLookup()
         try {
             clipboardManager.removePrimaryClipChangedListener(listener)
             clipboardManager.addPrimaryClipChangedListener(listener)
@@ -45,6 +49,7 @@ class ClipboardMonitor(
 
     fun stopMonitoring() {
         isMonitoring = false
+        cancelImageLookup()
         try {
             clipboardManager.removePrimaryClipChangedListener(listener)
         } catch (e: SecurityException) {
@@ -57,7 +62,8 @@ class ClipboardMonitor(
         scope.cancel()
     }
 
-    private fun processCurrentClip() {
+    private fun resolveCurrentClip(processText: Boolean) {
+        cancelImageLookup()
         val clip = readCurrentClip()
 
         if (clip == null) {
@@ -65,10 +71,32 @@ class ClipboardMonitor(
             return
         }
 
-        // Check for image content before processing a text clip.
-        val image = getClipboardImage(clip)
-        onImageClip(image)
-        if (image != null) return
+        val uri = clip.getItemAt(0).uri
+        if (uri?.scheme != ContentResolver.SCHEME_CONTENT) {
+            onImageClip(null)
+            if (processText) processTextClip(clip)
+            return
+        }
+
+        // Clear the previous image while the provider resolves the new clipboard URI.
+        onImageClip(null)
+        imageLookupJob =
+            scope.launch {
+                // A content provider may be slow to respond. Keep this IPC off the UI thread.
+                val image = withContext(Dispatchers.IO) { getClipboardImage(clip) }
+                if (!isMonitoring) return@launch
+                val currentClip = readCurrentClip() ?: return@launch
+                if (currentClip.description.timestamp != clip.description.timestamp ||
+                    currentClip.getItemAt(0).uri != uri
+                ) {
+                    return@launch
+                }
+                onImageClip(image)
+                if (image == null && processText) processTextClip(clip)
+            }
+    }
+
+    private fun processTextClip(clip: ClipData) {
         val text = clip.getItemAt(0).text?.toString() ?: return
         if (text.isBlank()) return
 
@@ -123,13 +151,18 @@ class ClipboardMonitor(
 
         if (mimeType == null || !mimeType.startsWith("image/") || '*' in mimeType) return null
 
-        return ClipboardImage(uri, mimeType)
+        return ClipboardImage(uri, mimeType, clip.description.timestamp)
     }
 
-    /** Reads the current image, including images copied before the keyboard opened. */
+    /** Revalidates the clipboard image when the user explicitly requests a paste. */
     fun currentImage(): ClipboardImage? = readCurrentClip()?.let(::getClipboardImage)
 
     fun refreshImageSuggestion() {
-        if (isMonitoring) onImageClip(currentImage())
+        if (isMonitoring) resolveCurrentClip(processText = false)
+    }
+
+    fun cancelImageLookup() {
+        imageLookupJob?.cancel()
+        imageLookupJob = null
     }
 }

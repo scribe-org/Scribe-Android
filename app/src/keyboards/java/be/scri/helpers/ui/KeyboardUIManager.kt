@@ -126,6 +126,8 @@ class KeyboardUIManager(
 
         fun onClipboardSuggestionClicked()
 
+        fun onClipboardImageSuggestionDismissed()
+
         fun onDeclensionNodeClicked(node: DeclensionNode)
 
         fun onGridPageChanged()
@@ -244,9 +246,8 @@ class KeyboardUIManager(
     ) {
         val isUserDarkMode = getIsDarkModeOrNot(context)
 
-        if (currentState != ScribeState.IDLE) {
-            hideClipboardImageSuggestion()
-        }
+        // Restore the bar before updating its visibility for the current state.
+        hideClipboardImageSuggestion()
 
         when (currentState) {
             ScribeState.IDLE -> {
@@ -1031,6 +1032,7 @@ class KeyboardUIManager(
         isAutoSuggestEnabled: Boolean,
         autoSuggestEmojis: MutableList<String>?,
     ) {
+        hideClipboardImageSuggestion()
         if (currentState != ScribeState.IDLE) {
             setupDefaultButtonVisibility()
             return
@@ -1405,6 +1407,7 @@ class KeyboardUIManager(
      * Disables all auto-suggestions and resets the suggestion buttons to their default, inactive state.
      */
     fun disableAutoSuggest(language: String) {
+        hideClipboardImageSuggestion()
         val isNumericKeyboard = listener.getCurrentKeyboardLayoutXML() == R.xml.keys_numeric
 
         binding.translateBtnRight.visibility = View.INVISIBLE
@@ -1661,13 +1664,14 @@ class KeyboardUIManager(
     }
 
     /** Clears the thumbnail when its suggestion is dismissed. */
-    private fun hideClipboardImageSuggestion() {
+    internal fun hideClipboardImageSuggestion() {
         if (binding.clipboardImageSuggestion.visibility == View.VISIBLE) {
             binding.clipboardImageSuggestion.visibility = View.GONE
             Glide.with(binding.clipboardImagePreview).clear(binding.clipboardImagePreview)
             clipboardImageHiddenViews.forEach { it.visibility = View.VISIBLE }
             clipboardImageHiddenViews = emptyList()
             binding.commandOptionsBar.visibility = clipboardImageBarVisibility
+            listener.onClipboardImageSuggestionDismissed()
         }
     }
 

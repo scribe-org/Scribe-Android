@@ -8,4 +8,5 @@ import android.net.Uri
 data class ClipboardImage(
     val uri: Uri,
     val mimeType: String,
+    val timestamp: Long,
 )

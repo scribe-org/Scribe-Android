@@ -106,12 +106,24 @@ class ClipboardHandler internal constructor(
     }
 
     fun hideClipboardSuggestionChip() {
+        if (this::clipboardMonitor.isInitialized) {
+            clipboardMonitor.cancelImageLookup()
+        }
+        clearClipboardSuggestion()
+    }
+
+    private fun clearClipboardSuggestion() {
         hasNewClip = false
         latestClipText = null
         latestClipImage = null
         if (ime.isUiManagerInitialized) {
             ime.uiManager.hideClipboardSuggestionChip()
         }
+    }
+
+    fun onClipboardImageSuggestionDismissed() {
+        latestClipImage = null
+        hasNewClip = latestClipText != null
     }
 
     fun openClipboardPanel() {
@@ -253,13 +265,13 @@ class ClipboardHandler internal constructor(
     private fun onClipboardImageChanged(image: ClipboardImage?) {
         if (image == null) {
             if (latestClipImage != null) {
-                hideClipboardSuggestionChip()
+                clearClipboardSuggestion()
             }
             return
         }
 
         // Clear any previous clipboard suggestion before displaying the image.
-        hideClipboardSuggestionChip()
+        clearClipboardSuggestion()
 
         if (
             canPasteImage(image) &&
