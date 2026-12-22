@@ -21,9 +21,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Fixed a keyboard crash caused by incomplete local language databases. The keyboard remains usable and prompts users to download language data when the database contains no language data tables ([#899](https://github.com/scribe-org/Scribe-Android/issues/899)).
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
 - Fixed a `NullPointerException` crash when pressing Space on the symbols or numeric keyboard in editors where `getExtractedText()` returns `null` ([#902](https://github.com/scribe-org/Scribe-Android/issues/902)).
 - Unified the active `KeyboardBase` instance across `GeneralKeyboardIME` and `KeyboardUIManager` so shift and Caps Lock state stay in sync, and preserved Caps Lock across idle reinitialization within the same input session ([#897](https://github.com/scribe-org/Scribe-Android/issues/897)).
+- Backups and device transfers now copy only your settings, leaving out downloaded language data, dictionaries and clipboard history, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
 
 ## Scribe-Android v1.3.0
 

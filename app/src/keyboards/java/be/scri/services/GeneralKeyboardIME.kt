@@ -499,6 +499,8 @@ abstract class GeneralKeyboardIME(
         restarting: Boolean,
     ) {
         super.onStartInputView(editorInfo, restarting)
+        // Refresh only if the language or data files changed while the keyboard was hidden.
+        loadLanguageData()
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
@@ -508,8 +510,7 @@ abstract class GeneralKeyboardIME(
         moveToIdleState()
 
         val languageAlias = getLanguageAlias(language)
-        val dbFile = applicationContext.getDatabasePath("${languageAlias}LanguageData.sqlite")
-        val hasData = dbFile.exists()
+        val hasData = dataHandler.hasLanguageData
         val bannerContainer = binding.root.findViewById<View>(R.id.empty_state_banner_container)
         val banner = binding.root.findViewById<TextView>(R.id.empty_state_banner)
         val downloadDataText =

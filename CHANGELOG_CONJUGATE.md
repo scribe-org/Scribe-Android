@@ -15,6 +15,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- The Conjugate app no longer ships the keyboard translation database and dictionaries, making it about 124 MB smaller before compression ([#864](https://github.com/scribe-org/Scribe-Android/issues/864)).
+- Backups and device transfers now copy only your settings, leaving out downloaded verb data, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
+
 ## Conjugate-Android v1.3.0
 
 ### 🎨 Design
