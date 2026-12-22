@@ -34,7 +34,7 @@ object PTInterfaceVariables {
 
     // MARK: Currency Symbols
 
-    const val CURRENCY_SYMBOL = "$"
+    const val CURRENCY_SYMBOL = "R$"
     val CURRENCY_SYMBOL_ALTERNATES = listOf("$", "€", "£", "¥", "₩", "¢")
 
     // MARK: Translate Command
