@@ -6,6 +6,7 @@ import android.text.InputType.TYPE_CLASS_DATETIME
 import android.text.InputType.TYPE_CLASS_NUMBER
 import android.text.InputType.TYPE_CLASS_PHONE
 import android.text.InputType.TYPE_MASK_CLASS
+import be.scri.BuildConfig
 import be.scri.R
 import be.scri.models.ScribeState
 
@@ -104,6 +105,11 @@ class KeyboardLayoutHandler(
                     it.setShifted(currentShiftState)
                     ime.keyboardView?.setKeyboard(it)
                 }
+        if (BuildConfig.DEBUG && ime.keyboardView?.mKeyboard != null) {
+            check(ime.keyboard === ime.keyboardView?.mKeyboard) {
+                "Invariant violated: ime.keyboard !== keyboardView.mKeyboard"
+            }
+        }
 
         if (xmlId == R.xml.keys_symbols) {
             ime.uiManager.setupCurrencySymbol(ime.language)
