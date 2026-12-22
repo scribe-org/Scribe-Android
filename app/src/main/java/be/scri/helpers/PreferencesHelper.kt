@@ -520,11 +520,11 @@ object PreferencesHelper {
     fun getDefaultCurrencySymbol(
         context: Context,
         language: String,
-    ): String = CURRENCY_SYMBOLS[getDefaultCurrencyName(context, language)] ?: "$"
+    ): String = CURRENCY_SYMBOLS.getValue(getDefaultCurrencyName(context, language))
 
     /**
      * Retrieves the default currency name preference for a specific language.
-     * If the user has not chosen one, the language's own currency is returned.
+     * If the user has not chosen one, or the saved one is not an option, the language's own currency is returned.
      *
      * @param context The application context.
      * @param language The language for which to get the currency preference.
@@ -537,8 +537,8 @@ object PreferencesHelper {
     ): String {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
         val languageDefault = getLanguageDefaultCurrencyName(language)
-        return sharedPref.getString(getLanguageSpecificPreferenceKey(DEFAULT_CURRENCY, language), languageDefault)
-            ?: languageDefault
+        val savedCurrency = sharedPref.getString(getLanguageSpecificPreferenceKey(DEFAULT_CURRENCY, language), null)
+        return savedCurrency?.takeIf { it in CURRENCY_SYMBOLS } ?: languageDefault
     }
 
     /**
@@ -551,9 +551,10 @@ object PreferencesHelper {
     fun getLanguageDefaultCurrencyName(language: String): String =
         when (ScribeLanguage.fromString(language)) {
             ScribeLanguage.FRENCH, ScribeLanguage.GERMAN, ScribeLanguage.ITALIAN -> "Euro"
+            ScribeLanguage.PORTUGUESE -> "Real"
             ScribeLanguage.RUSSIAN -> "Rouble"
             ScribeLanguage.SWEDISH -> "Krona"
-            ScribeLanguage.ENGLISH, ScribeLanguage.PORTUGUESE, ScribeLanguage.SPANISH -> "Dollar"
+            ScribeLanguage.ENGLISH, ScribeLanguage.SPANISH -> "Dollar"
         }
 
     /**

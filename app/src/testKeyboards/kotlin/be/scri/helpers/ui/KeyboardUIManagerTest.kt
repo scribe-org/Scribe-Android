@@ -1013,4 +1013,17 @@ class KeyboardUIManagerTest {
         verify { listener.onConjugateClicked() }
         assertEquals(1, sharedPrefs.getInt("conjugate_index", 0))
     }
+
+    @Test
+    fun getCurrencyPopupSymbols_leavesOutTheSymbolOnTheKey() {
+        assertEquals("$£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("€"))
+        assertEquals("€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("$"))
+        assertEquals("$€£¥¢", KeyboardUIManager.getCurrencyPopupSymbols("₽"))
+    }
+
+    @Test
+    fun getCurrencyPopupSymbols_multiCharacterSymbol_keepsAllSymbols() {
+        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("kr"))
+        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("R$"))
+    }
 }

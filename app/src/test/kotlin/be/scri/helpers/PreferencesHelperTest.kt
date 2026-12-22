@@ -95,7 +95,7 @@ class PreferencesHelperTest {
         assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "French"))
         assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
         assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "Italian"))
-        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "Portuguese"))
+        assertEquals("R$", PreferencesHelper.getDefaultCurrencySymbol(context, "Portuguese"))
         assertEquals("₽", PreferencesHelper.getDefaultCurrencySymbol(context, "Russian"))
         assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "Spanish"))
         assertEquals("kr", PreferencesHelper.getDefaultCurrencySymbol(context, "Swedish"))
@@ -111,10 +111,12 @@ class PreferencesHelperTest {
     }
 
     @Test
-    fun testDefaultCurrencyFallsBackToDollarForUnknownSavedCurrency() {
+    fun testDefaultCurrencyFallsBackToLanguageCurrencyForUnknownSavedCurrency() {
         val context = mockCurrencyPreferences(savedCurrency = "Unknown")
 
-        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
+        assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
+        assertEquals("Euro", PreferencesHelper.getDefaultCurrencyName(context, "German"))
+        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "English"))
     }
 
     @Test
