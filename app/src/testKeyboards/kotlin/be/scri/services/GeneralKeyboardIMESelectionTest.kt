@@ -3,9 +3,19 @@
 package be.scri.services
 
 import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import be.scri.helpers.AutocompletionHandler
+import be.scri.helpers.KeyboardBase
+import be.scri.helpers.SHIFT_ON_ONE_CHAR
+import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
+import be.scri.helpers.ui.KeyboardUIManager
+import be.scri.models.ScribeState
+import be.scri.views.KeyboardView
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
 import io.mockk.verify
 import org.junit.Before
 import org.junit.Test
@@ -65,12 +75,31 @@ class GeneralKeyboardIMESelectionTest {
     }
 
     @Test
-    fun syncSuggestionsForSelection_cursorAfterSpace_clearsAutocompleteIfActiveOnly() {
-        ime.syncSuggestionsForSelection(6, 6, "hello ", InputType.TYPE_CLASS_TEXT)
+    fun syncSuggestionsForSelection_cursorAfterSpaceOnMove_refreshesHintsForPreviousWord() {
+        ime.syncSuggestionsForSelection(6, 6, "hello ", InputType.TYPE_CLASS_TEXT, isCursorMove = true)
+
+        verify { autocompletionHandler.clearAutocompleteIfActive() }
+        verify { suggestionHandler.processLinguisticSuggestions("hello") }
+        verify { suggestionHandler.processWordSuggestions("hello") }
+        verify { suggestionHandler.processEmojiSuggestions("hello") }
+    }
+
+    @Test
+    fun syncSuggestionsForSelection_cursorAfterSpaceWhileTyping_onlyClearsActiveAutocomplete() {
+        ime.syncSuggestionsForSelection(6, 6, "hello ", InputType.TYPE_CLASS_TEXT, isCursorMove = false)
 
         verify { autocompletionHandler.clearAutocompleteIfActive() }
         verify(exactly = 0) { autocompletionHandler.clearAutocomplete() }
         verify(exactly = 0) { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
+        verify(exactly = 0) { suggestionHandler.processEmojiSuggestions(any()) }
+    }
+
+    @Test
+    fun syncSuggestionsForSelection_afterPunctuation_clearsAutocompleteAndEmoji() {
+        ime.syncSuggestionsForSelection(6, 6, "hello!", InputType.TYPE_CLASS_TEXT)
+
+        verify { autocompletionHandler.clearAutocomplete() }
+        verify { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
     }
 
     @Test
@@ -80,5 +109,49 @@ class GeneralKeyboardIMESelectionTest {
         verify { autocompletionHandler.clearAutocomplete() }
         verify(exactly = 0) { autocompletionHandler.processAutocomplete(any()) }
         verify { suggestionHandler.processEmojiSuggestions("hel") }
+    }
+
+    @Test
+    fun onUpdateSelection_withoutUiManager_returnsEarly() {
+        val spyIme = spyk(EnglishKeyboardIME())
+        spyIme.currentState = ScribeState.IDLE
+        spyIme.autocompletionHandler = autocompletionHandler
+        spyIme.suggestionHandler = suggestionHandler
+
+        spyIme.onUpdateSelection(0, 0, 5, 5, -1, -1)
+
+        verify(exactly = 0) { autocompletionHandler.clearAutocomplete() }
+        verify(exactly = 0) { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
+    }
+
+    @Test
+    fun onUpdateSelection_periodSpaceInFieldWithoutCapFlags_preservesShiftAndSkipsDuplicateEmojiLookup() {
+        val spyIme = spyk(EnglishKeyboardIME())
+        val keyboard = mockk<KeyboardBase>(relaxed = true)
+        val keyboardView = mockk<KeyboardView>(relaxed = true)
+        val inputConnection = mockk<InputConnection>(relaxed = true)
+        val editorInfo = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT }
+
+        every { keyboard.mShiftState } returns SHIFT_ON_ONE_CHAR
+        every { spyIme.currentInputEditorInfo } returns editorInfo
+        every { spyIme.currentInputConnection } returns inputConnection
+        every { inputConnection.getTextBeforeCursor(any(), 0) } returns "Hello. "
+        every { inputConnection.getTextAfterCursor(1, 0) } returns ""
+        every { inputConnection.getCursorCapsMode(InputType.TYPE_CLASS_TEXT) } returns 0
+
+        spyIme.currentState = ScribeState.IDLE
+        spyIme.keyboardMode = spyIme.keyboardLetters
+        spyIme.keyboard = keyboard
+        spyIme.keyboardView = keyboardView
+        spyIme.uiManager = mockk<KeyboardUIManager>(relaxed = true)
+        spyIme.autocompletionHandler = autocompletionHandler
+        spyIme.suggestionHandler = suggestionHandler
+        every { spyIme.shiftHandler } returns ShiftHandler(spyIme)
+
+        spyIme.onUpdateSelection(6, 6, 7, 7, -1, -1)
+
+        verify(exactly = 0) { keyboardView.setShifted(any()) }
+        verify(exactly = 0) { suggestionHandler.processEmojiSuggestions(any()) }
+        verify { autocompletionHandler.clearAutocompleteIfActive() }
     }
 }

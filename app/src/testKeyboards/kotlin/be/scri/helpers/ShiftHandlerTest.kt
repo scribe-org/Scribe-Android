@@ -175,4 +175,17 @@ class ShiftHandlerTest {
 
         verify(exactly = 0) { keyboardView.setShifted(any()) }
     }
+
+    @Test
+    fun syncAutoCapitalization_noCapFlagsAfterPeriodSpace_doesNotUndoShift() {
+        every { ime.keyboardMode } returns 0
+        every { ime.keyboard } returns keyboard
+        every { ime.keyboardView } returns keyboardView
+        every { keyboard.mShiftState } returns SHIFT_ON_ONE_CHAR
+
+        val handler = ShiftHandler(ime)
+        handler.syncAutoCapitalization("Hello. ", 0, InputType.TYPE_CLASS_TEXT)
+
+        verify(exactly = 0) { keyboardView.setShifted(any()) }
+    }
 }

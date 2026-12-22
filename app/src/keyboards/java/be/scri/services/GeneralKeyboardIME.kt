@@ -20,6 +20,7 @@ import android.view.inputmethod.EditorInfo.IME_MASK_ACTION
 import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import android.widget.TextView
+import be.scri.BuildConfig
 import be.scri.R
 import be.scri.activities.MainActivity
 import be.scri.databinding.InputMethodViewBinding
@@ -96,6 +97,10 @@ abstract class GeneralKeyboardIME(
     abstract override val keyboardSymbols: Int
     abstract override val keyboardSymbolShift: Int
 
+    /**
+     * The active keyboard instance.
+     * Invariant: `ime.keyboard` and `keyboardView.mKeyboard` must always be the same instance.
+     */
     override var keyboard: KeyboardBase? = null
     override var keyboardView: KeyboardView? = null
 
@@ -328,6 +333,7 @@ abstract class GeneralKeyboardIME(
             setSound = getIsSoundEnabled(applicationContext, language)
             setHoldForAltCharacters = getHoldKeyStyle(applicationContext, language)
             this@GeneralKeyboardIME.keyboard?.let { setKeyboard(it) }
+            assertKeyboardInstanceInvariant()
             mOnKeyboardActionListener = this@GeneralKeyboardIME
         }
 
@@ -460,11 +466,19 @@ abstract class GeneralKeyboardIME(
 
         loadLanguageData()
 
+        if (!restarting && this::uiManager.isInitialized) {
+            uiManager.resetKeyboardSession()
+        }
+
         keyboard =
             KeyboardBase(this, keyboardXml, enterKeyType, getKeyboardWidth())
                 .also {
+                    if (!restarting) {
+                        it.setShifted(SHIFT_OFF)
+                    }
                     keyboardView?.setKeyboard(it)
                 }
+        assertKeyboardInstanceInvariant()
 
         if (this::uiManager.isInitialized && keyboardXml == R.xml.keys_symbols) {
             uiManager.setupCurrencySymbol(language)
@@ -570,7 +584,7 @@ abstract class GeneralKeyboardIME(
             candidatesStart,
             candidatesEnd,
         )
-        if (currentState != ScribeState.IDLE) return
+        if (currentState != ScribeState.IDLE || !this::uiManager.isInitialized) return
 
         val editorInfo = currentInputEditorInfo
         val inputConnection = currentInputConnection
@@ -584,8 +598,20 @@ abstract class GeneralKeyboardIME(
                 0
             }
 
+        val isSingleStepEdit =
+            oldSelStart == oldSelEnd &&
+                newSelStart == newSelEnd &&
+                (newSelStart == oldSelStart + 1 || newSelStart == oldSelStart - 1)
+
         shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode, inputType)
-        syncSuggestionsForSelection(newSelStart, newSelEnd, textBefore, inputType, textAfter)
+        syncSuggestionsForSelection(
+            selStart = newSelStart,
+            selEnd = newSelEnd,
+            textBefore = textBefore,
+            inputType = inputType,
+            textAfter = textAfter,
+            isCursorMove = !isSingleStepEdit,
+        )
     }
 
     /**
@@ -598,50 +624,54 @@ abstract class GeneralKeyboardIME(
         textBefore: String?,
         inputType: Int,
         textAfter: String? = null,
+        isCursorMove: Boolean = true,
     ) {
         if (!this::autocompletionHandler.isInitialized || !this::suggestionHandler.isInitialized) return
 
-        if (isNoSuggestionsOrPasswordInput(inputType) || selStart != selEnd || textBefore.isNullOrEmpty()) {
+        if (SensitiveInputHelper.isSensitiveInput(inputType) ||
+            selStart != selEnd ||
+            textBefore.isNullOrEmpty()
+        ) {
             autocompletionHandler.clearAutocomplete()
             suggestionHandler.clearAllSuggestionsAndHideButtonUI()
             return
         }
 
         if (textBefore.last().isWhitespace()) {
-            if (textBefore.trim().isEmpty()) {
+            val trimmedBefore = textBefore.trim()
+            if (trimmedBefore.isEmpty()) {
                 autocompletionHandler.clearAutocomplete()
                 suggestionHandler.clearAllSuggestionsAndHideButtonUI()
             } else {
                 autocompletionHandler.clearAutocompleteIfActive()
+                if (isCursorMove) {
+                    val previousWord = trimmedBefore.split("\\s+".toRegex()).lastOrNull().orEmpty()
+                    if (previousWord.isNotEmpty() && previousWord.any { it.isLetterOrDigit() }) {
+                        suggestionHandler.processLinguisticSuggestions(previousWord)
+                        suggestionHandler.processWordSuggestions(previousWord)
+                        suggestionHandler.processEmojiSuggestions(previousWord)
+                    } else {
+                        suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+                    }
+                }
             }
             return
         }
 
         val currentWord = textBefore.trim().split("\\s+".toRegex()).lastOrNull()
         val isCursorInsideWord = textAfter?.firstOrNull()?.isLetter() == true
-        if (currentWord.isNullOrEmpty() || !currentWord.any { it.isLetterOrDigit() }) {
+        if (currentWord.isNullOrEmpty() || !currentWord.last().isLetterOrDigit()) {
             autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
         } else {
             if (isCursorInsideWord) {
                 autocompletionHandler.clearAutocomplete()
             } else {
                 autocompletionHandler.processAutocomplete(currentWord)
             }
-            suggestionHandler.processEmojiSuggestions(currentWord)
-        }
-    }
-
-    private fun isNoSuggestionsOrPasswordInput(inputType: Int): Boolean {
-        val inputClass = inputType and TYPE_MASK_CLASS
-        val variation = inputType and InputType.TYPE_MASK_VARIATION
-        return when (inputClass) {
-            InputType.TYPE_CLASS_TEXT ->
-                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                    (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
-            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            else -> false
+            if (isCursorMove) {
+                suggestionHandler.processEmojiSuggestions(currentWord)
+            }
         }
     }
 
@@ -694,6 +724,7 @@ abstract class GeneralKeyboardIME(
             keyboard?.let {
                 keyboardView?.setKeyboard(it)
             }
+            assertKeyboardInstanceInvariant()
             switchToLetters = false
         }
     }
@@ -999,10 +1030,10 @@ abstract class GeneralKeyboardIME(
             }
 
             if (keyboardMode != keyboardLetters && code == KeyboardBase.KEYCODE_SPACE) {
-                val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0).text
+                val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
                 inputConnection.commitText(codeChar.toString(), 1)
-                val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0).text
-                switchToLetters = originalText != newText
+                val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
+                switchToLetters = originalText != null && newText != null && originalText != newText
             } else {
                 inputConnection.commitText(codeChar.toString(), 1)
             }
@@ -1416,6 +1447,19 @@ abstract class GeneralKeyboardIME(
     // MARK: Floating Keyboard Integration
 
     override fun getKeyboardWidth(): Int = layoutHandler.getKeyboardWidth()
+
+    override fun onKeyboardInitialized(keyboard: KeyboardBase) {
+        this.keyboard = keyboard
+        assertKeyboardInstanceInvariant()
+    }
+
+    private fun assertKeyboardInstanceInvariant() {
+        if (BuildConfig.DEBUG && keyboardView?.mKeyboard != null) {
+            check(keyboard === keyboardView?.mKeyboard) {
+                "Invariant violated: ime.keyboard ($keyboard) !== keyboardView.mKeyboard (${keyboardView?.mKeyboard})"
+            }
+        }
+    }
 
     override fun recreateKeyboard() = layoutHandler.recreateKeyboard()
 
