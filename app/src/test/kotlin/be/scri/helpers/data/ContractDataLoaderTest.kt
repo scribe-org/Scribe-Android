@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -302,6 +303,49 @@ class ContractDataLoaderTest {
                 ?.get(1)
                 ?.singular,
         )
+    }
+
+    @Test
+    fun saveContractThenReplaceData_savesContractBeforeReplacingData() {
+        assertTrue(loader.saveContract("DE", sampleYaml))
+
+        var contractDuringReplace: String? = null
+        val replaced =
+            loader.saveContractThenReplaceData("DE", sampleJson) {
+                contractDuringReplace = loader.contractFile("DE").readText()
+            }
+
+        assertTrue(replaced)
+        assertEquals(sampleJson, contractDuringReplace)
+        assertEquals(sampleJson, loader.contractFile("DE").readText())
+    }
+
+    @Test
+    fun saveContractThenReplaceData_whenReplaceFails_restoresPreviousContract() {
+        assertTrue(loader.saveContract("DE", sampleYaml))
+
+        assertThrows(IllegalStateException::class.java) {
+            loader.saveContractThenReplaceData("DE", sampleJson) { error("sync failed") }
+        }
+
+        assertEquals(sampleYaml, loader.contractFile("DE").readText())
+    }
+
+    @Test
+    fun saveContractThenReplaceData_whenFirstReplaceFails_leavesNoContract() {
+        assertThrows(IllegalStateException::class.java) {
+            loader.saveContractThenReplaceData("DE", sampleJson) { error("sync failed") }
+        }
+
+        assertFalse(loader.contractFile("DE").exists())
+    }
+
+    @Test
+    fun saveContractThenReplaceData_whenContractCannotBeSaved_keepsData() {
+        var replaced = false
+
+        assertFalse(loader.saveContractThenReplaceData("DE", "malformed: [yaml: {") { replaced = true })
+        assertFalse(replaced)
     }
 
     @Test

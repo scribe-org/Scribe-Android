@@ -1019,15 +1019,15 @@ class KeyboardUIManagerTest {
 
     @Test
     fun getCurrencyPopupSymbols_leavesOutTheSymbolOnTheKey() {
-        assertEquals("$£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("€"))
-        assertEquals("€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("$"))
-        assertEquals("$€£¥¢", KeyboardUIManager.getCurrencyPopupSymbols("₽"))
+        assertEquals("$£₹¥₩₽¢", KeyboardUIManager.getCurrencyPopupSymbols("€"))
+        assertEquals("€£₹¥₩₽¢", KeyboardUIManager.getCurrencyPopupSymbols("$"))
+        assertEquals("$€£₹¥₩¢", KeyboardUIManager.getCurrencyPopupSymbols("₽"))
     }
 
     @Test
     fun getCurrencyPopupSymbols_multiCharacterSymbol_keepsAllSymbols() {
-        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("kr"))
-        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("R$"))
+        assertEquals("$€£₹¥₩₽¢", KeyboardUIManager.getCurrencyPopupSymbols("kr"))
+        assertEquals("$€£₹¥₩₽¢", KeyboardUIManager.getCurrencyPopupSymbols("R$"))
     }
 
     @Test
