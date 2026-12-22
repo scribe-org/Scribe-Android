@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
+    <include
+        domain="sharedpref"
+        path="." />
     <exclude
-        domain="database"
-        path="scribe_clipboard_db" />
+        domain="sharedpref"
+        path="scribe_prefs.xml" />
     <exclude
-        domain="database"
-        path="scribe_clipboard_db-journal" />
-    <exclude
-        domain="database"
-        path="scribe_clipboard_db-shm" />
-    <exclude
-        domain="database"
-        path="scribe_clipboard_db-wal" />
+        domain="sharedpref"
+        path="scribe_conjugate_prefs.xml" />
 </full-backup-content>
