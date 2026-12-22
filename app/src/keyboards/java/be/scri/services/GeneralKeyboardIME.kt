@@ -29,7 +29,6 @@ import be.scri.helpers.AutocompletionHandler
 import be.scri.helpers.BackspaceHandler
 import be.scri.helpers.CommandHandler
 import be.scri.helpers.ConjugationHandler
-import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.DatabaseManagers
 import be.scri.helpers.EmojiUtils.insertEmoji
 import be.scri.helpers.FloatingKeyboardHandler
@@ -498,6 +497,8 @@ abstract class GeneralKeyboardIME(
         restarting: Boolean,
     ) {
         super.onStartInputView(editorInfo, restarting)
+        // Refresh only if the language or data files changed while the keyboard was hidden.
+        loadLanguageData()
         clipboardHandler.startMonitoring()
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
@@ -508,7 +509,7 @@ abstract class GeneralKeyboardIME(
         moveToIdleState()
 
         val languageAlias = getLanguageAlias(language)
-        val hasData = DatabaseFileManager(applicationContext).getLanguageDatabase(languageAlias)?.use { true } ?: false
+        val hasData = dataHandler.hasLanguageData
         val bannerContainer = binding.root.findViewById<View>(R.id.empty_state_banner_container)
         val banner = binding.root.findViewById<TextView>(R.id.empty_state_banner)
         val downloadDataText =

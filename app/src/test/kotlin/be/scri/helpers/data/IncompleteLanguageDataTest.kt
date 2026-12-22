@@ -46,6 +46,7 @@ class IncompleteLanguageDataTest {
     @After
     fun tearDown() {
         context.deleteDatabase("ENLanguageData.sqlite")
+        context.deleteDatabase("DELanguageData.sqlite")
     }
 
     @Test
@@ -83,8 +84,73 @@ class IncompleteLanguageDataTest {
         assertEquals(listOf("cat", "cats"), autocompleteManager.getAutocompletions("cat"))
     }
 
-    private fun createDatabase(vararg statements: String) {
-        val file = context.getDatabasePath("ENLanguageData.sqlite")
+    @Test
+    fun emojiKeywords_whenWordColumnMissing_returnEmptyResults() {
+        createDatabase("CREATE TABLE emojikeywords (emoji_keyword_0 TEXT)")
+
+        val emojiManager = EmojiDataManager(fileManager)
+        assertEquals(emptyMap<String, MutableList<String>>(), emojiManager.getEmojiKeywords("EN"))
+        assertEquals(0, emojiManager.maxKeywordLength)
+    }
+
+    @Test
+    fun emojiKeywords_whenSomeEmojiColumnsMissing_useAvailableColumns() {
+        createDatabase(
+            "CREATE TABLE emoji_keywords (word TEXT, emoji_keyword_1 TEXT)",
+            "INSERT INTO emoji_keywords VALUES ('Rocket', '🚀')",
+        )
+
+        val emojiManager = EmojiDataManager(fileManager)
+        assertEquals(mapOf("rocket" to listOf("🚀")), emojiManager.getEmojiKeywords("EN"))
+        assertEquals(6, emojiManager.maxKeywordLength)
+    }
+
+    @Test
+    fun emojiKeywords_whenEmojiColumnsMissing_resetKeywordLength() {
+        createDatabase(
+            "CREATE TABLE emojikeywords (word TEXT, emoji_keyword_0 TEXT)",
+            "INSERT INTO emojikeywords VALUES ('rocket', '🚀')",
+        )
+        val emojiManager = EmojiDataManager(fileManager)
+        emojiManager.getEmojiKeywords("EN")
+        assertEquals(6, emojiManager.maxKeywordLength)
+
+        createDatabase("CREATE TABLE emojikeywords (word TEXT)", "INSERT INTO emojikeywords VALUES ('house')", language = "DE")
+
+        assertEquals(emptyMap<String, MutableList<String>>(), emojiManager.getEmojiKeywords("DE"))
+        assertEquals(0, emojiManager.maxKeywordLength)
+    }
+
+    @Test
+    fun prepositionAnnotations_whenGrammaticalCaseColumnMissing_returnEmptyResults() {
+        createDatabase("CREATE TABLE prepositions (preposition TEXT)", language = "DE")
+
+        assertEquals(emptyMap<String, MutableList<String>>(), PrepositionDataManager(fileManager).getCaseAnnotations("DE"))
+    }
+
+    @Test
+    fun prepositionAnnotations_whenPrepositionColumnMissing_returnEmptyResults() {
+        createDatabase("CREATE TABLE prepositions (grammaticalCase TEXT)", language = "DE")
+
+        assertEquals(emptyMap<String, MutableList<String>>(), PrepositionDataManager(fileManager).getCaseAnnotations("DE"))
+    }
+
+    @Test
+    fun prepositionAnnotations_whenRequiredColumnsExist_returnCases() {
+        createDatabase(
+            "CREATE TABLE prepositions (preposition TEXT, grammaticalCase TEXT)",
+            "INSERT INTO prepositions VALUES ('Mit', 'dative | accusative')",
+            language = "DE",
+        )
+
+        assertEquals(mapOf("mit" to listOf("dative", "accusative")), PrepositionDataManager(fileManager).getCaseAnnotations("DE"))
+    }
+
+    private fun createDatabase(
+        vararg statements: String,
+        language: String = "EN",
+    ) {
+        val file = context.getDatabasePath("${language}LanguageData.sqlite")
         file.parentFile?.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             statements.forEach { db.execSQL(it) }
