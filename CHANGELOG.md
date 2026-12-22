@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Added an inline search bar to the emoji palette so users can search for emojis by keyword directly inside the keyboard without losing focus in the host app ([#910](https://github.com/scribe-org/Scribe-Android/issues/910)).
+
 ### 🐛 Bug Fixes
 
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
