@@ -28,6 +28,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - The clipboard long-press menu shows pin and delete icons next to its options, and the Pin and Unpin labels are now localized through `Scribe-i18n` ([#885](https://github.com/scribe-org/Scribe-Android/issues/885)).
 
+### ♻️ Code Refactoring
+
+- Standardized Kotlin log tags and preserved stack traces in error and warning logs where appropriate ([#906](https://github.com/scribe-org/Scribe-Android/issues/906)).
+
 ## Scribe-Android v1.3.0
 
 ### ✨ New Features

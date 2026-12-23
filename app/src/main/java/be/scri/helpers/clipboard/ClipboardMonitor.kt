@@ -15,6 +15,10 @@ class ClipboardMonitor(
     private val context: Context,
     private val onNewClip: (String) -> Unit,
 ) {
+    private companion object {
+        private const val TAG = "ClipboardMonitor"
+    }
+
     private val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private val repository = ClipboardRepository(context)
     private val scope = CoroutineScope(Dispatchers.Main)
@@ -33,7 +37,7 @@ class ClipboardMonitor(
             clipboardManager.removePrimaryClipChangedListener(listener)
             clipboardManager.addPrimaryClipChangedListener(listener)
         } catch (e: SecurityException) {
-            Log.e("ClipboardMonitor", "Failed to add primary clip changed listener", e)
+            Log.e(TAG, "Failed to add primary clip changed listener", e)
         }
     }
 
@@ -41,7 +45,7 @@ class ClipboardMonitor(
         try {
             clipboardManager.removePrimaryClipChangedListener(listener)
         } catch (e: SecurityException) {
-            Log.e("ClipboardMonitor", "Failed to remove primary clip changed listener", e)
+            Log.e(TAG, "Failed to remove primary clip changed listener", e)
         }
     }
 
