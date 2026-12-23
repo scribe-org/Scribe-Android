@@ -16,6 +16,10 @@ import be.scri.helpers.english.ENInterfaceVariables.ALREADY_PLURAL_MSG
  * translations, plurals, and autocompletion data for the keyboard system.
  */
 class KeyboardDataHandler {
+    private companion object {
+        private const val TAG = "KeyboardDataHandler"
+    }
+
     lateinit var dbManagers: DatabaseManagers
         private set
 
@@ -129,10 +133,10 @@ class KeyboardDataHandler {
         try {
             autocompletionManager.getAutocompletions(prefix, limit)
         } catch (e: SQLiteException) {
-            Log.e("KeyboardDataHandler", "Database error in autocompletion", e)
+            Log.e(TAG, "Database error in autocompletion", e)
             emptyList()
         } catch (e: IllegalStateException) {
-            Log.e("KeyboardDataHandler", "Illegal state in autocompletion", e)
+            Log.e(TAG, "Illegal state in autocompletion", e)
             emptyList()
         }
 

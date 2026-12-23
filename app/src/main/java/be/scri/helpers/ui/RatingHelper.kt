@@ -21,6 +21,7 @@ import com.google.android.play.core.review.ReviewManagerFactory
  * for Play Store installs or opening the F-Droid page for F-Droid installs.
  */
 object RatingHelper {
+    private const val TAG = "RatingHelper"
     private const val INSTALLER_PLAY_STORE = "com.android.vending"
     private const val INSTALLER_FDROID = "org.fdroid.fdroid"
     private const val INSTALLER_AMAZON = "com.amazon.venezia"
@@ -48,7 +49,7 @@ object RatingHelper {
                 context.packageManager.getInstallerPackageName(context.packageName)
             }
         } catch (e: PackageManager.NameNotFoundException) {
-            Log.e("RatingHelper", "Failed to get install source", e)
+            Log.e(TAG, "Failed to get install source", e)
             null
         }
 
@@ -90,7 +91,7 @@ object RatingHelper {
                     context.getString(R.string.i18n_app_about_feedback_no_browser_found).replace("{store}", storeName),
                     Toast.LENGTH_SHORT,
                 ).show()
-            Log.e("RatingHelper", "Unable to open $storeName link", e)
+            Log.e(TAG, "Unable to open $storeName link", e)
         }
     }
 
