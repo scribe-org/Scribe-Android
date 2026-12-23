@@ -63,6 +63,9 @@ class KeyboardDataHandler {
     val isInitialized: Boolean
         get() = this::dbManagers.isInitialized
 
+    var hasLanguageData: Boolean = false
+        private set
+
     // Language and data version of the last load, so unchanged data is not reloaded on every field focus.
     private var loadedDataKey: String? = null
 
@@ -78,6 +81,7 @@ class KeyboardDataHandler {
         dbManagers = managers
         autocompletionManager = dbManagers.autocompletionManager
         loadedDataKey = null
+        hasLanguageData = false
     }
 
     /**
@@ -89,6 +93,7 @@ class KeyboardDataHandler {
         val dataKey = "$languageAlias|${dbManagers.getLanguageDataVersion(languageAlias)}"
         if (dataKey == loadedDataKey) return
 
+        hasLanguageData = dbManagers.hasLanguageData(languageAlias)
         dataContract = dbManagers.getLanguageContract(languageAlias)
         profanity = dbManagers.getProfanity(languageAlias)
         emojiKeywords = dbManagers.emojiManager.getEmojiKeywords(languageAlias)

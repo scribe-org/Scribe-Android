@@ -33,7 +33,8 @@ class PrepositionDataManager(
         }
         return fileManager.getLanguageDatabase(language)?.use { db ->
             if (!db.tableExists("prepositions")) return@use hashMapOf()
-            db.rawQuery("SELECT preposition, grammaticalCase FROM prepositions", null).use { cursor ->
+            // Read the available columns so the cursor can safely handle an incomplete schema.
+            db.rawQuery("SELECT * FROM prepositions", null).use { cursor ->
                 processCursor(cursor)
             } // handle case where cursor is null
         } ?: hashMapOf() // handle case where database is null

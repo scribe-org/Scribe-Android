@@ -26,6 +26,7 @@ class EmojiDataManager(
      */
     fun getEmojiKeywords(language: String): HashMap<String, MutableList<String>> {
         val emojiMap = HashMap<String, MutableList<String>>()
+        maxKeywordLength = 0
         val db = fileManager.getLanguageDatabase(language) ?: return emojiMap
 
         db.use {
@@ -37,12 +38,6 @@ class EmojiDataManager(
                     it.tableExists("emojikeywords") -> "emojikeywords"
                     else -> return emojiMap
                 }
-
-            it.rawQuery("SELECT MAX(LENGTH(word)) FROM $tableName", null).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    maxKeywordLength = cursor.getInt(0)
-                }
-            }
 
             it.rawQuery("SELECT * FROM $tableName", null).use { cursor ->
                 processEmojiCursor(cursor, emojiMap)
@@ -62,13 +57,15 @@ class EmojiDataManager(
         emojiMap: HashMap<String, MutableList<String>>,
     ) {
         val wordIndex = cursor.getColumnIndex("word")
-        if (wordIndex == -1 || !cursor.moveToFirst()) return
+        if (wordIndex == -1) return
 
         val emojiIndices =
             listOf("emoji_keyword_0", "emoji_keyword_1", "emoji_keyword_2")
                 .mapNotNull { name -> cursor.getColumnIndex(name).takeIf { it != -1 } }
 
-        do {
+        if (emojiIndices.isEmpty()) return
+
+        while (cursor.moveToNext()) {
             // Keys are lowercased so lookups via the user's (lowercased) input match.
             val word = cursor.getString(wordIndex)?.lowercase() ?: continue
             val emojis =
@@ -78,7 +75,8 @@ class EmojiDataManager(
 
             if (emojis.isNotEmpty()) {
                 emojiMap[word] = emojis
+                maxKeywordLength = maxOf(maxKeywordLength, word.length)
             }
-        } while (cursor.moveToNext())
+        }
     }
 }

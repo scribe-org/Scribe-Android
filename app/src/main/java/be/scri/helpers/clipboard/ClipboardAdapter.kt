@@ -11,6 +11,8 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.annotation.ColorInt
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -190,16 +192,19 @@ class ClipboardAdapter(
 
         val pinAction = popupView.findViewById<TextView>(R.id.clipboard_popup_pin)
         val deleteAction = popupView.findViewById<TextView>(R.id.clipboard_popup_delete)
-        // Fallback until i18n.app.keyboard.clipboard.pin/unpin are added to Scribe-i18n.
         pinAction.setText(
             if (item.isPinned) {
-                R.string.clipboard_unpin
+                R.string.i18n_app_clipboard_unpin
             } else {
-                R.string.clipboard_pin
+                R.string.i18n_app_clipboard_pin
             },
         )
-        pinAction.setTextColor(if (isDarkMode) Color.WHITE else Color.BLACK)
-        deleteAction.setTextColor(context.scribeColorInt(R.color.scribe_delete, dark = isDarkMode))
+        val pinColor = if (isDarkMode) Color.WHITE else Color.BLACK
+        val deleteColor = context.scribeColorInt(R.color.scribe_delete, dark = isDarkMode)
+        pinAction.setTextColor(pinColor)
+        deleteAction.setTextColor(deleteColor)
+        setStartIcon(pinAction, R.drawable.ic_pin_vector, pinColor)
+        setStartIcon(deleteAction, R.drawable.trash, deleteColor)
 
         val popupWindow =
             PopupWindow(
@@ -222,6 +227,18 @@ class ClipboardAdapter(
         }
 
         popupWindow.showAsDropDown(anchor, 0, 0)
+    }
+
+    private fun setStartIcon(
+        view: TextView,
+        @DrawableRes iconRes: Int,
+        @ColorInt color: Int,
+    ) {
+        val icon = ContextCompat.getDrawable(view.context, iconRes)?.mutate() ?: return
+        val size = view.resources.getDimensionPixelSize(R.dimen.clipboard_popup_icon_size)
+        icon.setBounds(0, 0, size, size)
+        icon.setTint(color)
+        view.setCompoundDrawablesRelative(icon, null, null, null)
     }
 
     override fun getItemCount(): Int = entries.size
