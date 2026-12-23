@@ -47,7 +47,10 @@ class ClipboardAdapterTest {
         val popup = ShadowApplication.getInstance().latestPopupWindow
         assertNotNull(popup)
         val pinLabel = popup!!.contentView.findViewById<TextView>(R.id.clipboard_popup_pin)
-        assertEquals(context.getString(R.string.clipboard_pin), pinLabel.text.toString())
+        assertEquals(context.getString(R.string.i18n_app_clipboard_pin), pinLabel.text.toString())
+        assertNotNull(pinLabel.compoundDrawablesRelative[0])
+        val deleteLabel = popup.contentView.findViewById<TextView>(R.id.clipboard_popup_delete)
+        assertNotNull(deleteLabel.compoundDrawablesRelative[0])
         popup.dismiss()
     }
 
@@ -71,7 +74,7 @@ class ClipboardAdapterTest {
         val popup = ShadowApplication.getInstance().latestPopupWindow
         assertNotNull(popup)
         val pinLabel = popup!!.contentView.findViewById<TextView>(R.id.clipboard_popup_pin)
-        assertEquals(context.getString(R.string.clipboard_unpin), pinLabel.text.toString())
+        assertEquals(context.getString(R.string.i18n_app_clipboard_unpin), pinLabel.text.toString())
         popup.dismiss()
     }
 }

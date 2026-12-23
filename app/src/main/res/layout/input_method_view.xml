@@ -917,6 +917,8 @@ GeneralKeyboardIME.kt
                 android:layout_margin="6dp"
                 android:clipToPadding="false"
                 android:padding="@dimen/small_margin"
+                android:paddingEnd="@dimen/medium_margin"
+                android:scrollbarStyle="outsideOverlay"
                 android:scrollbars="vertical" />
 
             <TextView
