@@ -43,7 +43,11 @@ class AutocompletionDataManager(
 
         db.use { database ->
             val hasLexicon = database.tableExists("autocomplete_lexicon")
-            val hasNouns = database.tableExists("nouns")
+            val nounColumns = database.getTableColumns("nouns")
+            val availableNumbersColumns =
+                numbersColumns.filter { column ->
+                    nounColumns.any { it.equals(column, ignoreCase = true) }
+                }
 
             if (hasLexicon) {
                 database.rawQuery("SELECT word FROM autocomplete_lexicon", null).use { cursor ->
@@ -58,9 +62,9 @@ class AutocompletionDataManager(
                 trieLoaded = true
             }
 
-            if (hasNouns && numbersColumns.isNotEmpty()) {
+            if (availableNumbersColumns.isNotEmpty()) {
                 val unionQuery =
-                    numbersColumns.joinToString(" UNION ") { column ->
+                    availableNumbersColumns.joinToString(" UNION ") { column ->
                         "SELECT DISTINCT $column AS word FROM nouns WHERE $column IS NOT NULL AND $column != ''"
                     } + " ORDER BY word ASC"
 

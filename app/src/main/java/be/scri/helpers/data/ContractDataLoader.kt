@@ -134,15 +134,7 @@ class ContractDataLoader(
         language: String,
         content: String,
     ): Boolean {
-        val parsedContract = parseContract(content)
-        if (parsedContract == null) {
-            Log.e(TAG, "Failed to parse contract content for $language before saving")
-            return false
-        }
-        if (!validateContract(parsedContract)) {
-            Log.e(TAG, "Contract content for $language contains invalid SQL identifiers")
-            return false
-        }
+        if (!isUsableContract(language, content)) return false
 
         val dir = File(context.filesDir, CONTRACTS_DIR)
         if (!dir.mkdirs() && !dir.isDirectory) {
@@ -174,18 +166,44 @@ class ContractDataLoader(
      * @return True if downloaded and saved successfully, false otherwise.
      */
     suspend fun downloadAndSaveContract(language: String): Boolean {
+        val content = fetchContract(language) ?: return false
+        return saveContract(language.lowercase(), content)
+    }
+
+    /**
+     * Downloads the data contract for the specified language without saving it.
+     *
+     * @param language The language code (e.g., "DE", "EN").
+     * @return The contract content if it was downloaded and is usable, or `null` otherwise.
+     */
+    suspend fun fetchContract(language: String): String? {
         val lang = language.lowercase()
         return try {
-            val response = RetrofitClient.apiService.getContract(lang)
-            val content = response.string()
-            saveContract(lang, content)
+            val content = RetrofitClient.apiService.getContract(lang).string()
+            content.takeIf { isUsableContract(lang, it) }
         } catch (e: IOException) {
-            Log.e(TAG, "Failed to download and save contract for $lang", e)
-            false
+            Log.e(TAG, "Failed to download contract for $lang", e)
+            null
         } catch (e: HttpException) {
             Log.e(TAG, "Server returned error while fetching contract for $lang", e)
-            false
+            null
         }
+    }
+
+    private fun isUsableContract(
+        language: String,
+        content: String,
+    ): Boolean {
+        val parsedContract = parseContract(content)
+        if (parsedContract == null) {
+            Log.e(TAG, "Failed to parse contract content for $language")
+            return false
+        }
+        if (!validateContract(parsedContract)) {
+            Log.e(TAG, "Contract content for $language contains invalid SQL identifiers")
+            return false
+        }
+        return true
     }
 
     /**

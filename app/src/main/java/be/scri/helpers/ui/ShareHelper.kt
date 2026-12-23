@@ -59,6 +59,8 @@ class ShareHelperImpl : ShareHelperInterface {
  * A helper to facilitate sharing of the application and contacting the team.
  */
 object ShareHelper {
+    private const val TAG = "ShareHelper"
+
     /**
      * Shares the Scribe GitHub repository link using an external app.
      *
@@ -85,9 +87,9 @@ object ShareHelper {
 
             context.startActivity(chooser)
         } catch (e: ActivityNotFoundException) {
-            Log.e("ShareHelper", "No application found to share content", e)
+            Log.e(TAG, "No application found to share content", e)
         } catch (e: IllegalArgumentException) {
-            Log.e("ShareHelper", "Invalid argument for sharing", e)
+            Log.e(TAG, "Invalid argument for sharing", e)
         }
     }
 
@@ -121,9 +123,9 @@ object ShareHelper {
 
             context.startActivity(chooser)
         } catch (e: ActivityNotFoundException) {
-            Log.e("ShareHelper", "No email client found", e)
+            Log.e(TAG, "No email client found", e)
         } catch (e: IllegalArgumentException) {
-            Log.e("ShareHelper", "Invalid argument for sending email", e)
+            Log.e(TAG, "Invalid argument for sending email", e)
         }
     }
 }

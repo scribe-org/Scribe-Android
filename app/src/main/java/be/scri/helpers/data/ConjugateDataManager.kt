@@ -17,6 +17,10 @@ import be.scri.helpers.DatabaseFileManager
 class ConjugateDataManager(
     private val fileManager: DatabaseFileManager,
 ) {
+    private companion object {
+        private const val TAG = "ConjugateDataManager"
+    }
+
     /**
      * Retrieves a comprehensive map of conjugation data for a specific verb in a given language.
      * The returned map is structured by tense/mood, then by conjugation type (e.g., "Indicative Present").
@@ -256,7 +260,7 @@ class ConjugateDataManager(
             val cursor = db.rawQuery("SELECT * FROM verbs WHERE $conditions LIMIT 1", args)
             cursorToMap(cursor)
         } catch (e: SQLiteException) {
-            Log.w("ConjugateDataManager", "Fallback inflected search failed: ${e.message}")
+            Log.w(TAG, "Fallback inflected search failed (${e::class.simpleName})")
             null
         }
     }
@@ -356,7 +360,7 @@ class ConjugateDataManager(
                         }
                     }
             } catch (e: SQLiteException) {
-                Log.w("ConjugateDataManager", "Auxiliary query by wdLexemeId failed: ${e.message}")
+                Log.w(TAG, "Auxiliary query by wdLexemeId failed", e)
             }
 
             if (auxResult.isEmpty()) {
@@ -371,7 +375,7 @@ class ConjugateDataManager(
                             }
                         }
                 } catch (e: SQLiteException) {
-                    Log.w("ConjugateDataManager", "Auxiliary query by infinitive failed: ${e.message}")
+                    Log.w(TAG, "Auxiliary query by infinitive failed", e)
                 }
             }
 
@@ -381,13 +385,13 @@ class ConjugateDataManager(
                 "$auxiliaryWords $verbPart".trim()
             }
         } catch (e: IllegalArgumentException) {
-            Log.w("ConjugateDataManager", "Dynamic lookup failed: ${e.message}")
+            Log.w(TAG, "Dynamic lookup failed", e)
             "$auxiliaryWords $verbPart".trim()
         } catch (e: NoSuchElementException) {
-            Log.w("ConjugateDataManager", "Dynamic lookup failed: ${e.message}")
+            Log.w(TAG, "Dynamic lookup failed", e)
             "$auxiliaryWords $verbPart".trim()
         } catch (e: SQLiteException) {
-            Log.e("ConjugateDataManager", "Database error in dynamic lookup", e)
+            Log.e(TAG, "Database error in dynamic lookup", e)
             "$auxiliaryWords $verbPart".trim()
         }
     }
