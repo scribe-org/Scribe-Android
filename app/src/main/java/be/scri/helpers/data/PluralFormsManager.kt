@@ -3,6 +3,8 @@ package be.scri.helpers.data
 
 import DataContract
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.StringUtils.isWordCapitalized
 
@@ -28,7 +30,17 @@ class PluralFormsManager(
     ): List<String>? =
         yamlData?.nouns?.numbers?.values?.map { it.plural }?.takeIf { it.isNotEmpty() }?.let { pluralForms ->
             fileManager.getLanguageDatabase(language)?.use { db ->
-                queryAllPluralForms(db, pluralForms)
+                try {
+                    val availableColumns = db.getTableColumns("nouns")
+                    val availablePluralForms =
+                        pluralForms.filter { column ->
+                            availableColumns.any { it.equals(column, ignoreCase = true) }
+                        }
+                    queryAllPluralForms(db, availablePluralForms)
+                } catch (e: SQLiteException) {
+                    Log.w("PluralFormsManager", "Unable to load plural forms", e)
+                    null
+                }
             }
         }
 
@@ -58,7 +70,12 @@ class PluralFormsManager(
 
                 val result =
                     fileManager.getLanguageDatabase(language)?.use { db ->
-                        querySpecificPlural(db, singularCol, pluralCol, lowerNoun)
+                        try {
+                            querySpecificPlural(db, singularCol, pluralCol, lowerNoun)
+                        } catch (e: SQLiteException) {
+                            Log.w("PluralFormsManager", "Unable to look up plural form", e)
+                            emptyMap()
+                        }
                     } ?: emptyMap()
 
                 if (result.isEmpty()) return emptyMap()
@@ -120,6 +137,8 @@ class PluralFormsManager(
         db: SQLiteDatabase,
         pluralColumns: List<String>,
     ): List<String> {
+        if (pluralColumns.isEmpty()) return emptyList()
+
         val result = mutableListOf<String>()
         val columns = pluralColumns.joinToString(", ") { "`$it`" }
         val query = "SELECT $columns FROM nouns"
