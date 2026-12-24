@@ -130,6 +130,55 @@ class ClipboardImageHandlerTest {
     }
 
     @Test
+    fun pastedImage_isSkippedOnReopenUntilCopiedAgain() {
+        showImage()
+        binding.clipboardImageSuggestion.performClick()
+        handler.stopMonitoring()
+        handler.startMonitoring()
+        shadowOf(context.mainLooper).idle()
+        verify(exactly = 2) { resolver.getType(imageUri) }
+        assertEquals(View.GONE, binding.clipboardImageSuggestion.visibility)
+
+        val description = mockk<ClipDescription>(relaxed = true)
+        every { description.timestamp } returns 1234L
+        every { description.extras } returns null
+        every { clipboard.primaryClip } returns ClipData(description, ClipData.Item(imageUri))
+        showImage()
+        assertTrue(handler.hasNewClip)
+    }
+
+    @Test
+    fun dismissedImage_isSkippedOnReopen() {
+        showImage()
+        handler.hideClipboardSuggestionChip()
+        handler.stopMonitoring()
+        handler.startMonitoring()
+        shadowOf(context.mainLooper).idle()
+
+        verify(exactly = 1) { resolver.getType(imageUri) }
+        assertEquals(View.GONE, binding.clipboardImageSuggestion.visibility)
+    }
+
+    @Test
+    fun closingKeyboardWithoutPasting_preservesSuggestion() {
+        showImage()
+        handler.stopMonitoring()
+        showImage()
+        assertTrue(handler.hasNewClip)
+    }
+
+    @Test
+    fun failedPaste_allowsRetryOnReopen() {
+        showImage()
+        every { input.commitContent(any(), any(), any()) } returns false
+        binding.clipboardImageSuggestion.performClick()
+        assertPasteFailed()
+        handler.stopMonitoring()
+        showImage()
+        assertTrue(handler.hasNewClip)
+    }
+
+    @Test
     fun imageLookup_resolvesProviderMimeTypeOffMainThread() {
         var resolvedOnMainThread = true
         every { resolver.getType(imageUri) } answers {

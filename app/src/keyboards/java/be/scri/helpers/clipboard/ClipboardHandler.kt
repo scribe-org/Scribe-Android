@@ -65,8 +65,6 @@ class ClipboardHandler internal constructor(
         }
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.startMonitoring()
-            // Check for images copied while the keyboard was closed.
-            clipboardMonitor.refreshImageSuggestion()
         }
     }
 
@@ -74,20 +72,22 @@ class ClipboardHandler internal constructor(
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.stopMonitoring()
         }
-        hideClipboardSuggestionChip()
+        clearClipboardSuggestion()
     }
 
     fun release() {
         if (this::clipboardMonitor.isInitialized) {
             clipboardMonitor.release()
         }
-        hideClipboardSuggestionChip()
+        clearClipboardSuggestion()
     }
 
     fun onClipboardSuggestionClicked() {
         val image = latestClipImage
         if (image != null) {
-            if (!pasteImage(image)) {
+            if (pasteImage(image)) {
+                clipboardMonitor.markImageHandled(image)
+            } else {
                 Toast
                     .makeText(
                         ime.imeContext,
@@ -102,11 +102,13 @@ class ClipboardHandler internal constructor(
                 }
             }
         }
-        hideClipboardSuggestionChip()
+        if (this::clipboardMonitor.isInitialized) clipboardMonitor.cancelImageLookup()
+        clearClipboardSuggestion()
     }
 
     fun hideClipboardSuggestionChip() {
         if (this::clipboardMonitor.isInitialized) {
+            latestClipImage?.let(clipboardMonitor::markImageHandled)
             clipboardMonitor.cancelImageLookup()
         }
         clearClipboardSuggestion()
@@ -122,6 +124,7 @@ class ClipboardHandler internal constructor(
     }
 
     fun onClipboardImageSuggestionDismissed() {
+        latestClipImage?.let(clipboardMonitor::markImageHandled)
         latestClipImage = null
         hasNewClip = latestClipText != null
     }
