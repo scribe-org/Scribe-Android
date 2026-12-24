@@ -138,7 +138,6 @@ GeneralKeyboardIME.kt
         </RelativeLayout>
     </RelativeLayout>
 
-
     <LinearLayout
         android:id="@+id/top_container"
         android:layout_width="match_parent"
@@ -451,6 +450,57 @@ GeneralKeyboardIME.kt
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/separator_1"
             app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Rich clipboard content uses the existing suggestion row to avoid increasing keyboard height. -->
+        <LinearLayout
+            android:id="@+id/clipboard_image_suggestion"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/command_button_height"
+            android:layout_marginStart="@dimen/smaller_margin"
+            android:layout_marginEnd="@dimen/small_margin"
+            android:clickable="true"
+            android:clipToOutline="true"
+            android:contentDescription="@string/clipboard_paste_image"
+            android:focusable="true"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/small_margin"
+            android:paddingEnd="@dimen/normal_margin"
+            android:visibility="gone"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/scribe_key_options"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:id="@+id/clipboard_image_preview"
+                android:layout_width="48dp"
+                android:layout_height="32dp"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter" />
+
+            <TextView
+                android:id="@+id/clipboard_image_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/medium_margin"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/clipboard_paste_image"
+                android:textSize="@dimen/normal_text_size" />
+
+            <ImageView
+                android:id="@+id/clipboard_image_action"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="@dimen/small_margin"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_clipboard_vector" />
+        </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -811,7 +861,7 @@ GeneralKeyboardIME.kt
                 android:contentDescription="@string/i18n.app.clipboard.close_clipboard"
                 android:padding="@dimen/small_margin"
                 android:src="@drawable/ic_arrow_left_vector"
-                android:tint="@color/icon_color" />
+                app:tint="@color/icon_color" />
 
             <TextView
                 android:id="@+id/clipboard_panel_label"
@@ -867,6 +917,8 @@ GeneralKeyboardIME.kt
                 android:layout_margin="6dp"
                 android:clipToPadding="false"
                 android:padding="@dimen/small_margin"
+                android:paddingEnd="@dimen/medium_margin"
+                android:scrollbarStyle="outsideOverlay"
                 android:scrollbars="vertical" />
 
             <TextView

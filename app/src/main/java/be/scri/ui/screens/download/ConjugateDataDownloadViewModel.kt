@@ -46,6 +46,10 @@ import kotlin.coroutines.coroutineContext
 class ConjugateDataDownloadViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+    private companion object {
+        private const val TAG = "ConjugateDownloadVM"
+    }
+
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
 
@@ -127,10 +131,10 @@ class ConjugateDataDownloadViewModel(
                 DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
             ) ?: contractUpdatedAt
         } catch (e: IOException) {
-            Log.w("DownloadVM", "Could not fetch data version for $langCode: ${e.message}")
+            Log.w(TAG, "Could not fetch data version for $langCode", e)
             contractUpdatedAt
         } catch (e: HttpException) {
-            Log.w("DownloadVM", "Data version request failed for $langCode: ${e.code()}")
+            Log.w(TAG, "Data version request failed for $langCode: ${e.code()}")
             contractUpdatedAt
         }
 
@@ -219,16 +223,17 @@ class ConjugateDataDownloadViewModel(
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
-                    if (updateNeeded) {
+                    // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
+                    val contractLoader = ContractDataLoader(getApplication())
+                    val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
+                    if (newContract != null) {
                         val dbHelper = ConjugateDynamicDbHelper(getApplication(), langCode)
                         dbHelper.syncConjugateDatabase(response)
                     }
 
-                    // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-                    val contractLoader = ContractDataLoader(getApplication())
                     val contractReady =
                         if (updateNeeded) {
-                            contractLoader.downloadAndSaveContract(langCode)
+                            newContract != null && contractLoader.saveContract(langCode, newContract)
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
@@ -434,13 +439,13 @@ class ConjugateDataDownloadViewModel(
             }
         } catch (e: IOException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Network error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Network error while checking updates for $key", e)
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Server error while checking updates for $key: ${e.code()}")
+            Log.w(TAG, "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Database error while checking updates for $key", e)
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }

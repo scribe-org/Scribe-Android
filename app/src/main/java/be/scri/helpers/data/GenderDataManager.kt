@@ -15,6 +15,10 @@ import be.scri.helpers.DatabaseFileManager
 class GenderDataManager(
     private val fileManager: DatabaseFileManager,
 ) {
+    private companion object {
+        private const val TAG = "GenderDataManager"
+    }
+
     /**
      * Retrieves a map of words and their associated grammatical genders for a given language.
      *
@@ -29,6 +33,7 @@ class GenderDataManager(
     ): HashMap<String, List<String>> =
         contract?.let {
             fileManager.getLanguageDatabase(language)?.use { db ->
+                if (!db.tableExists("nouns")) return@use hashMapOf()
                 processGenderData(db, it)
             }
         } ?: hashMapOf()
@@ -83,7 +88,7 @@ class GenderDataManager(
             }
 
             else -> {
-                Log.w("GenderDataManager", "No valid gender columns found in contract for language.")
+                Log.w(TAG, "No valid gender columns found in contract for language.")
             }
         }
         return genderMap
@@ -136,7 +141,7 @@ class GenderDataManager(
         defaultGender: String? = null,
     ) {
         if (nounColumn.isNullOrEmpty()) {
-            Log.e("GenderDataManager", "No valid noun column provided in contract.")
+            Log.e(TAG, "No valid noun column provided in contract.")
             return
         }
 
@@ -146,7 +151,7 @@ class GenderDataManager(
             for (column in columnsToSelect) {
                 if (tempCursor.getColumnIndex(column) == -1) {
                     Log.e(
-                        "GenderDataManager",
+                        TAG,
                         "Column '$column' specified in the data contract was NOT FOUND in the 'nouns' table" +
                             " Skipping this gender processing step to prevent a crash.",
                     )

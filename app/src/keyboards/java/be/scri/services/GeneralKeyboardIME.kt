@@ -80,6 +80,8 @@ abstract class GeneralKeyboardIME(
 
     override fun getInputConnection(): InputConnection? = getCurrentInputConnection()
 
+    override fun getEditorInfo(): EditorInfo? = currentInputEditorInfo
+
     override fun getImeResources(): Resources = resources
 
     override fun getImeWindow(): Dialog? = getWindow()
@@ -497,7 +499,8 @@ abstract class GeneralKeyboardIME(
         restarting: Boolean,
     ) {
         super.onStartInputView(editorInfo, restarting)
-        clipboardHandler.startMonitoring()
+        // Refresh only if the language or data files changed while the keyboard was hidden.
+        loadLanguageData()
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
@@ -507,8 +510,7 @@ abstract class GeneralKeyboardIME(
         moveToIdleState()
 
         val languageAlias = getLanguageAlias(language)
-        val dbFile = applicationContext.getDatabasePath("${languageAlias}LanguageData.sqlite")
-        val hasData = dbFile.exists()
+        val hasData = dataHandler.hasLanguageData
         val bannerContainer = binding.root.findViewById<View>(R.id.empty_state_banner_container)
         val banner = binding.root.findViewById<TextView>(R.id.empty_state_banner)
         val downloadDataText =
@@ -550,6 +552,9 @@ abstract class GeneralKeyboardIME(
             }
             keyboardView?.invalidateAllKeys()
         }
+
+        // The editor and keyboard UI are ready for clipboard suggestions.
+        clipboardHandler.startMonitoring()
     }
 
     /**
@@ -1371,6 +1376,10 @@ abstract class GeneralKeyboardIME(
 
     override fun onClipboardSuggestionClicked() {
         clipboardHandler.onClipboardSuggestionClicked()
+    }
+
+    override fun onClipboardImageSuggestionDismissed() {
+        clipboardHandler.onClipboardImageSuggestionDismissed()
     }
 
     override fun hideClipboardSuggestionChip() {
