@@ -3,9 +3,9 @@ package be.scri.helpers.data
 
 import DataContract
 import android.database.sqlite.SQLiteDatabase
-import be.scri.data.remote.SqlIdentifier
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.StringUtils.isWordCapitalized
 
