@@ -17,8 +17,13 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
 - The Conjugate app no longer ships the keyboard translation database and dictionaries, making it about 124 MB smaller before compression ([#864](https://github.com/scribe-org/Scribe-Android/issues/864)).
 - Backups and device transfers now copy only your settings, leaving out downloaded verb data, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
+
+### ♻️ Code Refactoring
+
+- Standardized Kotlin log tags and preserved stack traces in error and warning logs where appropriate ([#906](https://github.com/scribe-org/Scribe-Android/issues/906)).
 
 ## Conjugate-Android v1.3.0
 
