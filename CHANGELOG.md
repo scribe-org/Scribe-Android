@@ -21,6 +21,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- The keyboard stops suggesting a copied image after you paste or dismiss it. Copying the image again brings the suggestion back ([#909](https://github.com/scribe-org/Scribe-Android/pull/909)).
 - Fixed a keyboard crash caused by incomplete local language databases. The keyboard remains usable and prompts users to download language data when the database contains no language data tables ([#899](https://github.com/scribe-org/Scribe-Android/issues/899)).
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
 - Fixed a `NullPointerException` crash when pressing Space on the symbols or numeric keyboard in editors where `getExtractedText()` returns `null` ([#902](https://github.com/scribe-org/Scribe-Android/issues/902)).
@@ -31,6 +32,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🎨 Design
 
+- The clipboard image paste label, accessibility description and error message now use Scribe-i18n translations ([#925](https://github.com/scribe-org/Scribe-Android/issues/925)).
 - The clipboard long-press menu shows pin and delete icons next to its options, and the Pin and Unpin labels are now localized through `Scribe-i18n` ([#885](https://github.com/scribe-org/Scribe-Android/issues/885)).
 
 ### ♻️ Code Refactoring
