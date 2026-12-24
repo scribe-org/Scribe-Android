@@ -86,6 +86,8 @@ class SuggestionUIHandler(
             }
             return
         }
+        // Dismiss the image before changing the underlying suggestion views.
+        uiManager.hideClipboardImageSuggestion()
         val hasLinguisticSuggestions = nounTypeSuggestion != null || isPlural || caseAnnotationSuggestion != null || ime.isSingularAndPlural
 
         val handled =
@@ -484,6 +486,7 @@ class SuggestionUIHandler(
      * — unlike the completions, it needs no lookup, so it should never lag.
      */
     fun updateTypedWordSuggestion(word: String?) {
+        uiManager.hideClipboardImageSuggestion()
         highlightedAutocompleteSuggestion = null
         typedWordForHighlight = word.orEmpty()
         if (ime.currentState != ScribeState.IDLE || word.isNullOrEmpty()) {
@@ -521,6 +524,7 @@ class SuggestionUIHandler(
             highlightedAutocompleteSuggestion = null
             return
         }
+        uiManager.hideClipboardImageSuggestion()
         highlightedAutocompleteSuggestion = highlightedSuggestion
 
         val completion1 = completions.getOrNull(0) ?: ""
