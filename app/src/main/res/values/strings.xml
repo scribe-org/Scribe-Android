@@ -14,6 +14,7 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <string name="app_update_required_for_data">Update the app to download the latest data.</string>
     <!-- Clipboard image suggestion strings. -->
     <string name="clipboard_paste_image">Paste image</string>
     <string name="clipboard_image_paste_failed">Could not paste image</string>

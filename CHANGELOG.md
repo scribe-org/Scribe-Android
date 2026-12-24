@@ -28,6 +28,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
 - The clipboard scrollbar sits next to the clips instead of drawing over them ([#886](https://github.com/scribe-org/Scribe-Android/issues/886)).
 - Backups and device transfers now copy only your settings, leaving out downloaded language data, dictionaries and clipboard history, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
+- Installed language data is no longer replaced when the server sends a newer major contract version than the app supports, and you are asked to update the app instead ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 
 ### 🎨 Design
 

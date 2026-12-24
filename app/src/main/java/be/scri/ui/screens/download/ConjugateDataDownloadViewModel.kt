@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
 import be.scri.data.remote.ConjugateDynamicDbHelper
+import be.scri.data.remote.ContractVersion
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
@@ -223,6 +224,13 @@ class ConjugateDataDownloadViewModel(
 
                     // Always download when forcing, or when update is available.
                     val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
+                    if (updateNeeded && ContractVersion.requiresAppUpdate(response.contract.version)) {
+                        val errorMsg =
+                            getApplication<Application>().getString(R.string.app_update_required_for_data)
+                        updateErrorState(key, errorMsg, errorFallbackState)
+                        return@launch
+                    }
+
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
                     val contractLoader = ContractDataLoader(getApplication())
                     val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
