@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.requireComplete
 import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -21,6 +22,7 @@ import be.scri.helpers.dataupdate.CONJUGATE_DATA_TABLES
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
 import be.scri.helpers.dataupdate.DataVersionComparator
+import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -126,7 +128,11 @@ class ConjugateDataDownloadViewModel(
         contractUpdatedAt: String?,
     ): String? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
+            val versions =
+                RetrofitClient.apiService
+                    .getDataVersion(langCode)
+                    .versions
+                    .orEmpty()
             DataVersionComparator.latestVersion(
                 DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
             ) ?: contractUpdatedAt
@@ -135,6 +141,9 @@ class ConjugateDataDownloadViewModel(
             contractUpdatedAt
         } catch (e: HttpException) {
             Log.w(TAG, "Data version request failed for $langCode: ${e.code()}")
+            contractUpdatedAt
+        } catch (e: JsonParseException) {
+            Log.w(TAG, "Unreadable data version for $langCode", e)
             contractUpdatedAt
         }
 
@@ -212,7 +221,7 @@ class ConjugateDataDownloadViewModel(
                     // Fetch API.
                     val response =
                         withTimeout(300_000) {
-                            RetrofitClient.apiService.getData(langCode)
+                            RetrofitClient.apiService.getData(langCode).requireComplete(langCode)
                         }
                     val serverLastUpdate = resolveServerTimestamp(langCode, response.contract.updatedAt)
 
@@ -290,6 +299,13 @@ class ConjugateDataDownloadViewModel(
                     val errorMsg = StringUtils.formatStringWithParams(template, e.code().toString())
                     updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: DateTimeParseException) {
+                    val errorMsg =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_error_invalid_response,
+                        )
+                    updateErrorState(key, errorMsg, errorFallbackState)
+                } catch (e: JsonParseException) {
+                    Log.w(TAG, "Unusable data response for $langCode", e)
                     val errorMsg =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_invalid_response,
@@ -424,7 +440,7 @@ class ConjugateDataDownloadViewModel(
             // Conjugate stores only the verbs table, so other tables' versions are not updates here.
             val hasUpdate =
                 DataVersionComparator
-                    .versionsForTables(response.versions, CONJUGATE_DATA_TABLES)
+                    .versionsForTables(response.versions.orEmpty(), CONJUGATE_DATA_TABLES)
                     .values
                     .any { serverDate -> isUpdateAvailable(localLastUpdate, serverDate) }
 
@@ -443,6 +459,9 @@ class ConjugateDataDownloadViewModel(
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
             Log.w(TAG, "Server error while checking updates for $key: ${e.code()}")
+        } catch (e: JsonParseException) {
+            failedUpdateCheckKeys.add(key)
+            Log.w(TAG, "Unreadable response while checking updates for $key", e)
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
             Log.w(TAG, "Database error while checking updates for $key", e)
