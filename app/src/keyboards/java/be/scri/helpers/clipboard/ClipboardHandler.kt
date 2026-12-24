@@ -91,7 +91,7 @@ class ClipboardHandler internal constructor(
                 Toast
                     .makeText(
                         ime.imeContext,
-                        R.string.clipboard_image_paste_failed,
+                        R.string.i18n_app_clipboard_image_paste_failed,
                         Toast.LENGTH_SHORT,
                     ).show()
             }

@@ -241,7 +241,7 @@ class ClipboardImageHandlerTest {
     }
 
     private fun assertPasteFailed() {
-        assertEquals(context.getString(R.string.clipboard_image_paste_failed), ShadowToast.getTextOfLatestToast())
+        assertEquals(context.getString(R.string.i18n_app_clipboard_image_paste_failed), ShadowToast.getTextOfLatestToast())
         assertEquals(View.GONE, binding.clipboardImageSuggestion.visibility)
         assertFalse(handler.hasNewClip)
     }
