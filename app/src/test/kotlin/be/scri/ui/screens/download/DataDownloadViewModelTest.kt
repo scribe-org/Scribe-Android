@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.ApiService
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
@@ -58,6 +59,7 @@ class DataDownloadViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        DownloadRetry.delaysMillis = emptyList()
         application = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
         sharedPreferencesEditor = mockk(relaxed = true)

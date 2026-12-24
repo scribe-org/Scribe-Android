@@ -4,6 +4,7 @@ package be.scri.helpers.data
 import DataContract
 import android.content.Context
 import android.util.Log
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.data.remote.SqlIdentifier
 import com.charleskorn.kaml.Yaml
@@ -179,7 +180,7 @@ class ContractDataLoader(
     suspend fun fetchContract(language: String): String? {
         val lang = language.lowercase()
         return try {
-            val content = RetrofitClient.apiService.getContract(lang).string()
+            val content = DownloadRetry.withBackoff { RetrofitClient.apiService.getContract(lang).string() }
             content.takeIf { isUsableContract(lang, it) }
         } catch (e: IOException) {
             Log.e(TAG, "Failed to download contract for $lang", e)
