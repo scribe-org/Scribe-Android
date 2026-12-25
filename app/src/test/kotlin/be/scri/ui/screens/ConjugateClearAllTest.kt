@@ -4,10 +4,13 @@ package be.scri.ui.screens
 
 import android.app.Application
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +20,7 @@ import be.scri.R
 import be.scri.ui.theme.ScribeTheme
 import be.scri.ui.theme.clearScribeColorCache
 import be.scri.ui.theme.scribeColorInt
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,16 +28,19 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class ConjugateClearAllTest {
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createEmptyComposeRule()
 
     private lateinit var application: Application
+    private var activityController: ActivityController<ComponentActivity>? = null
 
     @Before
     fun setUp() {
@@ -46,6 +53,19 @@ class ConjugateClearAllTest {
             .apply()
     }
 
+    @After
+    fun tearDown() {
+        activityController?.destroy()
+        activityController = null
+    }
+
+    private fun setContent(content: @Composable () -> Unit) {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        activityController = controller
+        controller.get().setContent(content = content)
+        composeTestRule.waitForIdle()
+    }
+
     @Test
     fun clearAllChip_Click_ShowsConfirmationAndCancelPreservesHistory() {
         val viewModel = ConjugateViewModel(application)
@@ -53,7 +73,7 @@ class ConjugateClearAllTest {
         val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
         val cancelLabel = application.getString(R.string.i18n_app_settings_option_cancel)
 
-        composeTestRule.setContent {
+        setContent {
             ScribeTheme(useDarkTheme = false) {
                 ConjugateScreen(
                     onNavigateToDownloadData = {},
@@ -80,7 +100,7 @@ class ConjugateClearAllTest {
         val clearAllLabel = application.getString(R.string.i18n_app__global_clear_all)
         val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
 
-        composeTestRule.setContent {
+        setContent {
             ScribeTheme(useDarkTheme = false) {
                 ConjugateScreen(
                     onNavigateToDownloadData = {},
