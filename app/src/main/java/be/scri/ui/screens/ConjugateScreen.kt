@@ -502,7 +502,7 @@ fun ConjugateScreen(
 
         if (showClearAllConfirmation) {
             ConfirmationDialog(
-                text = stringResource(R.string.conjugate_clear_all_confirmation),
+                text = stringResource(R.string.i18n_app_conjugate_clear_all_confirmation),
                 textConfirm = stringResource(R.string.i18n_app__global_clear_all),
                 textChange = stringResource(R.string.i18n_app_settings_option_cancel),
                 iconRes = R.drawable.ic_warning_vector,

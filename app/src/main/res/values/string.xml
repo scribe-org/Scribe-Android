@@ -104,6 +104,7 @@
     <string name="i18n.app.conjugate.choose_conjugation.all_tenses">All tenses</string>
     <string name="i18n.app.conjugate.choose_conjugation.select_tense">Select tense</string>
     <string name="i18n.app.conjugate.choose_conjugation.title">Choose a conjugation below</string>
+    <string name="i18n.app.conjugate.clear_all_confirmation">Are you sure you want to clear all recently conjugated verbs?</string>
     <string name="i18n.app.conjugate.data_not_present_in_wikidata">Data not present in Wikidata</string>
     <string name="i18n.app.conjugate.loading_tables">Loading conjugation tables...</string>
     <string name="i18n.app.conjugate.recently_conjugated.title">Recently conjugated</string>
@@ -273,4 +274,5 @@
     <string name="i18n.app.share.conjugate.share_via">Share Scribe Conjugate via...</string>
     <string name="i18n.app.share.keyboard.check_out">Check out Scribe!</string>
     <string name="i18n.app.share.keyboard.share_via">Share Scribe via...</string>
+    <string name="i18n.app.update_required_for_new_data">A new version of Scribe\'s language data API has been released with even more data! Please update your application to access the new API.</string>
 </resources>

@@ -78,8 +78,12 @@
     <string name="i18n.app.accessibility.back">वापस</string>
     <string name="i18n.app.accessibility.clear">साफ़ करें</string>
     <string name="i18n.app.accessibility.copy_conjugation">संयोजन कॉपी करें</string>
+    <string name="i18n.app.accessibility.globe_icon">ग्लोब आइकन</string>
     <string name="i18n.app.accessibility.go_to_chapter">{title} पर जाएं</string>
+    <string name="i18n.app.accessibility.keyboard_icon">कीबोर्ड आइकन</string>
     <string name="i18n.app.accessibility.leading_icon">अग्रणी आइकन</string>
+    <string name="i18n.app.accessibility.mic_icon">माइक्रोफोन आइकन</string>
+    <string name="i18n.app.accessibility.play_button">प्ले बटन</string>
     <string name="i18n.app.accessibility.right_arrow">दायां तीर</string>
     <string name="i18n.app.accessibility.search">खोजें</string>
     <string name="i18n.app.accessibility.wikimedia_logo">Wikimedia लोगो</string>
@@ -87,7 +91,11 @@
     <string name="i18n.app.clipboard.close_clipboard">क्लिपबोर्ड बंद करें</string>
     <string name="i18n.app.clipboard.copied_to_clipboard">क्लिपबोर्ड पर कॉपी किया गया</string>
     <string name="i18n.app.clipboard.copy_to_clipboard">क्लिपबोर्ड पर कॉपी करें</string>
+    <string name="i18n.app.clipboard.image_paste_failed">इमेज पेस्ट नहीं हो सकी</string>
+    <string name="i18n.app.clipboard.paste_image">इमेज पेस्ट करें</string>
+    <string name="i18n.app.clipboard.pin">पिन करें</string>
     <string name="i18n.app.clipboard.title">क्लिपबोर्ड</string>
+    <string name="i18n.app.clipboard.unpin">अनपिन करें</string>
     <string name="i18n.app.conjugate.app_hint_tooltip">क्रिया संयुग्मन शुरू करने के लिए नीचे दिए गए मेनू से क्रिया डेटा डाउनलोड करें।</string>
     <string name="i18n.app.conjugate.choose_conjugation.all_tenses">सभी काल</string>
     <string name="i18n.app.conjugate.choose_conjugation.select_tense">काल चुनें</string>
@@ -109,6 +117,7 @@
     <string name="i18n.app.download.error.no_network">इंटरनेट कनेक्शन नहीं है। कृपया कनेक्ट करें और फिर से प्रयास करें।</string>
     <string name="i18n.app.download.error.server">सर्वर त्रुटि: {code}</string>
     <string name="i18n.app.download.error.timeout">डाउनलोड का समय समाप्त हो गया</string>
+    <string name="i18n.app.download.error.update_check_failed">अपडेट चेक नहीं हो सका। कृपया फिर से कोशिश करें।</string>
     <string name="i18n.app.download.menu_option.conjugate_description">स्क्राइब संयोजन में नया डेटा जोड़ें।</string>
     <string name="i18n.app.download.menu_option.conjugate_download_data">क्रिया डेटा डाउनलोड करें</string>
     <string name="i18n.app.download.menu_option.conjugate_download_data_start">संयोजन शुरू करने के लिए डेटा डाउनलोड करें!</string>
@@ -120,6 +129,9 @@
     <string name="i18n.app.download.menu_ui.conjugate_data.download_success">{language} संयोजन डेटा सफलतापूर्वक डाउनलोड हो गया!</string>
     <string name="i18n.app.download.menu_ui.download_data.all_languages">सभी भाषाएँ</string>
     <string name="i18n.app.download.menu_ui.download_data.already_up_to_date">{language} डेटा अद्यतित है</string>
+    <string name="i18n.app.download.menu_ui.download_data.checking_updates">अपडेट चेक हो रहे हैं..।</string>
+    <string name="i18n.app.download.menu_ui.download_data.delete_confirmation">क्या आप {language} का डेटा डिलीट करना चाहते हैं?</string>
+    <string name="i18n.app.download.menu_ui.download_data.delete_success">{language} का डेटा सफलतापूर्वक डिलीट हो गया</string>
     <string name="i18n.app.download.menu_ui.download_data.download_success">{language} डेटा सफलतापूर्वक डाउनलोड हो गया!</string>
     <string name="i18n.app.download.menu_ui.download_data.downloading">डाउनलोड हो रहा है</string>
     <string name="i18n.app.download.menu_ui.download_data.generic_already_up_to_date">अद्यतित है!</string>
@@ -146,6 +158,9 @@
     <string name="i18n.app.installation.title">इंस्टॉलेशन</string>
     <string name="i18n.app.installation.title_alt_text">इंस्टॉलेशन टैब पर जाएं।</string>
     <string name="i18n.app.keyboard.change_keyboard_type">कीबोर्ड प्रकार बदलें</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_is_off">क्लिपबोर्ड बंद है</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_is_off_body">कॉपी किया गया टेक्स्ट सेव करने और दूसरे ऐप्स में पेस्ट करने के लिए क्लिपबोर्ड चालू करें।</string>
+    <string name="i18n.app.keyboard.clipboard.clipboard_turn_on">क्लिपबोर्ड चालू करें</string>
     <string name="i18n.app.keyboard.command_bar">कमांड बार</string>
     <string name="i18n.app.keyboard.scribe_key">Scribe की</string>
     <string name="i18n.app.keyboard.suggestion">सुझाव</string>
