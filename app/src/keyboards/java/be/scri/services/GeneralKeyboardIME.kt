@@ -80,6 +80,8 @@ abstract class GeneralKeyboardIME(
 
     override fun getInputConnection(): InputConnection? = getCurrentInputConnection()
 
+    override fun getEditorInfo(): EditorInfo? = currentInputEditorInfo
+
     override fun getImeResources(): Resources = resources
 
     override fun getImeWindow(): Dialog? = getWindow()
@@ -500,7 +502,6 @@ abstract class GeneralKeyboardIME(
         super.onStartInputView(editorInfo, restarting)
         // Refresh only if the language or data files changed while the keyboard was hidden.
         loadLanguageData()
-        clipboardHandler.startMonitoring()
         emojiAutoSuggestionEnabled = getIsEmojiSuggestionsEnabled(applicationContext, language)
         autoSuggestEmojis = null
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
@@ -552,6 +553,9 @@ abstract class GeneralKeyboardIME(
             }
             keyboardView?.invalidateAllKeys()
         }
+
+        // The editor and keyboard UI are ready for clipboard suggestions.
+        clipboardHandler.startMonitoring()
     }
 
     /**
@@ -1497,6 +1501,10 @@ abstract class GeneralKeyboardIME(
 
     override fun onClipboardSuggestionClicked() {
         clipboardHandler.onClipboardSuggestionClicked()
+    }
+
+    override fun onClipboardImageSuggestionDismissed() {
+        clipboardHandler.onClipboardImageSuggestionDismissed()
     }
 
     override fun hideClipboardSuggestionChip() {
