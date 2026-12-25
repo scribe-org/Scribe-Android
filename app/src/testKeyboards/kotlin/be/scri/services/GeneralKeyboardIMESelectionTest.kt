@@ -153,5 +153,55 @@ class GeneralKeyboardIMESelectionTest {
         verify(exactly = 0) { keyboardView.setShifted(any()) }
         verify(exactly = 0) { suggestionHandler.processEmojiSuggestions(any()) }
         verify { autocompletionHandler.clearAutocompleteIfActive() }
+        verify { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
+    }
+
+    @Test
+    fun onUpdateSelection_oneCharCursorMove_refreshesSuggestions() {
+        val spyIme = spyk(EnglishKeyboardIME())
+        val keyboard = mockk<KeyboardBase>(relaxed = true)
+        val keyboardView = mockk<KeyboardView>(relaxed = true)
+        val inputConnection = mockk<InputConnection>(relaxed = true)
+        val editorInfo = EditorInfo().apply { inputType = InputType.TYPE_CLASS_TEXT }
+
+        every { spyIme.currentInputEditorInfo } returns editorInfo
+        every { spyIme.currentInputConnection } returns inputConnection
+        every { inputConnection.getTextBeforeCursor(any(), 0) } returns "hello "
+        every { inputConnection.getTextAfterCursor(1, 0) } returns "w"
+        every { inputConnection.getCursorCapsMode(InputType.TYPE_CLASS_TEXT) } returns 0
+
+        spyIme.currentState = ScribeState.IDLE
+        spyIme.keyboardMode = spyIme.keyboardLetters
+        spyIme.keyboard = keyboard
+        spyIme.keyboardView = keyboardView
+        spyIme.uiManager = mockk<KeyboardUIManager>(relaxed = true)
+        spyIme.autocompletionHandler = autocompletionHandler
+        spyIme.suggestionHandler = suggestionHandler
+        every { spyIme.shiftHandler } returns ShiftHandler(spyIme)
+
+        spyIme.onUpdateSelection(7, 7, 6, 6, -1, -1)
+
+        verify { suggestionHandler.processLinguisticSuggestions("hello") }
+        verify { suggestionHandler.processWordSuggestions("hello") }
+        verify { suggestionHandler.processEmojiSuggestions("hello") }
+    }
+
+    @Test
+    fun syncSuggestionsForSelection_normalTyping_skipsDuplicateAutocompleteAndEmojiLookup() {
+        ime.syncSuggestionsForSelection(5, 5, "hello", InputType.TYPE_CLASS_TEXT, isCursorMove = false)
+
+        verify(exactly = 0) { autocompletionHandler.processAutocomplete(any()) }
+        verify(exactly = 0) { suggestionHandler.processEmojiSuggestions(any()) }
+    }
+
+    @Test
+    fun syncSuggestionsForSelection_spaceAfterSentenceEndingPunctuation_clearsSuggestions() {
+        ime.syncSuggestionsForSelection(7, 7, "Hello. ", InputType.TYPE_CLASS_TEXT, isCursorMove = true)
+
+        verify { autocompletionHandler.clearAutocompleteIfActive() }
+        verify { suggestionHandler.clearAllSuggestionsAndHideButtonUI() }
+        verify(exactly = 0) { suggestionHandler.processLinguisticSuggestions(any()) }
+        verify(exactly = 0) { suggestionHandler.processWordSuggestions(any()) }
+        verify(exactly = 0) { suggestionHandler.processEmojiSuggestions(any()) }
     }
 }

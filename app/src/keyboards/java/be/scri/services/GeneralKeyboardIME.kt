@@ -245,6 +245,7 @@ abstract class GeneralKeyboardIME(
     override var checkIfPluralWord: Boolean = false
     private var currentEnterKeyType: Int? = null
     internal var isNumericKeyboardActive: Boolean = false
+    private var skipNextSelectionSuggestionSync: Boolean = false
 
     internal val stateManager = KeyboardStateManager()
     override val themeManager = KeyboardThemeManager()
@@ -585,6 +586,8 @@ abstract class GeneralKeyboardIME(
             candidatesStart,
             candidatesEnd,
         )
+        val isFromOwnKeyEdit = skipNextSelectionSuggestionSync
+        skipNextSelectionSuggestionSync = false
         if (currentState != ScribeState.IDLE || !this::uiManager.isInitialized) return
 
         val editorInfo = currentInputEditorInfo
@@ -599,11 +602,6 @@ abstract class GeneralKeyboardIME(
                 0
             }
 
-        val isSingleStepEdit =
-            oldSelStart == oldSelEnd &&
-                newSelStart == newSelEnd &&
-                (newSelStart == oldSelStart + 1 || newSelStart == oldSelStart - 1)
-
         shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode, inputType)
         syncSuggestionsForSelection(
             selStart = newSelStart,
@@ -611,7 +609,7 @@ abstract class GeneralKeyboardIME(
             textBefore = textBefore,
             inputType = inputType,
             textAfter = textAfter,
-            isCursorMove = !isSingleStepEdit,
+            isCursorMove = !isFromOwnKeyEdit,
         )
     }
 
@@ -647,7 +645,7 @@ abstract class GeneralKeyboardIME(
                 autocompletionHandler.clearAutocompleteIfActive()
                 if (isCursorMove) {
                     val previousWord = trimmedBefore.split("\\s+".toRegex()).lastOrNull().orEmpty()
-                    if (previousWord.isNotEmpty() && previousWord.any { it.isLetterOrDigit() }) {
+                    if (previousWord.lastOrNull()?.isLetterOrDigit() == true) {
                         suggestionHandler.processLinguisticSuggestions(previousWord)
                         suggestionHandler.processWordSuggestions(previousWord)
                         suggestionHandler.processEmojiSuggestions(previousWord)
@@ -667,7 +665,7 @@ abstract class GeneralKeyboardIME(
         } else {
             if (isCursorInsideWord) {
                 autocompletionHandler.clearAutocomplete()
-            } else {
+            } else if (isCursorMove) {
                 autocompletionHandler.processAutocomplete(currentWord)
             }
             if (isCursorMove) {
@@ -742,6 +740,12 @@ abstract class GeneralKeyboardIME(
      * Handles key input from the keyboard. Delegates to specific handlers based on the key code.
      */
     override fun onKey(code: Int) {
+        val isTextEditKey =
+            (code > 0 || code == KeyboardBase.KEYCODE_DELETE) &&
+                code !in KeyboardBase.SCRIBE_VIEW_KEYS
+        if (currentState == ScribeState.IDLE && isTextEditKey) {
+            skipNextSelectionSuggestionSync = true
+        }
         keyHandler.handleKey(code, language)
     }
 
