@@ -14,5 +14,8 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <string name="emoji_search_hint">Search</string>
+    <string name="emoji_search_title">Search emoji</string>
+    <string name="emoji_search_no_results">No emoji found</string>
 </resources>
 

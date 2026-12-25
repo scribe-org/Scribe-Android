@@ -60,17 +60,40 @@ GeneralKeyboardIME.kt
                 android:src="@drawable/ic_arrow_left_vector"
                 />
 
-            <TextView
-                android:id="@+id/emoji_palette_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <LinearLayout
+                android:id="@+id/emoji_palette_search_bar"
+                android:layout_width="match_parent"
+                android:layout_height="34dp"
                 android:layout_centerVertical="true"
-                android:layout_marginStart="@dimen/medium_margin"
+                android:layout_marginStart="@dimen/small_margin"
+                android:layout_marginEnd="@dimen/medium_margin"
                 android:layout_toEndOf="@+id/emoji_palette_close"
-                android:ellipsize="end"
-                android:lines="1"
-                android:text="@string/emojis"
-                android:textSize="@dimen/big_text_size" />
+                android:background="@drawable/emoji_search_bar_bg_light"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <ImageView
+                    android:id="@+id/emoji_palette_search_icon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@string/emoji_search_hint"
+                    android:src="@drawable/ic_search_vector" />
+
+                <TextView
+                    android:id="@+id/emoji_palette_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/small_margin"
+                    android:ellipsize="end"
+                    android:lines="1"
+                    android:text="@string/emoji_search_hint"
+                    android:textSize="15sp" />
+
+            </LinearLayout>
 
         </RelativeLayout>
 
@@ -146,6 +169,115 @@ GeneralKeyboardIME.kt
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
+
+    <!-- Container for inline emoji search (shown above keyboard_view during EMOJI_SEARCH) -->
+    <LinearLayout
+        android:id="@+id/emoji_search_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/emoji_search_header"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/toolbar_height"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/emoji_search_back"
+                android:layout_width="@dimen/toolbar_icon_height"
+                android:layout_height="@dimen/toolbar_icon_height"
+                android:layout_marginStart="@dimen/medium_margin"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/emojis"
+                android:padding="@dimen/small_margin"
+                android:src="@drawable/ic_arrow_left_vector" />
+
+            <TextView
+                android:id="@+id/emoji_search_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:ellipsize="end"
+                android:lines="1"
+                android:text="@string/emoji_search_title"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/emoji_search_results_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/small_margin"
+                android:paddingEnd="@dimen/small_margin" />
+
+            <TextView
+                android:id="@+id/emoji_search_empty_text"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:text="@string/emoji_search_no_results"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/emoji_search_input_bar"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginStart="@dimen/medium_margin"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="@dimen/medium_margin"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/emoji_search_bar_bg_light"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp">
+
+            <ImageView
+                android:id="@+id/emoji_search_input_icon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/emoji_search_hint"
+                android:src="@drawable/ic_search_vector" />
+
+            <TextView
+                android:id="@+id/emoji_search_query"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/small_margin"
+                android:layout_weight="1"
+                android:ellipsize="start"
+                android:hint="@string/emoji_search_hint"
+                android:singleLine="true"
+                android:textSize="15sp" />
+
+            <ImageButton
+                android:id="@+id/emoji_search_clear"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/delete"
+                android:padding="4dp"
+                android:src="@drawable/ic_clear_vector"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+    </LinearLayout>
 
     <!-- ================================================================================= -->
     <!--  Container for the "IDLE" and "SELECT_COMMAND" state (previously from

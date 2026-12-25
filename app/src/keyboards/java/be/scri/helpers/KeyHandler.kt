@@ -368,6 +368,7 @@ class KeyHandler(
                 ScribeState.TRANSLATE,
                 ScribeState.CONJUGATE,
                 ScribeState.PLURAL,
+                ScribeState.EMOJI_SEARCH,
                 -> true
 
                 // use command bar for actual commands

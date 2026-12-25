@@ -41,6 +41,7 @@ import be.scri.helpers.AutoGridLayoutManager
 import be.scri.helpers.EMOJI_SPEC_FILE_PATH
 import be.scri.helpers.EmojiAdapter
 import be.scri.helpers.EmojiData
+import be.scri.helpers.EmojiSearchHelper
 import be.scri.helpers.KeyboardBase
 import be.scri.helpers.KeyboardLanguageMappingConstants.conjugatePlaceholder
 import be.scri.helpers.KeyboardLanguageMappingConstants.emojiCategoryHeaders
@@ -100,6 +101,12 @@ class KeyboardUIManager(
             replaceKeyword: Boolean,
         )
 
+        fun onEmojiSearchOpened() {}
+
+        fun onEmojiSearchClosed() {}
+
+        fun onEmojiSearchQueryChanged(query: String) {}
+
         fun onSuggestionClicked(suggestion: String)
 
         fun getKeyboardLayoutXML(): Int
@@ -145,6 +152,15 @@ class KeyboardUIManager(
     var pluralBtn: Button? = binding.pluralBtn
     var floatBtn: Button? = null
     var separatorFloat: View? = null
+    var supportedEmojiSet: Set<String> = emptySet()
+        private set
+
+    private var cachedEmojiSearchData: Map<String, EmojiData> = emptyMap()
+
+    private var emojiSearchAdapter: EmojiAdapter? = null
+
+    private var currentEmojiSearchResults: List<String> = emptyList()
+
     var emojiBtnPhone1: Button? = binding.emojiBtnPhone1
     var emojiSpacePhone: View? = binding.emojiSpacePhone
     var emojiBtnPhone2: Button? = binding.emojiBtnPhone2
@@ -309,6 +325,16 @@ class KeyboardUIManager(
                     declensionOutput,
                     currentDeclensionSubNodes,
                 )
+            }
+
+            ScribeState.EMOJI_SEARCH -> {
+                binding.emojiPaletteHolder.visibility = View.GONE
+                binding.emojiSearchContainer.visibility = View.VISIBLE
+                binding.keyboardView.visibility = View.VISIBLE
+                binding.commandOptionsBar.visibility = View.GONE
+                binding.toolbarBar.visibility = View.GONE
+                binding.invalidInfoBar.visibility = View.GONE
+                binding.conjugateGridContainer.visibility = View.GONE
             }
         }
 
@@ -1190,6 +1216,16 @@ class KeyboardUIManager(
         }
         binding.emojiPaletteClose.setColorFilter(if (isDarkMode) Color.WHITE else Color.BLACK)
 
+        val searchBarBg =
+            if (isDarkMode) R.drawable.emoji_search_bar_bg_dark else R.drawable.emoji_search_bar_bg_light
+        val searchHintColor = ContextCompat.getColor(context, R.color.nav_item_grey)
+        binding.emojiPaletteSearchBar.setBackgroundResource(searchBarBg)
+        binding.emojiPaletteSearchIcon.setColorFilter(searchHintColor)
+        binding.emojiPaletteLabel.setTextColor(searchHintColor)
+        binding.emojiPaletteSearchBar.setOnClickListener {
+            showEmojiSearch()
+        }
+
         binding.emojiPaletteModeChange.setOnClickListener {
             hideEmojiPalette()
         }
@@ -1216,7 +1252,12 @@ class KeyboardUIManager(
                 }
 
             android.os.Handler(android.os.Looper.getMainLooper()).post {
+                cachedEmojiSearchData = emojis.associateBy { it.emoji }
+                supportedEmojiSet = cachedEmojiSearchData.keys
                 setupEmojiAdapter(emojis, language)
+                if (binding.emojiSearchContainer.visibility == View.VISIBLE) {
+                    listener.onEmojiSearchQueryChanged(binding.emojiSearchQuery.text.toString())
+                }
             }
         }.start()
     }
@@ -1347,12 +1388,106 @@ class KeyboardUIManager(
         }
     }
 
+    fun showEmojiSearch() {
+        val isDarkMode = getIsDarkModeOrNot(context)
+        val textColor = if (isDarkMode) Color.WHITE else Color.BLACK
+        val hintColor = ContextCompat.getColor(context, R.color.nav_item_grey)
+        val searchBarBg =
+            if (isDarkMode) R.drawable.emoji_search_bar_bg_dark else R.drawable.emoji_search_bar_bg_light
+
+        binding.emojiPaletteHolder.visibility = View.GONE
+        binding.emojiSearchContainer.visibility = View.VISIBLE
+        binding.keyboardView.visibility = View.VISIBLE
+        binding.commandOptionsBar.visibility = View.GONE
+        binding.toolbarBar.visibility = View.GONE
+        binding.invalidInfoBar.visibility = View.GONE
+        binding.conjugateGridContainer.visibility = View.GONE
+
+        binding.emojiSearchBack.setColorFilter(textColor)
+        binding.emojiSearchBack.setOnClickListener {
+            listener.onEmojiSearchClosed()
+        }
+        binding.emojiSearchTitle.setTextColor(textColor)
+        binding.emojiSearchEmptyText.setTextColor(hintColor)
+        binding.emojiSearchInputBar.setBackgroundResource(searchBarBg)
+        binding.emojiSearchInputIcon.setColorFilter(hintColor)
+        binding.emojiSearchQuery.setTextColor(textColor)
+        binding.emojiSearchQuery.setHintTextColor(hintColor)
+        binding.emojiSearchClear.setColorFilter(hintColor)
+        binding.emojiSearchClear.setOnClickListener {
+            listener.onEmojiSearchQueryChanged("")
+        }
+
+        if (binding.emojiSearchResultsList.layoutManager == null) {
+            binding.emojiSearchResultsList.layoutManager =
+                androidx.recyclerview.widget.LinearLayoutManager(
+                    context,
+                    androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL,
+                    false,
+                )
+        }
+        if (emojiSearchAdapter == null) {
+            emojiSearchAdapter =
+                EmojiAdapter(context, emptyList()) { emojiData ->
+                    listener.onEmojiSelected(emojiData.emoji, replaceKeyword = false)
+                }
+            binding.emojiSearchResultsList.adapter = emojiSearchAdapter
+        }
+
+        listener.onEmojiSearchOpened()
+    }
+
+    fun updateEmojiSearchResults(
+        query: String,
+        emojiKeywords: Map<String, List<String>>?,
+    ) {
+        binding.emojiSearchQuery.text = query
+        binding.emojiSearchClear.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
+
+        val recentEmojis = getRecentEmojis(context)
+        val matched =
+            EmojiSearchHelper.searchEmojis(
+                query = query,
+                emojiKeywords = emojiKeywords,
+                supportedEmojis = supportedEmojiSet,
+                recentEmojis = recentEmojis,
+            )
+        currentEmojiSearchResults = matched
+
+        val items =
+            matched.map { emojiChar ->
+                val data =
+                    cachedEmojiSearchData[emojiChar]
+                        ?: EmojiData(category = "search", emoji = emojiChar, variants = emptyList())
+                EmojiAdapter.Item.Emoji(data)
+            }
+        emojiSearchAdapter?.updateItems(items)
+
+        val showEmpty = items.isEmpty() && query.isNotBlank()
+        binding.emojiSearchEmptyText.visibility = if (showEmpty) View.VISIBLE else View.GONE
+        binding.emojiSearchResultsList.visibility = if (showEmpty) View.GONE else View.VISIBLE
+        if (items.isNotEmpty()) {
+            binding.emojiSearchResultsList.scrollToPosition(0)
+        }
+    }
+
+    fun getFirstEmojiSearchResult(): String? = currentEmojiSearchResults.firstOrNull()
+
+    fun hideEmojiSearch() {
+        binding.emojiSearchContainer.visibility = View.GONE
+        binding.emojiSearchQuery.text = ""
+        binding.emojiSearchClear.visibility = View.GONE
+        binding.emojiSearchEmptyText.visibility = View.GONE
+        currentEmojiSearchResults = emptyList()
+    }
+
     /**
      * Hides the emoji palette and restores the normal keyboard view and command options bar.
      * Called when the user taps the close button, the ABC button, or finishes emoji selection.
      */
     fun hideEmojiPalette() {
         binding.emojiPaletteHolder.visibility = View.GONE
+        binding.emojiSearchContainer.visibility = View.GONE
         binding.keyboardView.visibility = View.VISIBLE
         binding.commandOptionsBar.visibility = View.VISIBLE
         binding.toolbarBar.visibility = View.GONE
