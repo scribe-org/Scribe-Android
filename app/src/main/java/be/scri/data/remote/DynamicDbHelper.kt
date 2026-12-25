@@ -18,6 +18,10 @@ class DynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}LanguageData.sqlite", null, 1) {
+    private companion object {
+        private const val TAG = "SCRIBE_DB"
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         // Tables are created dynamically via syncDatabase from API contract.
     }
@@ -43,7 +47,7 @@ class DynamicDbHelper(
 
             response.contract.fields.forEach { (tableName, columns) ->
                 if (!SqlIdentifier.isValid(tableName) || columns.keys.any { !SqlIdentifier.isValid(it) }) {
-                    Log.w("SCRIBE_DB", "Skipping table with an unsupported name: $tableName")
+                    Log.w(TAG, "Skipping table with an unsupported name: $tableName")
                     return@forEach
                 }
                 val colDefinition = columns.keys.joinToString(", ") { "${SqlIdentifier.quote(it)} TEXT" }
@@ -57,7 +61,7 @@ class DynamicDbHelper(
 
             response.data.forEach { (tableName, rows) ->
                 if (tableName !in createdTables) {
-                    Log.w("SCRIBE_DB", "Skipping data for a table that was not created: $tableName")
+                    Log.w(TAG, "Skipping data for a table that was not created: $tableName")
                     return@forEach
                 }
                 val cv = ContentValues()
@@ -73,7 +77,7 @@ class DynamicDbHelper(
             }
             db.setTransactionSuccessful()
         } catch (e: SQLiteException) {
-            Log.e("SCRIBE_DB", "Error during insert: ${e.message}")
+            Log.e(TAG, "Error during insert", e)
             throw e
         } finally {
             db.endTransaction()

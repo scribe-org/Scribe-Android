@@ -17,8 +17,10 @@ data class DownloadViewModelConfig(
     @StringRes
     val downloadSuccessResId: Int,
     val primaryDbSuffix: String,
+    /** Suffix of the companion database; only checked to decide whether the shared contract file can be deleted. */
     val secondaryDbSuffix: String,
     val logTag: String,
+    /** Table names to consider when checking for updates; `null` means every table counts towards updates. */
     val dataTables: Set<String>? = null,
     val syncDatabase: (Application, String, DataResponse) -> Unit,
 )

@@ -165,23 +165,44 @@ abstract class BaseDataDownloadViewModel(
     ) {
         downloadSemaphore.acquire()
         try {
+            val serverVersion = fetchServerTimestamp(langCode)
+            val alreadyCurrent =
+                !forceDownload &&
+                    DataVersionComparator.isValid(serverVersion) &&
+                    !isUpdateAvailable(localLastUpdate, serverVersion)
             val response =
-                withTimeout(DOWNLOAD_TIMEOUT_MS) {
-                    RetrofitClient.apiService.getData(langCode)
+                if (alreadyCurrent) {
+                    null
+                } else {
+                    withTimeout(DOWNLOAD_TIMEOUT_MS) {
+                        RetrofitClient.apiService.getData(langCode)
+                    }
                 }
-            val serverLastUpdate = resolveServerTimestamp(langCode, response.contract.updatedAt)
+            val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
             // Comparator treats a bad timestamp as "not newer", which would skip the download.
             if (!forceDownload && !DataVersionComparator.isValid(serverLastUpdate)) {
                 throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
             }
 
-            val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
-            if (updateNeeded) {
+            // Always download when forcing, or when update is available.
+            val updateNeeded =
+                response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
+            // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
+            val contractLoader = ContractDataLoader(getApplication())
+            val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
+            if (response != null && newContract != null) {
                 config.syncDatabase(getApplication(), langCode, response)
             }
 
-            if (!ensureContractReady(langCode, updateNeeded)) {
+            val contractReady =
+                if (updateNeeded) {
+                    newContract != null && contractLoader.saveContract(langCode, newContract)
+                } else {
+                    contractLoader.loadOrDownloadContract(langCode) != null
+                }
+
+            if (!contractReady) {
                 val template = getApplication<Application>().getString(R.string.i18n_app_download_error_server)
                 val errorMsg = StringUtils.formatStringWithParams(template, "Contract download failed")
                 updateErrorState(key, errorMsg, errorFallbackState)
@@ -212,18 +233,6 @@ abstract class BaseDataDownloadViewModel(
         } finally {
             downloadSemaphore.release()
             coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
-        }
-    }
-
-    private suspend fun ensureContractReady(
-        langCode: String,
-        updateNeeded: Boolean,
-    ): Boolean {
-        val contractLoader = ContractDataLoader(getApplication())
-        return if (updateNeeded) {
-            contractLoader.downloadAndSaveContract(langCode)
-        } else {
-            contractLoader.loadOrDownloadContract(langCode) != null
         }
     }
 
@@ -347,6 +356,7 @@ abstract class BaseDataDownloadViewModel(
 
         try {
             val response = RetrofitClient.apiService.getDataVersion(langCode)
+            // Restrict to configured tables (e.g. Conjugate only stores the verbs table).
             val versionsToCheck =
                 config.dataTables?.let { tables ->
                     DataVersionComparator.versionsForTables(response.versions, tables)
@@ -368,13 +378,13 @@ abstract class BaseDataDownloadViewModel(
             }
         } catch (e: IOException) {
             failedUpdateCheckKeys.add(key)
-            Log.w(config.logTag, "Network error while checking updates for $key: ${e.message}")
+            Log.w(config.logTag, "Network error while checking updates for $key", e)
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
             Log.w(config.logTag, "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
-            Log.w(config.logTag, "Database error while checking updates for $key: ${e.message}")
+            Log.w(config.logTag, "Database error while checking updates for $key", e)
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }
@@ -511,25 +521,22 @@ abstract class BaseDataDownloadViewModel(
 
     /**
      * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
-     * The contract's `updated_at` only has a date, so it is the fallback when that request fails.
+     * Returns `null` if that request fails.
      */
-    private suspend fun resolveServerTimestamp(
-        langCode: String,
-        contractUpdatedAt: String?,
-    ): String? =
+    private suspend fun fetchServerTimestamp(langCode: String): String? =
         try {
             val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
             val relevantVersions =
                 config.dataTables?.let { tables ->
                     DataVersionComparator.versionsForTables(versions, tables)
                 } ?: versions
-            DataVersionComparator.latestVersion(relevantVersions) ?: contractUpdatedAt
+            DataVersionComparator.latestVersion(relevantVersions)
         } catch (e: IOException) {
-            Log.w(config.logTag, "Could not fetch data version for $langCode: ${e.message}")
-            contractUpdatedAt
+            Log.w(config.logTag, "Could not fetch data version for $langCode", e)
+            null
         } catch (e: HttpException) {
             Log.w(config.logTag, "Data version request failed for $langCode: ${e.code()}")
-            contractUpdatedAt
+            null
         }
 
     private fun showToast(msg: String) {

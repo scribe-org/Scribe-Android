@@ -75,6 +75,7 @@ class KeyboardBase {
      * Constants for keyboard layouts and the function to retrieve them.
      */
     companion object {
+        private const val TAG = "KeyboardBase"
         private const val TAG_KEYBOARD = "Keyboard"
         private const val TAG_ROW = "Row"
         private const val TAG_KEY = "Key"
@@ -589,7 +590,7 @@ class KeyboardBase {
 
                         TAG_KEY -> {
                             if (currentRow == null) {
-                                Log.e("KeyboardBase", "Key element found outside of a Row tag at line ${parser.lineNumber}")
+                                Log.e(TAG, "Key element found outside of a Row tag at line ${parser.lineNumber}")
                                 continue
                             }
                             inKey = true
@@ -657,9 +658,9 @@ class KeyboardBase {
                 }
             }
         } catch (e: XmlPullParserException) {
-            Log.e("KeyboardBase", "XML Parsing error: ${e.message}")
+            Log.e(TAG, "XML Parsing error", e)
         } catch (e: IOException) {
-            Log.e("KeyboardBase", "I/O error: ${e.message}")
+            Log.e(TAG, "I/O error", e)
         }
 
         if (rowToAdjust != null && widthToRedistribute > 0) {
