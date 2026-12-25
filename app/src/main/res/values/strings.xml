@@ -14,5 +14,6 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <string name="conjugate_clear_all_confirmation">Are you sure you want to clear all recently conjugated verbs?</string>
 </resources>
 

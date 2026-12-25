@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🎨 Design
+
+- Styled the Conjugate `Clear all` button in red with a trashcan icon matching the download screen's delete button, and added a confirmation dialog before clearing recently conjugated verbs ([#931](https://github.com/scribe-org/Scribe-Android/issues/931)).
+
 ### 🐛 Bug Fixes
 
 - A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
