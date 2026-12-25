@@ -4,10 +4,13 @@ package be.scri.ui.screens
 
 import android.app.Application
 import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -15,12 +18,15 @@ import be.scri.R
 import be.scri.ui.theme.ScribeTheme
 import be.scri.ui.theme.clearScribeColorCache
 import be.scri.ui.theme.scribeColorScheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /**
@@ -30,10 +36,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class ConjugateScreenTest {
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createEmptyComposeRule()
 
     private lateinit var context: Context
     private lateinit var viewModel: ConjugateViewModel
+    private var activityController: ActivityController<ComponentActivity>? = null
 
     @Before
     fun setUp() {
@@ -47,12 +54,25 @@ class ConjugateScreenTest {
         viewModel = ConjugateViewModel(context as Application)
     }
 
+    @After
+    fun tearDown() {
+        activityController?.destroy()
+        activityController = null
+    }
+
+    private fun setContent(content: @Composable () -> Unit) {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        activityController = controller
+        controller.get().setContent(content = content)
+        composeTestRule.waitForIdle()
+    }
+
     @Test
     fun playButtonIsRemovedAndClearButtonResetsSearchQuery() {
         val playDesc = context.getString(R.string.i18n_app_accessibility_play_button)
         val clearDesc = context.getString(R.string.i18n_app_accessibility_clear)
 
-        composeTestRule.setContent {
+        setContent {
             ScribeTheme(useDarkTheme = false) {
                 ConjugateScreen(
                     onNavigateToDownloadData = {},
@@ -86,7 +106,7 @@ class ConjugateScreenTest {
         val playDesc = context.getString(R.string.i18n_app_accessibility_play_button)
         val clearDesc = context.getString(R.string.i18n_app_accessibility_clear)
 
-        composeTestRule.setContent {
+        setContent {
             ScribeTheme(useDarkTheme = true) {
                 ConjugateScreen(
                     onNavigateToDownloadData = {},
