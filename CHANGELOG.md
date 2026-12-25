@@ -32,7 +32,6 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🎨 Design
 
-- The clipboard image paste label, accessibility description and error message now use Scribe-i18n translations ([#925](https://github.com/scribe-org/Scribe-Android/issues/925)).
 - The clipboard long-press menu shows pin and delete icons next to its options, and the Pin and Unpin labels are now localized through `Scribe-i18n` ([#885](https://github.com/scribe-org/Scribe-Android/issues/885)).
 
 ### ♻️ Code Refactoring
