@@ -247,6 +247,7 @@ abstract class GeneralKeyboardIME(
     override var checkIfPluralWord: Boolean = false
     private var currentEnterKeyType: Int? = null
     internal var isNumericKeyboardActive: Boolean = false
+    private var skipNextSelectionSuggestionSync: Boolean = false
 
     internal val stateManager = KeyboardStateManager()
     override val themeManager = KeyboardThemeManager()
@@ -569,6 +570,114 @@ abstract class GeneralKeyboardIME(
         moveToIdleState()
     }
 
+    /**
+     * Syncs auto-capitalization and suggestion/autocompletion state when the cursor or selection
+     * changes in the target editor.
+     */
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(
+            oldSelStart,
+            oldSelEnd,
+            newSelStart,
+            newSelEnd,
+            candidatesStart,
+            candidatesEnd,
+        )
+        val isFromOwnKeyEdit = skipNextSelectionSuggestionSync
+        skipNextSelectionSuggestionSync = false
+        if (currentState != ScribeState.IDLE || !this::uiManager.isInitialized) return
+
+        val editorInfo = currentInputEditorInfo
+        val inputConnection = currentInputConnection
+        val textBefore = inputConnection?.getTextBeforeCursor(TEXT_LENGTH, 0)?.toString()
+        val textAfter = inputConnection?.getTextAfterCursor(1, 0)?.toString()
+        val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+        val cursorCapsMode =
+            if (inputType != InputType.TYPE_NULL && inputConnection != null) {
+                inputConnection.getCursorCapsMode(inputType)
+            } else {
+                0
+            }
+
+        shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode, inputType)
+        syncSuggestionsForSelection(
+            selStart = newSelStart,
+            selEnd = newSelEnd,
+            textBefore = textBefore,
+            inputType = inputType,
+            textAfter = textAfter,
+            isCursorMove = !isFromOwnKeyEdit,
+        )
+    }
+
+    /**
+     * Refreshes or clears autocompletions and emoji/linguistic suggestions for the current
+     * selection state.
+     */
+    internal fun syncSuggestionsForSelection(
+        selStart: Int,
+        selEnd: Int,
+        textBefore: String?,
+        inputType: Int,
+        textAfter: String? = null,
+        isCursorMove: Boolean = true,
+    ) {
+        if (!this::autocompletionHandler.isInitialized || !this::suggestionHandler.isInitialized) return
+
+        if (SensitiveInputHelper.isSensitiveInput(inputType) ||
+            selStart != selEnd ||
+            textBefore.isNullOrEmpty()
+        ) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            return
+        }
+
+        if (textBefore.last().isWhitespace()) {
+            val trimmedBefore = textBefore.trim()
+            if (trimmedBefore.isEmpty()) {
+                autocompletionHandler.clearAutocomplete()
+                suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            } else {
+                autocompletionHandler.clearAutocompleteIfActive()
+                if (isCursorMove) {
+                    val previousWord = trimmedBefore.split("\\s+".toRegex()).lastOrNull().orEmpty()
+                    if (previousWord.lastOrNull()?.isLetterOrDigit() == true) {
+                        suggestionHandler.processLinguisticSuggestions(previousWord)
+                        suggestionHandler.processWordSuggestions(previousWord)
+                        suggestionHandler.processEmojiSuggestions(previousWord)
+                    } else {
+                        suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+                    }
+                }
+            }
+            return
+        }
+
+        val currentWord = textBefore.trim().split("\\s+".toRegex()).lastOrNull()
+        val isCursorInsideWord = textAfter?.firstOrNull()?.isLetter() == true
+        if (currentWord.isNullOrEmpty() || !currentWord.last().isLetterOrDigit()) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        } else {
+            if (isCursorInsideWord) {
+                autocompletionHandler.clearAutocomplete()
+            } else if (isCursorMove) {
+                autocompletionHandler.processAutocomplete(currentWord)
+            }
+            if (isCursorMove) {
+                suggestionHandler.processEmojiSuggestions(currentWord)
+            }
+        }
+    }
+
     // MARK: OnKeyboardActionListener
 
     /**
@@ -635,6 +744,12 @@ abstract class GeneralKeyboardIME(
      * Handles key input from the keyboard. Delegates to specific handlers based on the key code.
      */
     override fun onKey(code: Int) {
+        val isTextEditKey =
+            (code > 0 || code == KeyboardBase.KEYCODE_DELETE) &&
+                code !in KeyboardBase.SCRIBE_VIEW_KEYS
+        if (currentState == ScribeState.IDLE && isTextEditKey) {
+            skipNextSelectionSuggestionSync = true
+        }
         keyHandler.handleKey(code, language)
     }
 
@@ -1259,7 +1374,12 @@ abstract class GeneralKeyboardIME(
         isPlural: Boolean,
         caseAnnotationSuggestion: MutableList<String>?,
         wordSuggestions: List<String>?,
-    ) = suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    ) {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    }
 
     override fun updateTypedWordSuggestion(word: String?) = suggestionUIHandler.updateTypedWordSuggestion(word)
 
@@ -1326,7 +1446,12 @@ abstract class GeneralKeyboardIME(
         emojis: MutableList<String>?,
     ) = uiManager.updateEmojiSuggestion(currentState, enabled, emojis)
 
-    override fun disableAutoSuggest() = uiManager.disableAutoSuggest(language)
+    override fun disableAutoSuggest() {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        uiManager.disableAutoSuggest(language)
+    }
 
     // MARK: Floating Keyboard Integration
 
