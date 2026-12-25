@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="i18n._global.about_scribe">Om Scribe</string>
-    <string name="i18n._global.android_changelog"></string>
     <string name="i18n._global.available_data">Tillgänglig Data</string>
     <string name="i18n._global.blog_posts">Blogginlägg</string>
-    <string name="i18n._global.changelog"></string>
     <string name="i18n._global.data_extraction">Dataextrahering</string>
     <string name="i18n._global.data_server">Dataserver</string>
     <string name="i18n._global.keyboard_apps">Tangentboards-appar</string>
