@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🎨 Design
+
+- Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
+
 ### 🐛 Bug Fixes
 
 - A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
