@@ -50,7 +50,7 @@ class ConjugateClearAllTest {
     fun clearAllChip_Click_ShowsConfirmationAndCancelPreservesHistory() {
         val viewModel = ConjugateViewModel(application)
         val clearAllLabel = application.getString(R.string.i18n_app__global_clear_all)
-        val confirmPrompt = application.getString(R.string.conjugate_clear_all_confirmation)
+        val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
         val cancelLabel = application.getString(R.string.i18n_app_settings_option_cancel)
 
         composeTestRule.setContent {
@@ -78,7 +78,7 @@ class ConjugateClearAllTest {
     fun clearAllConfirmation_Confirm_ClearsRecentlyConjugatedVerbs() {
         val viewModel = ConjugateViewModel(application)
         val clearAllLabel = application.getString(R.string.i18n_app__global_clear_all)
-        val confirmPrompt = application.getString(R.string.conjugate_clear_all_confirmation)
+        val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
 
         composeTestRule.setContent {
             ScribeTheme(useDarkTheme = false) {
