@@ -460,7 +460,7 @@ GeneralKeyboardIME.kt
             android:layout_marginEnd="@dimen/small_margin"
             android:clickable="true"
             android:clipToOutline="true"
-            android:contentDescription="@string/clipboard_paste_image"
+            android:contentDescription="@string/i18n.app.clipboard.paste_image"
             android:focusable="true"
             android:foreground="?android:attr/selectableItemBackground"
             android:gravity="center_vertical"
@@ -490,7 +490,7 @@ GeneralKeyboardIME.kt
                 android:fontFamily="sans-serif-medium"
                 android:importantForAccessibility="no"
                 android:maxLines="1"
-                android:text="@string/clipboard_paste_image"
+                android:text="@string/i18n.app.clipboard.paste_image"
                 android:textSize="@dimen/normal_text_size" />
 
             <ImageView
