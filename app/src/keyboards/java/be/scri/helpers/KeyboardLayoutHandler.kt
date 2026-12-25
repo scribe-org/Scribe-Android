@@ -29,8 +29,44 @@ class KeyboardLayoutHandler(
         when (ime.keyboardMode) {
             ime.keyboardSymbols -> getPrimarySymbolKeyboardLayoutXML()
             ime.keyboardSymbolShift -> R.xml.keys_symbols_shift
-            else -> ime.getKeyboardLayoutXML()
+            else -> getActiveLetterKeyboardLayoutXML()
         }
+
+    /**
+     * Resolves the letter keyboard XML for the current state. During [ScribeState.TRANSLATE],
+     * switches to the configured translation source language's layout (matching Scribe-iOS).
+     */
+    fun getActiveLetterKeyboardLayoutXML(): Int =
+        if (ime.currentState == ScribeState.TRANSLATE) {
+            getTranslationSourceLayoutXML()
+        } else {
+            ime.getKeyboardLayoutXML()
+        }
+
+    /**
+     * Resolves the letter keyboard XML for the active keyboard's translation source language,
+     * falling back to the current keyboard's own layout when the source language matches or
+     * is unrecognized.
+     */
+    fun getTranslationSourceLayoutXML(): Int {
+        val sourceLanguage = PreferencesHelper.getTranslationSourceLanguage(ime.imeContext, ime.language)
+        if (sourceLanguage.equals(ime.language, ignoreCase = true)) {
+            return ime.getKeyboardLayoutXML()
+        }
+        val smallestWidthDp = ime.getImeResources().configuration.smallestScreenWidthDp
+        val isTablet = smallestWidthDp >= TABLET_SMALLEST_WIDTH_DP
+        val isPeriodAndCommaEnabled =
+            PreferencesHelper.getEnablePeriodAndCommaABC(ime.imeContext, sourceLanguage) ||
+                ime.isSearchBar()
+        val isAccentCharacterDisabled =
+            PreferencesHelper.getIsAccentCharacterDisabled(ime.imeContext, sourceLanguage)
+        return resolveLetterLayoutXML(
+            language = sourceLanguage,
+            isTablet = isTablet,
+            isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+            isAccentCharacterDisabled = isAccentCharacterDisabled,
+        ) ?: ime.getKeyboardLayoutXML()
+    }
 
     /**
      * Resolves the primary symbol or numeric layout XML resource ID.
@@ -112,12 +148,159 @@ class KeyboardLayoutHandler(
         }
 
         if (xmlId == R.xml.keys_symbols) {
-            ime.uiManager.setupCurrencySymbol(ime.language)
+            val currencyLanguage =
+                if (ime.currentState == ScribeState.TRANSLATE) {
+                    PreferencesHelper.getTranslationSourceLanguage(ime.imeContext, ime.language)
+                } else {
+                    ime.language
+                }
+            ime.uiManager.setupCurrencySymbol(currencyLanguage)
         }
         ime.keyboardView?.invalidateAllKeys()
     }
 
     companion object {
+        private const val TABLET_SMALLEST_WIDTH_DP = 600
+
+        /**
+         * Resolves the letter keyboard layout XML resource ID for [language], respecting
+         * tablet, period/comma, and accent character preferences.
+         *
+         * @return The matching XML resource ID, or null if [language] is unsupported.
+         */
+        fun resolveLetterLayoutXML(
+            language: String,
+            isTablet: Boolean,
+            isPeriodAndCommaEnabled: Boolean,
+            isAccentCharacterDisabled: Boolean,
+        ): Int? =
+            when (language) {
+                "English" -> {
+                    resolveSimpleLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        tablet = R.xml.keys_letters_english_tablet,
+                        withPeriodComma = R.xml.keys_letters_english,
+                        withoutPeriodComma = R.xml.keys_letters_english_without_period_and_comma,
+                    )
+                }
+
+                "French" -> {
+                    resolveSimpleLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        tablet = R.xml.keys_letters_french_tablet,
+                        withPeriodComma = R.xml.keys_letters_french,
+                        withoutPeriodComma = R.xml.keys_letter_french_without_period_and_comma,
+                    )
+                }
+
+                "German" -> {
+                    resolveAccentedLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        isAccentCharacterDisabled = isAccentCharacterDisabled,
+                        tablet = R.xml.keys_letters_german_tablet,
+                        default = R.xml.keys_letters_german,
+                        noPeriodComma = R.xml.keys_letter_german_without_period_and_comma,
+                        noAccent = R.xml.keys_letter_german_without_accent_characters,
+                        noAccentNoPeriodComma = R.xml.keys_letter_german_without_accent_characters_and_without_period_and_comma,
+                    )
+                }
+
+                "Italian" -> {
+                    resolveSimpleLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        tablet = R.xml.keys_letters_italian_tablet,
+                        withPeriodComma = R.xml.keys_letters_italian,
+                        withoutPeriodComma = R.xml.keys_letter_italian_without_period_and_comma,
+                    )
+                }
+
+                "Portuguese" -> {
+                    resolveSimpleLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        tablet = R.xml.keys_letters_portuguese_tablet,
+                        withPeriodComma = R.xml.keys_letters_portuguese,
+                        withoutPeriodComma = R.xml.keys_letters_portuguese_without_period_and_comma,
+                    )
+                }
+
+                "Russian" -> {
+                    resolveSimpleLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        tablet = R.xml.keys_letters_russian_tablet,
+                        withPeriodComma = R.xml.keys_letters_russian,
+                        withoutPeriodComma = R.xml.keys_letters_russian_without_period_and_comma,
+                    )
+                }
+
+                "Spanish" -> {
+                    resolveAccentedLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        isAccentCharacterDisabled = isAccentCharacterDisabled,
+                        tablet = R.xml.keys_letters_spanish_tablet,
+                        default = R.xml.keys_letters_spanish,
+                        noPeriodComma = R.xml.keys_letter_spanish_without_period_and_comma,
+                        noAccent = R.xml.keys_letter_spanish_without_accent_character,
+                        noAccentNoPeriodComma = R.xml.keys_letter_spanish_without_accent_characters_and_without_period_and_comma,
+                    )
+                }
+
+                "Swedish" -> {
+                    resolveAccentedLayoutXML(
+                        isTablet = isTablet,
+                        isPeriodAndCommaEnabled = isPeriodAndCommaEnabled,
+                        isAccentCharacterDisabled = isAccentCharacterDisabled,
+                        tablet = R.xml.keys_letters_swedish_tablet,
+                        default = R.xml.keys_letters_swedish,
+                        noPeriodComma = R.xml.keys_letter_swedish_without_period_and_comma,
+                        noAccent = R.xml.keys_letter_swedish_without_accent_characters,
+                        noAccentNoPeriodComma = R.xml.keys_letter_swedish_without_accent_characters_and_without_period_and_comma,
+                    )
+                }
+
+                else -> {
+                    null
+                }
+            }
+
+        private fun resolveSimpleLayoutXML(
+            isTablet: Boolean,
+            isPeriodAndCommaEnabled: Boolean,
+            tablet: Int,
+            withPeriodComma: Int,
+            withoutPeriodComma: Int,
+        ): Int =
+            when {
+                isTablet -> tablet
+                isPeriodAndCommaEnabled -> withPeriodComma
+                else -> withoutPeriodComma
+            }
+
+        @Suppress("LongParameterList")
+        private fun resolveAccentedLayoutXML(
+            isTablet: Boolean,
+            isPeriodAndCommaEnabled: Boolean,
+            isAccentCharacterDisabled: Boolean,
+            tablet: Int,
+            default: Int,
+            noPeriodComma: Int,
+            noAccent: Int,
+            noAccentNoPeriodComma: Int,
+        ): Int =
+            when {
+                isTablet -> tablet
+                isAccentCharacterDisabled && !isPeriodAndCommaEnabled -> noAccentNoPeriodComma
+                !isAccentCharacterDisabled && isPeriodAndCommaEnabled -> default
+                isAccentCharacterDisabled && isPeriodAndCommaEnabled -> noAccent
+                else -> noPeriodComma
+            }
+
         /**
          * Returns true if the given [inputType] requires a numeric keyboard layout.
          */

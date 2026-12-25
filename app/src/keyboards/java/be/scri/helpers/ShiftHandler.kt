@@ -93,7 +93,7 @@ class ShiftHandler(
                 ime.getPrimarySymbolKeyboardLayoutXML()
             } else {
                 ime.keyboardMode = ime.keyboardLetters
-                ime.getKeyboardLayoutXML()
+                ime.getActiveLetterKeyboardLayoutXML()
             }
         ime.keyboard =
             keyboardFactory(context, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())

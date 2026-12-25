@@ -225,6 +225,10 @@ interface KeyboardIMEContext {
 
     fun recreateKeyboard()
 
+    fun isSearchBar(): Boolean = false
+
+    fun getActiveLetterKeyboardLayoutXML(): Int = getKeyboardLayoutXML()
+
     fun setBackDisposition(disposition: Int)
 
     fun applyNavBarColor()

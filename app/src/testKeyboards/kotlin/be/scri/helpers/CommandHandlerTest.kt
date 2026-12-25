@@ -63,4 +63,17 @@ class CommandHandlerTest {
         verify { inputConnection.commitText("translated text ", 1) }
         verify { ime.moveToIdleState() }
     }
+
+    @Test
+    fun handlePluralOrTranslateState_emptyTranslation_setsInvalidAndRecreatesKeyboard() {
+        every { ime.currentState } returns ScribeState.TRANSLATE
+        every { ime.language } returns "German"
+        every { ime.getTranslation("German", "unknownword") } returns ""
+
+        handler.handlePluralOrTranslateState("unknownword", inputConnection)
+
+        verify { ime.stateManager.setInvalidState(ScribeState.TRANSLATE) }
+        verify { ime.refreshUI() }
+        verify { ime.recreateKeyboard() }
+    }
 }
