@@ -362,7 +362,14 @@ private fun TenseGroupGridSection(
                         )
                     }
 
-                    val chunkedForms = forms.chunked(2)
+                    val rowCount = (forms.size + 1) / 2
+                    val chunkedForms =
+                        List(rowCount) { rowIndex ->
+                            listOfNotNull(
+                                forms.getOrNull(rowIndex),
+                                forms.getOrNull(rowIndex + rowCount),
+                            )
+                        }
                     chunkedForms.forEachIndexed { rowIndex, pair ->
                         Row(
                             modifier =
