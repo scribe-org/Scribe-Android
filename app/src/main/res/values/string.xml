@@ -95,6 +95,8 @@
     <string name="i18n.app.clipboard.close_clipboard">Close clipboard</string>
     <string name="i18n.app.clipboard.copied_to_clipboard">Copied to clipboard</string>
     <string name="i18n.app.clipboard.copy_to_clipboard">Copy to clipboard</string>
+    <string name="i18n.app.clipboard.image_paste_failed">Could not paste image</string>
+    <string name="i18n.app.clipboard.paste_image">Paste image</string>
     <string name="i18n.app.clipboard.pin">Pin</string>
     <string name="i18n.app.clipboard.title">Clipboard</string>
     <string name="i18n.app.clipboard.unpin">Unpin</string>

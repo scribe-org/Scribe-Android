@@ -34,6 +34,13 @@ class ClipboardMonitor(
     private var isMonitoring = false
     private var imageLookupJob: Job? = null
 
+    // Keep only the last handled clip in memory across input sessions.
+    private var lastHandledImage: ClipboardImage? = null
+
+    fun markImageHandled(image: ClipboardImage) {
+        lastHandledImage = image
+    }
+
     private val listener =
         ClipboardManager.OnPrimaryClipChangedListener {
             if (isMonitoring) resolveCurrentClip(processText = true)
@@ -46,6 +53,8 @@ class ClipboardMonitor(
             clipboardManager.removePrimaryClipChangedListener(listener)
             clipboardManager.addPrimaryClipChangedListener(listener)
             isMonitoring = true
+            // Refresh images copied while the keyboard was closed without adding text to history.
+            resolveCurrentClip(processText = false)
         } catch (e: SecurityException) {
             Log.e(TAG, "Failed to add primary clip changed listener", e)
         }
@@ -84,6 +93,9 @@ class ClipboardMonitor(
 
         // Clear the previous image while the provider resolves the new clipboard URI.
         onImageClip(null)
+        val handled = lastHandledImage
+        if (handled?.uri == uri && handled.timestamp == clip.description.timestamp) return
+
         imageLookupJob =
             scope.launch {
                 // A content provider may be slow to respond. Keep this IPC off the UI thread.
@@ -160,10 +172,6 @@ class ClipboardMonitor(
 
     /** Revalidates the clipboard image when the user explicitly requests a paste. */
     fun currentImage(): ClipboardImage? = readCurrentClip()?.let(::getClipboardImage)
-
-    fun refreshImageSuggestion() {
-        if (isMonitoring) resolveCurrentClip(processText = false)
-    }
 
     fun cancelImageLookup() {
         imageLookupJob?.cancel()
