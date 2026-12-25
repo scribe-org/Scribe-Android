@@ -9,6 +9,8 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.text.InputType
 import android.text.Layout
 import android.text.Spannable
@@ -29,6 +31,7 @@ import androidx.annotation.ColorInt
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.GridLayoutManager
 import be.scri.R
@@ -56,6 +59,10 @@ import be.scri.models.ScribeState
 import be.scri.services.GeneralKeyboardIME
 import be.scri.ui.theme.scribeColorInt
 import be.scri.views.KeyboardView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.bumptech.glide.load.resource.bitmap.FitCenter
+import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 
 private const val SUB_SELECTION_LABEL_TEXT_SIZE_RATIO = 0.8f
 private const val MAX_FORM_COUNT_2X1 = 2
@@ -126,6 +133,8 @@ class KeyboardUIManager(
 
         fun onClipboardSuggestionClicked()
 
+        fun onClipboardImageSuggestionDismissed()
+
         fun onDeclensionNodeClicked(node: DeclensionNode)
 
         fun onGridPageChanged()
@@ -176,6 +185,8 @@ class KeyboardUIManager(
     private var lastEnterKeyType: Int? = null
     private var lastKeyboardWidth: Int? = null
     private var isWithinInputSession: Boolean = false
+    private var clipboardImageHiddenViews: List<View> = emptyList()
+    private var clipboardImageBarVisibility: Int = View.GONE
 
     init {
         setupClickListeners()
@@ -199,6 +210,7 @@ class KeyboardUIManager(
         binding.scribeKeyClose.setOnClickListener { listener.onCloseClicked() }
 
         binding.clipboardSuggestionChip.setOnClickListener { listener.onClipboardSuggestionClicked() }
+        binding.clipboardImageSuggestion.setOnClickListener { listener.onClipboardSuggestionClicked() }
 
         // Info button listener for INVALID state.
         binding.ivInfo.setOnClickListener { showInvalidInfo() }
@@ -249,6 +261,9 @@ class KeyboardUIManager(
         currentDeclensionSubNodes: List<DeclensionNode>? = null,
     ) {
         val isUserDarkMode = getIsDarkModeOrNot(context)
+
+        // Restore the bar before updating its visibility for the current state.
+        hideClipboardImageSuggestion()
 
         when (currentState) {
             ScribeState.IDLE -> {
@@ -1043,6 +1058,7 @@ class KeyboardUIManager(
         isAutoSuggestEnabled: Boolean,
         autoSuggestEmojis: MutableList<String>?,
     ) {
+        hideClipboardImageSuggestion()
         if (currentState != ScribeState.IDLE) {
             setupDefaultButtonVisibility()
             return
@@ -1172,6 +1188,7 @@ class KeyboardUIManager(
      * Loads emojis from the emoji spec file on a background thread and populates the grid.
      */
     fun showEmojiPalette(language: String) {
+        hideClipboardImageSuggestion()
         binding.keyboardView.post {
             val keyboardHeight = binding.keyboardView.measuredHeight
             val toolbarHeight =
@@ -1525,6 +1542,7 @@ class KeyboardUIManager(
      * Disables all auto-suggestions and resets the suggestion buttons to their default, inactive state.
      */
     fun disableAutoSuggest(language: String) {
+        hideClipboardImageSuggestion()
         val isNumericKeyboard = listener.getCurrentKeyboardLayoutXML() == R.xml.keys_numeric
 
         binding.translateBtnRight.visibility = View.INVISIBLE
@@ -1729,7 +1747,71 @@ class KeyboardUIManager(
         binding.separator6.visibility = View.GONE
     }
 
+    /** Displays a temporary thumbnail for the image on the clipboard. */
+    fun showClipboardImageSuggestion(uri: Uri) {
+        if (!PreferencesHelper.getIsClipboardEnabled(context)) return
+
+        // Replace the suggestions beside the Scribe key for as long as the image is offered.
+        if (binding.clipboardImageSuggestion.visibility != View.VISIBLE) {
+            clipboardImageBarVisibility = binding.commandOptionsBar.visibility
+            clipboardImageHiddenViews =
+                binding.commandOptionsBar.children
+                    .filter {
+                        it != binding.clipboardImageSuggestion &&
+                            (it != binding.scribeKeyOptions || clipboardImageBarVisibility != View.VISIBLE) &&
+                            it.visibility == View.VISIBLE
+                    }.toList()
+            clipboardImageHiddenViews.forEach {
+                it.visibility = if (it == binding.scribeKeyOptions) View.GONE else View.INVISIBLE
+            }
+            // Clipboard images can still be pasted before downloading language data.
+            binding.commandOptionsBar.visibility = View.VISIBLE
+        }
+
+        val isDarkMode = getIsDarkModeOrNot(context)
+        val textColor = context.scribeColorInt(R.color.scribe_text, dark = isDarkMode)
+        binding.clipboardImageSuggestion.background =
+            GradientDrawable().apply {
+                cornerRadius = context.resources.getDimension(R.dimen.shape_corner_small)
+                setColor(context.scribeColorInt(R.color.scribe_key, dark = isDarkMode))
+                setStroke(
+                    context.resources.getDimensionPixelSize(R.dimen.shape_border_width),
+                    context.scribeColorInt(R.color.scribe_keyboard_border, dark = isDarkMode),
+                )
+            }
+        binding.clipboardImageLabel.setTextColor(textColor)
+        binding.clipboardImageAction.imageTintList = ColorStateList.valueOf(textColor)
+        binding.clipboardImageSuggestion.visibility = View.VISIBLE
+
+        val placeholder = ContextCompat.getDrawable(context, R.drawable.ic_clipboard_vector)?.mutate()
+        placeholder?.setTint(textColor)
+
+        // Load the thumbnail asynchronously without retaining it in Glide's cache.
+        Glide
+            .with(binding.clipboardImagePreview)
+            .load(uri)
+            .diskCacheStrategy(DiskCacheStrategy.NONE)
+            .skipMemoryCache(true)
+            .transform(FitCenter(), RoundedCorners(context.resources.getDimensionPixelSize(R.dimen.shape_corner_extra_small)))
+            .placeholder(placeholder)
+            .error(placeholder)
+            .into(binding.clipboardImagePreview)
+    }
+
+    /** Clears the thumbnail when its suggestion is dismissed. */
+    internal fun hideClipboardImageSuggestion() {
+        if (binding.clipboardImageSuggestion.visibility == View.VISIBLE) {
+            binding.clipboardImageSuggestion.visibility = View.GONE
+            Glide.with(binding.clipboardImagePreview).clear(binding.clipboardImagePreview)
+            clipboardImageHiddenViews.forEach { it.visibility = View.VISIBLE }
+            clipboardImageHiddenViews = emptyList()
+            binding.commandOptionsBar.visibility = clipboardImageBarVisibility
+            listener.onClipboardImageSuggestionDismissed()
+        }
+    }
+
     fun hideClipboardSuggestionChip() {
+        hideClipboardImageSuggestion()
         if (binding.clipboardSuggestionChip.visibility == View.VISIBLE) {
             binding.clipboardSuggestionChip.visibility = View.GONE
             binding.translateBtn.visibility = View.VISIBLE
@@ -1741,6 +1823,7 @@ class KeyboardUIManager(
     }
 
     fun showClipboardPanel() {
+        hideClipboardImageSuggestion()
         binding.clipboardPanelHolder.visibility = View.VISIBLE
         keyboardView.visibility = View.INVISIBLE
         binding.commandOptionsBar.visibility = View.INVISIBLE
