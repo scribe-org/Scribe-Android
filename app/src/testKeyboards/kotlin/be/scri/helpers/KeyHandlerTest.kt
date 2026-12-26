@@ -6,6 +6,7 @@ import android.view.inputmethod.InputConnection
 import be.scri.models.ScribeState
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
@@ -30,6 +31,43 @@ class KeyHandlerTest {
     @After
     fun tearDown() {
         unmockkAll()
+    }
+
+    @Test
+    fun handleKey_sensitiveInput_doesNotAddSpaceAfterPunctuation() {
+        mockkObject(PreferencesHelper)
+        every { PreferencesHelper.getAutoSpaceAfterPunctuationPreference(any(), "English") } returns true
+        every { ime.isSensitiveInput } returns true
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("st", "t!")
+
+        keyHandler.handleKey('!'.code, "English")
+
+        verify { ime.handleElseCondition('!'.code, any(), false) }
+        verify(exactly = 0) { inputConnection.commitText(" ", 1) }
+    }
+
+    @Test
+    fun handleKey_sensitiveInput_preservesExplicitSpaceBeforePunctuation() {
+        mockkObject(PreferencesHelper)
+        every { PreferencesHelper.getAutoSpaceAfterPunctuationPreference(any(), "English") } returns true
+        every { ime.isSensitiveInput } returns true
+        every { inputConnection.getTextBeforeCursor(2, 0) } returns "! "
+
+        keyHandler.handleKey('?'.code, "English")
+
+        verify(exactly = 0) { inputConnection.deleteSurroundingText(1, 0) }
+    }
+
+    @Test
+    fun handleKey_regularInput_addsSpaceAfterPunctuation() {
+        mockkObject(PreferencesHelper)
+        every { PreferencesHelper.getAutoSpaceAfterPunctuationPreference(any(), "English") } returns true
+        every { ime.isSensitiveInput } returns false
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("st", "t!")
+
+        keyHandler.handleKey('!'.code, "English")
+
+        verify { inputConnection.commitText(" ", 1) }
     }
 
     @Test
