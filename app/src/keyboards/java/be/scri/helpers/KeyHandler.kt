@@ -379,7 +379,7 @@ class KeyHandler(
         val isAutoSpaceEnabled =
             !isCommandBarActive &&
                 isPunctuation &&
-                !ime.isSensitiveInput &&
+                !SensitiveInputHelper.isPasswordInput(ime.getEditorInfo()?.inputType ?: 0) &&
                 PreferencesHelper.getAutoSpaceAfterPunctuationPreference(ime.imeContext, language)
 
         if (isAutoSpaceEnabled) {
