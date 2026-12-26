@@ -72,8 +72,8 @@ fun ConjugateScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = Dimensions.PaddingMedium)
-                    .padding(vertical = Dimensions.PaddingLarge)
-                    .verticalScroll(scrollState),
+                    .verticalScroll(scrollState)
+                    .padding(vertical = Dimensions.PaddingLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (searchQuery.isEmpty()) {
