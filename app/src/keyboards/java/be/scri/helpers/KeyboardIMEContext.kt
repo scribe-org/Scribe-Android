@@ -5,6 +5,7 @@ package be.scri.helpers
 import android.app.Dialog
 import android.content.Context
 import android.content.res.Resources
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import be.scri.databinding.InputMethodViewBinding
 import be.scri.helpers.ui.KeyboardThemeManager
@@ -32,6 +33,9 @@ interface KeyboardIMEContext {
     val scribeLanguage: ScribeLanguage
 
     fun getInputConnection(): InputConnection?
+
+    /** Returns information about the editor currently receiving input. */
+    fun getEditorInfo(): EditorInfo?
 
     fun getImeResources(): Resources
 

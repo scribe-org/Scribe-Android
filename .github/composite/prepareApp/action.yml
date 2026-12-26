@@ -24,17 +24,10 @@ runs:
             distribution: "zulu"
             java-version: 17
 
-      - name: Cache Gradle
-        uses: actions/cache@v4
-        env:
-          ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: "true"
-        with:
-          path: | 
-                  ~/.gradle/caches
-                  ~/.gradle/wrapper  
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-                ${{ runner.os }}-gradle-   
+      # Saves a separate Gradle cache for each job from main and restores it in pull requests,
+      # so that dependencies aren't downloaded from Maven Central on every run.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Install Android NDK
         shell: bash
