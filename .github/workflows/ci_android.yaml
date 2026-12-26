@@ -15,6 +15,7 @@ on:
       - "app/src/**"
       - "scripts/**"
       - ".github/workflows/ci_android.yaml"
+      - ".github/composite/**"
   push:
     branches:
       - main
@@ -26,6 +27,7 @@ on:
       - "app/src/**"
       - "scripts/**"
       - ".github/workflows/ci_android.yaml"
+      - ".github/composite/**"
 
 permissions:
   pull-requests: write

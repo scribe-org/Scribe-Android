@@ -39,6 +39,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Standardized Kotlin log tags and preserved stack traces in error and warning logs where appropriate ([#906](https://github.com/scribe-org/Scribe-Android/issues/906)).
 
+### ✅ Tests
+
+- CI caches Gradle with the official `setup-gradle` action so that each job keeps its own dependencies, which avoids the 429 responses from Maven Central ([#939](https://github.com/scribe-org/Scribe-Android/issues/939)).
+
 ### ♻️ Code Refactoring
 
 - Data managers now quote dynamic table and column names with `SqlIdentifier` for consistency, and `PluralFormsManager` and `GenderDataManager` have unit tests ([#811](https://github.com/scribe-org/Scribe-Android/issues/811)).
