@@ -21,6 +21,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Scribe no longer adds or removes spaces around punctuation or turns double-space into a period in password fields ([#945](https://github.com/scribe-org/Scribe-Android/issues/945)).
+- The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
 - The keyboard stops suggesting a copied image after you paste or dismiss it. Copying the image again brings the suggestion back ([#909](https://github.com/scribe-org/Scribe-Android/pull/909)).
 - Fixed a keyboard crash caused by incomplete local language databases. The keyboard remains usable and prompts users to download language data when the database contains no language data tables ([#899](https://github.com/scribe-org/Scribe-Android/issues/899)).
 - Fixed key press popup background and Wikidata info icon tint in dark mode ([#767](https://github.com/scribe-org/Scribe-Android/issues/767)).
@@ -31,6 +33,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Backups and device transfers now copy only your settings, leaving out downloaded language data, dictionaries and clipboard history, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
 - A download that would leave language tables empty or unchanged now fails and keeps your existing data, instead of being reported as completed ([#871](https://github.com/scribe-org/Scribe-Android/issues/871)).
 - Downloading a language now checks the data version first, so the full dataset is no longer downloaded and then discarded when you are already up to date ([#868](https://github.com/scribe-org/Scribe-Android/issues/868)).
+- The bundled translation database is now copied safely, so an interrupted copy can no longer leave translations broken, and it is refreshed when the app is updated ([#865](https://github.com/scribe-org/Scribe-Android/issues/865)).
 
 ### 🎨 Design
 
@@ -39,6 +42,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ♻️ Code Refactoring
 
 - Standardized Kotlin log tags and preserved stack traces in error and warning logs where appropriate ([#906](https://github.com/scribe-org/Scribe-Android/issues/906)).
+
+### ✅ Tests
+
+- CI caches Gradle with the official `setup-gradle` action so that each job keeps its own dependencies, which avoids the 429 responses from Maven Central ([#939](https://github.com/scribe-org/Scribe-Android/issues/939)).
 
 ### ♻️ Code Refactoring
 

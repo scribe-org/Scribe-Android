@@ -1018,6 +1018,19 @@ class KeyboardUIManagerTest {
     }
 
     @Test
+    fun getCurrencyPopupSymbols_leavesOutTheSymbolOnTheKey() {
+        assertEquals("$£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("€"))
+        assertEquals("€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("$"))
+        assertEquals("$€£¥¢", KeyboardUIManager.getCurrencyPopupSymbols("₽"))
+    }
+
+    @Test
+    fun getCurrencyPopupSymbols_multiCharacterSymbol_keepsAllSymbols() {
+        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("kr"))
+        assertEquals("$€£¥₽¢", KeyboardUIManager.getCurrencyPopupSymbols("R$"))
+    }
+
+    @Test
     fun `INVALID state tints ivInfo with dark_scribe_blue in dark mode and you_primary_color in light mode`() {
         val sharedPrefs = context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE)
         sharedPrefs

@@ -1003,6 +1003,8 @@ class KeyboardUIManager(
     fun setupCurrencySymbol(language: String) {
         val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(context, language)
         keyboardView.setKeyLabel(currencySymbol, "", KeyboardBase.CODE_CURRENCY)
+        keyboard?.mKeys?.firstOrNull { it?.code == KeyboardBase.CODE_CURRENCY }?.popupCharacters =
+            getCurrencyPopupSymbols(currencySymbol)
     }
 
     /**
@@ -1741,4 +1743,16 @@ class KeyboardUIManager(
         val nodeToOpen: DeclensionNode? = null,
         val hasLabel: Boolean = false,
     )
+
+    companion object {
+        /** The symbols offered when long-pressing the currency key. */
+        private const val CURRENCY_POPUP_SYMBOLS = "$€£₹¥₩₽¢"
+
+        /**
+         * Returns the long-press symbols for the currency key, leaving out the symbol already on the key.
+         *
+         * @param currentSymbol The symbol shown on the currency key.
+         */
+        internal fun getCurrencyPopupSymbols(currentSymbol: String): String = CURRENCY_POPUP_SYMBOLS.filterNot { it.toString() == currentSymbol }
+    }
 }

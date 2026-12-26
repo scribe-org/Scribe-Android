@@ -67,7 +67,9 @@ class SpaceKeyProcessor(
             return
         }
 
-        val periodOnDoubleTapEnabled = PreferencesHelper.getEnablePeriodOnSpaceBarDoubleTap(context = ime.imeContext, ime.language)
+        val periodOnDoubleTapEnabled =
+            !SensitiveInputHelper.isPasswordInput(ime.getEditorInfo()?.inputType ?: 0) &&
+                PreferencesHelper.getEnablePeriodOnSpaceBarDoubleTap(context = ime.imeContext, ime.language)
         val ic = ime.getInputConnection() ?: return
         val wordBeforeSpace = ime.getLastWordBeforeCursor()
 

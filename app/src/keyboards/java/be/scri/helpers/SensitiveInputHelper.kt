@@ -27,12 +27,16 @@ object SensitiveInputHelper {
      * Returns true if [inputType] is a password field or a text field that asks for no suggestions.
      * In these fields the typed word, autocompletions and suggestions are not shown.
      */
-    fun isSensitiveInput(inputType: Int): Boolean {
+    fun isSensitiveInput(inputType: Int): Boolean =
+        isPasswordInput(inputType) ||
+            ((inputType and TYPE_MASK_CLASS) == TYPE_CLASS_TEXT && (inputType and TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0)
+
+    fun isPasswordInput(inputType: Int): Boolean {
         val inputClass = inputType and TYPE_MASK_CLASS
         val variation = inputType and TYPE_MASK_VARIATION
         return when (inputClass) {
             TYPE_CLASS_TEXT -> {
-                variation in textPasswordVariations || (inputType and TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0
+                variation in textPasswordVariations
             }
 
             TYPE_CLASS_NUMBER -> {
