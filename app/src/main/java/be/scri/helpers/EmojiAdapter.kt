@@ -3,9 +3,19 @@ package be.scri.helpers
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import be.scri.R
 
@@ -14,15 +24,19 @@ import be.scri.R
  *
  * @param context The application context.
  * @param items The list of items to display, either categories or emojis.
- * @param itemClick Callback invoked when the user taps an emoji.
+ * @param categoryHeaders Localized header titles keyed by category name.
+ * @param isDarkMode Whether the keyboard is currently in dark mode (for the variant popup theme).
+ * @param itemClick Callback invoked when the user taps an emoji or chooses a variant.
  */
 class EmojiAdapter(
     val context: Context,
     var items: List<Item>,
     val categoryHeaders: Map<String, String> = emptyMap(),
-    val itemClick: (emoji: EmojiData) -> Unit,
+    private val isDarkMode: Boolean = false,
+    val itemClick: (emoji: EmojiData, selectedEmoji: String) -> Unit,
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
     private val layoutInflater = LayoutInflater.from(context)
+    private var activeVariantPopup: PopupWindow? = null
 
     override fun onCreateViewHolder(
         parent: ViewGroup,
@@ -71,24 +85,159 @@ class EmojiAdapter(
      */
     @SuppressLint("NotifyDataSetChanged")
     fun updateItems(emojiItems: List<Item>) {
+        dismissVariantPopup()
         items = emojiItems
         notifyDataSetChanged()
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        dismissVariantPopup()
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
+    fun dismissVariantPopup() {
+        activeVariantPopup?.dismiss()
+        activeVariantPopup = null
+    }
+
+    private fun refreshMatchingBaseEmoji(baseEmoji: String) {
+        items.forEachIndexed { index, item ->
+            if (item is Item.Emoji && item.emojiData.emoji == baseEmoji) {
+                notifyItemChanged(index)
+            }
+        }
+    }
+
+    private fun showVariantPopup(
+        anchor: View,
+        emojiData: EmojiData,
+        currentSelection: String,
+    ) {
+        dismissVariantPopup()
+
+        val density = context.resources.displayMetrics.density
+        val cellSizePx = context.resources.getDimensionPixelSize(R.dimen.emoji_item_size)
+        val paddingPx = (POPUP_PADDING_DP * density).toInt()
+        val cornerRadiusPx = POPUP_CORNER_RADIUS_DP * density
+        val highlightCornerRadiusPx = VARIANT_HIGHLIGHT_CORNER_RADIUS_DP * density
+
+        val bgColor =
+            ContextCompat.getColor(
+                context,
+                if (isDarkMode) R.color.dark_key_color else R.color.light_key_color,
+            )
+        val highlightColor =
+            ColorUtils.setAlphaComponent(
+                ContextCompat.getColor(context, R.color.theme_scribe_blue),
+                VARIANT_HIGHLIGHT_ALPHA,
+            )
+
+        val container =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
+                background =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = cornerRadiusPx
+                        setColor(bgColor)
+                    }
+                elevation = POPUP_ELEVATION_DP * density
+            }
+
+        val allVariants = listOf(emojiData.emoji) + emojiData.variants
+        val popup =
+            PopupWindow(
+                container,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true,
+            )
+        popup.isOutsideTouchable = true
+        popup.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        popup.elevation = POPUP_ELEVATION_DP * density
+        popup.setOnDismissListener {
+            if (activeVariantPopup === popup) {
+                activeVariantPopup = null
+            }
+        }
+
+        allVariants.forEach { variant ->
+            val variantView =
+                TextView(context).apply {
+                    text = variant
+                    textSize = VARIANT_TEXT_SIZE_SP
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(cellSizePx, cellSizePx)
+                    if (variant == currentSelection) {
+                        background =
+                            GradientDrawable().apply {
+                                shape = GradientDrawable.RECTANGLE
+                                cornerRadius = highlightCornerRadiusPx
+                                setColor(highlightColor)
+                            }
+                    }
+                    setOnClickListener {
+                        EmojiSkinToneHelper.savePreferredEmoji(context, emojiData.emoji, variant)
+                        refreshMatchingBaseEmoji(emojiData.emoji)
+                        itemClick.invoke(emojiData, variant)
+                        popup.dismiss()
+                    }
+                }
+            container.addView(variantView)
+        }
+
+        container.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val location = IntArray(2)
+        // Use window coordinates: inside an InputMethodService, PopupWindow positions relative
+        // to the IME window rather than the full screen.
+        anchor.getLocationInWindow(location)
+        val screenWidth = context.resources.displayMetrics.widthPixels
+        val edgeMarginPx = (POPUP_EDGE_MARGIN_DP * density).toInt()
+        val popupWidth = container.measuredWidth
+        val popupHeight = container.measuredHeight
+
+        val desiredX = location[0] + (anchor.width - popupWidth) / 2
+        val clampedX = desiredX.coerceIn(edgeMarginPx, (screenWidth - popupWidth - edgeMarginPx).coerceAtLeast(edgeMarginPx))
+        val desiredY = location[1] - popupHeight - (POPUP_VERTICAL_OFFSET_DP * density).toInt()
+
+        activeVariantPopup = popup
+        popup.showAtLocation(anchor, Gravity.NO_GRAVITY, clampedX, desiredY.coerceAtLeast(edgeMarginPx))
     }
 
     /**
      * ViewHolder for a single emoji item.
      *
-     * @param view The enlarged item_emoji view.
+     * @param view The inflated item_emoji view.
      */
     inner class EmojiViewHolder(
-        view: android.view.View,
+        view: View,
     ) : RecyclerView.ViewHolder(view) {
         private val emojiValue: TextView = view.findViewById(R.id.emoji_value)
+        private val variantIndicator: ImageView = view.findViewById(R.id.emoji_variant_indicator)
 
         fun bindView(emoji: Item.Emoji) {
-            emojiValue.text = emoji.emojiData.emoji
+            val emojiData = emoji.emojiData
+            val displayedEmoji = EmojiSkinToneHelper.getPreferredEmoji(context, emojiData)
+            emojiValue.text = displayedEmoji
+            variantIndicator.visibility = if (emojiData.variants.isNotEmpty()) View.VISIBLE else View.GONE
+            variantIndicator.setColorFilter(
+                ContextCompat.getColor(
+                    context,
+                    if (isDarkMode) R.color.dark_key_text_color else R.color.emoji_palette_icons,
+                ),
+            )
+
             itemView.setOnClickListener {
-                itemClick.invoke(emoji.emojiData)
+                itemClick.invoke(emojiData, displayedEmoji)
+            }
+            if (emojiData.variants.isNotEmpty()) {
+                itemView.setOnLongClickListener { view ->
+                    showVariantPopup(view, emojiData, displayedEmoji)
+                    true
+                }
+            } else {
+                itemView.setOnLongClickListener(null)
             }
         }
     }
@@ -96,10 +245,10 @@ class EmojiAdapter(
     /**
      * ViewHolder for a category header.
      *
-     * @param view The enlarged item_emoji_category_title view.
+     * @param view The inflated item_emoji_category_title view.
      */
     inner class EmojiCategoryViewHolder(
-        view: android.view.View,
+        view: View,
     ) : RecyclerView.ViewHolder(view) {
         private val emojiCategoryTitle: TextView = view.findViewById(R.id.emoji_category_title)
 
@@ -126,5 +275,13 @@ class EmojiAdapter(
     companion object {
         private const val ITEM_TYPE_EMOJI = 0
         private const val ITEM_TYPE_CATEGORY = 1
+        private const val POPUP_PADDING_DP = 4f
+        private const val POPUP_CORNER_RADIUS_DP = 12f
+        private const val POPUP_ELEVATION_DP = 6f
+        private const val POPUP_EDGE_MARGIN_DP = 8f
+        private const val POPUP_VERTICAL_OFFSET_DP = 4f
+        private const val VARIANT_HIGHLIGHT_CORNER_RADIUS_DP = 8f
+        private const val VARIANT_HIGHLIGHT_ALPHA = 64
+        private const val VARIANT_TEXT_SIZE_SP = 24f
     }
 }
