@@ -45,4 +45,5 @@ jobs:
                   branch: emoji-update-spec
                   delete-branch: true
                   commit-message: "Chore: Update emoji_spec.txt with new emoji"
+                  labels: no-changelog
 

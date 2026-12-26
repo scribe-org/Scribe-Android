@@ -19,6 +19,25 @@ import (
 	"strings"
 )
 
+func baseName(fullName string) string {
+	before, after, found := strings.Cut(fullName, ": ")
+	if !found {
+		return fullName
+	}
+	allFeatures := strings.Split(after, ", ")
+	features := []string{}
+	for feature := range allFeatures {
+		if !strings.HasSuffix(allFeatures[feature], "skin tone") {
+			features = append(features, allFeatures[feature])
+		}
+	}
+	if len(features) == 0 {
+		return before
+	}
+	return before + ": " + strings.Join(features, ", ")
+
+}
+
 // downloads unicode from given url, returns response body as string
 func downloadUnicode(url string) (string, error) {
 	resp, err := http.Get(url)
@@ -100,14 +119,23 @@ type Entry struct {
 	Emoji    string
 	Variants []string
 }
+type MissingEmojis struct {
+	newBases    map[string][]*Entry
+	newVariants map[string][]string
+	orphans     int
+}
 
 // returns emojis from Unicode list that are not present in emoji_spec.txt
-func findMissing(text string, existing map[string]struct{}) map[string][]*Entry {
-	missing := make(map[string][]*Entry)
-	index := make(map[string]*Entry)
+func findMissing(text string, existing map[string]struct{}) MissingEmojis {
+	result := MissingEmojis{
+		newBases:    make(map[string][]*Entry),
+		newVariants: make(map[string][]string),
+	}
+	newByName := make(map[string]*Entry)
+	existingByName := make(map[string]string)
 	category := ""
-
 	for _, line := range strings.Split(text, "\n") {
+
 		if m := groupRe.FindStringSubmatch(line); m != nil {
 			category = groups[m[1]]
 			continue
@@ -118,27 +146,40 @@ func findMissing(text string, existing map[string]struct{}) map[string][]*Entry 
 		}
 
 		emoji := m[1]
-		base := normalizeEmoji(skinRe.ReplaceAllString(emoji, ""))
-		if _, ok := existing[base]; ok {
-			continue
-		}
+		name := m[3]
+		isVariant := skinRe.MatchString(emoji)
+		if !isVariant {
 
-		if skinRe.MatchString(emoji) {
-			if e, ok := index[base]; ok {
-				e.Variants = append(e.Variants, emoji)
+			if _, ok := existing[normalizeEmoji(emoji)]; ok {
+				existingByName[name] = emoji
+			} else {
+				e := &Entry{Emoji: emoji}
+				newByName[name] = e
+				result.newBases[category] = append(result.newBases[category], e)
 			}
 			continue
 		}
+		if _, ok := existing[normalizeEmoji(emoji)]; ok {
+			continue
+		}
+		base := baseName(name)
+		if e, ok := newByName[base]; ok {
+			e.Variants = append(e.Variants, emoji)
+		} else if baseEmoji, ok := existingByName[base]; ok {
+			result.newVariants[normalizeEmoji(baseEmoji)] = append(
+				result.newVariants[normalizeEmoji(baseEmoji)],
+				emoji,
+			)
+		} else {
+			result.orphans++
+		}
 
-		e := &Entry{Emoji: emoji}
-		index[base] = e
-		missing[category] = append(missing[category], e)
 	}
-	return missing
+	return result
 }
 
 // inserts missing emojis into emoji_spec.txt
-func insertMissing(path string, missing map[string][]*Entry) (int, error) {
+func insertMissing(path string, missing MissingEmojis) (int, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return 0, err
@@ -149,9 +190,10 @@ func insertMissing(path string, missing map[string][]*Entry) (int, error) {
 	section := ""
 	lastIdx := -1
 	added := 0
+	variants := missing.newVariants
 
 	flush := func() {
-		entries, ok := missing[section]
+		entries, ok := missing.newBases[section]
 		if !ok || lastIdx < 0 {
 			return
 		}
@@ -161,12 +203,13 @@ func insertMissing(path string, missing map[string][]*Entry) (int, error) {
 			for _, v := range e.Variants {
 				newLines = append(newLines, "\t"+v+";;")
 			}
+			added += len(e.Variants)
 			added++
 		}
 		tail := append([]string{}, out[lastIdx:]...)
 		out = append(out[:lastIdx], newLines...)
 		out = append(out, tail...)
-		delete(missing, section)
+		delete(missing.newBases, section)
 	}
 
 	for _, line := range lines {
@@ -178,14 +221,29 @@ func insertMissing(path string, missing map[string][]*Entry) (int, error) {
 			continue
 		}
 		out = append(out, line)
+		if strings.Contains(line, ";;") {
+			emoji := strings.Split(line, ";;")[0]
+			emoji = strings.TrimSpace(emoji)
+			emoji = normalizeEmoji(emoji)
+
+			if newVariants, ok := variants[emoji]; ok {
+				for _, variant := range newVariants {
+					out = append(out, "\t"+variant+";;")
+					added++
+				}
+				delete(variants, emoji)
+			}
+		}
 		if section != "" && strings.TrimSpace(line) != "" {
 			lastIdx = len(out)
 		}
 	}
 	flush()
-
-	if len(missing) > 0 {
-		return 0, fmt.Errorf("sections not found in file: %v", missing)
+	if len(variants) > 0 {
+		return 0, fmt.Errorf("base emojis for variants not found: %v", variants)
+	}
+	if len(missing.newBases) > 0 {
+		return 0, fmt.Errorf("sections not found in file: %v", missing.newBases)
 	}
 	if added == 0 {
 		return 0, nil
@@ -195,6 +253,7 @@ func insertMissing(path string, missing map[string][]*Entry) (int, error) {
 }
 
 func main() {
+
 	if len(os.Args) < 3 {
 		fmt.Println("usage: go run update_emoji_spec.go <emoji-test.txt URL> <emoji_spec.txt>")
 		os.Exit(1)
@@ -213,9 +272,12 @@ func main() {
 	}
 
 	missing := findMissing(text, existing)
-	if len(missing) == 0 {
+	if len(missing.newBases) == 0 && len(missing.newVariants) == 0 {
 		fmt.Println("No missing emojis.")
 		return
+	}
+	if missing.orphans > 0 {
+		fmt.Printf("Warning: %d variants have no base emoji and were skipped.\n", missing.orphans)
 	}
 	added, err := insertMissing(specPath, missing)
 	if err != nil {
@@ -223,4 +285,5 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("Added %d emojis.\n", added)
+
 }
