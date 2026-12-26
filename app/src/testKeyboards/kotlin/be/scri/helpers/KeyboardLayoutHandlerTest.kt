@@ -2,14 +2,19 @@
 
 package be.scri.helpers
 
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.text.InputType.TYPE_CLASS_NUMBER
 import android.text.InputType.TYPE_CLASS_TEXT
 import be.scri.R
 import be.scri.models.ScribeState
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -103,6 +108,71 @@ class KeyboardLayoutHandlerTest {
         assertEquals(
             R.xml.keys_letters_english,
             KeyboardLayoutHandler.getKeyboardLayoutXMLForInputType(TYPE_CLASS_TEXT, R.xml.keys_letters_english),
+        )
+    }
+
+    @Test
+    fun testGetCurrentKeyboardLayoutXML_translateMode_usesSourceLanguageLayout() {
+        mockkObject(PreferencesHelper)
+        try {
+            val resources = mockk<Resources>()
+            val config = Configuration().apply { smallestScreenWidthDp = 400 }
+            every { resources.configuration } returns config
+            every { mockIme.getImeResources() } returns resources
+            every { mockIme.currentState } returns ScribeState.TRANSLATE
+            every { mockIme.language } returns "German"
+            every { mockIme.keyboardMode } returns 0
+            every { mockIme.keyboardSymbols } returns 1
+            every { mockIme.keyboardSymbolShift } returns 2
+            every { mockIme.getKeyboardLayoutXML() } returns R.xml.keys_letters_german
+            every { PreferencesHelper.getTranslationSourceLanguage(any(), "German") } returns "English"
+            every { PreferencesHelper.getEnablePeriodAndCommaABC(any(), "English") } returns true
+            every { PreferencesHelper.getIsAccentCharacterDisabled(any(), "English") } returns false
+
+            assertEquals(R.xml.keys_letters_english, layoutHandler.getCurrentKeyboardLayoutXML())
+        } finally {
+            unmockkObject(PreferencesHelper)
+        }
+    }
+
+    @Test
+    fun testGetCurrentKeyboardLayoutXML_translateMode_sameLanguageFallsBackToCurrentLayout() {
+        mockkObject(PreferencesHelper)
+        try {
+            every { mockIme.currentState } returns ScribeState.TRANSLATE
+            every { mockIme.language } returns "English"
+            every { mockIme.keyboardMode } returns 0
+            every { mockIme.keyboardSymbols } returns 1
+            every { mockIme.keyboardSymbolShift } returns 2
+            every { mockIme.getKeyboardLayoutXML() } returns R.xml.keys_letters_english
+            every { PreferencesHelper.getTranslationSourceLanguage(any(), "English") } returns "English"
+
+            assertEquals(R.xml.keys_letters_english, layoutHandler.getCurrentKeyboardLayoutXML())
+        } finally {
+            unmockkObject(PreferencesHelper)
+        }
+    }
+
+    @Test
+    fun testResolveLetterLayoutXML_variants() {
+        assertEquals(
+            R.xml.keys_letters_russian_without_period_and_comma,
+            KeyboardLayoutHandler.resolveLetterLayoutXML("Russian", false, false, false),
+        )
+        assertEquals(
+            R.xml.keys_letters_german_tablet,
+            KeyboardLayoutHandler.resolveLetterLayoutXML("German", true, false, true),
+        )
+        assertEquals(
+            R.xml.keys_letter_spanish_without_accent_character,
+            KeyboardLayoutHandler.resolveLetterLayoutXML("Spanish", false, true, true),
+        )
+        assertEquals(
+            R.xml.keys_letter_french_without_period_and_comma,
+            KeyboardLayoutHandler.resolveLetterLayoutXML("French", false, false, false),
+        )
+        assertNull(
+            KeyboardLayoutHandler.resolveLetterLayoutXML("Unknown", false, true, false),
         )
     }
 }

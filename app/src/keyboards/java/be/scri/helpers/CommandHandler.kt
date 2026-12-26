@@ -95,8 +95,12 @@ class CommandHandler(
             }
 
         if (commandModeOutput.isEmpty()) {
+            val wasTranslating = ime.currentState == ScribeState.TRANSLATE
             ime.stateManager.setInvalidState(ime.currentState)
             ime.refreshUI()
+            if (wasTranslating) {
+                ime.recreateKeyboard()
+            }
         } else {
             applyCommandOutput(commandModeOutput, inputConnection)
         }

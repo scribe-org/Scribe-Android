@@ -17,6 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- The keyboard now switches to the translation source language's layout when entering translate mode and switches back to the target language's layout when finishing, cancelling, or hiding the keyboard ([#924](https://github.com/scribe-org/Scribe-Android/issues/924)).
 - Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
 
 ### 🐛 Bug Fixes
