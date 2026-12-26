@@ -17,7 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
-- Added skin-tone picker support to the emoji palette with a corner triangle indicator on emojis that have variants, a long-press popup to pick a tone, and per-emoji persistence (including Recents matching).
+- Added skin-tone picker support to the emoji palette with a corner triangle indicator on emojis that have variants, a long-press popup to pick a tone, and per-emoji persistence (including Recents matching) ([#942](https://github.com/scribe-org/Scribe-Android/issues/942)).
 - Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
 
 ### 🐛 Bug Fixes
