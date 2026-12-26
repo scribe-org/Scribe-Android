@@ -12,4 +12,11 @@ data class DataVersionResponse(
     val language: String,
     @SerializedName("versions")
     val versions: Map<String, String?>,
-)
+    @SerializedName("api_version")
+    val apiVersion: Int? = null,
+    @SerializedName("latest_api_version")
+    val latestApiVersion: Int? = null,
+) {
+    val hasNewerApiVersion: Boolean
+        get() = apiVersion != null && latestApiVersion != null && latestApiVersion > apiVersion
+}
