@@ -221,6 +221,7 @@ fun ScribeApp(
                                         modifier = Modifier.fillMaxSize(),
                                     ) {
                                         ConjugateScreen(
+                                            isDarkTheme = isDarkTheme,
                                             onNavigateToDownloadData = {
                                                 navController.navigate("conjugate_download_data")
                                             },
