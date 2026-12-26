@@ -21,6 +21,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The Conjugate app no longer ships the keyboard translation database and dictionaries, making it about 124 MB smaller before compression ([#864](https://github.com/scribe-org/Scribe-Android/issues/864)).
 - Backups and device transfers now copy only your settings, leaving out downloaded verb data, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
 - Downloading a language now checks the data version first, so the full dataset is no longer downloaded and then discarded when you are already up to date ([#868](https://github.com/scribe-org/Scribe-Android/issues/868)).
+- You are told to update the app when a newer version of the language data API is available, while your downloads keep working ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
+- A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 
 ### ♻️ Code Refactoring
 

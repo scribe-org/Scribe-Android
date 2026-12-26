@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.DynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -116,13 +117,12 @@ class DataDownloadViewModel(
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     /**
-     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
+     * Returns the response of `data-version/{lang}`, the same source the update check uses.
      * Returns `null` if that request fails.
      */
-    private suspend fun fetchServerTimestamp(langCode: String): String? =
+    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            DataVersionComparator.latestVersion(versions)
+            RetrofitClient.apiService.getDataVersion(langCode)
         } catch (e: IOException) {
             Log.w(TAG, "Could not fetch data version for $langCode", e)
             null
@@ -203,7 +203,8 @@ class DataDownloadViewModel(
                 downloadSemaphore.acquire()
                 try {
                     // Fetch API.
-                    val serverVersion = fetchServerTimestamp(langCode)
+                    val dataVersion = fetchDataVersion(langCode)
+                    val serverVersion = dataVersion?.let { DataVersionComparator.latestVersion(it.versions) }
                     val alreadyCurrent =
                         !forceDownload &&
                             DataVersionComparator.isValid(serverVersion) &&
@@ -229,14 +230,12 @@ class DataDownloadViewModel(
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
                     val contractLoader = ContractDataLoader(getApplication())
                     val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
-                    if (response != null && newContract != null) {
-                        val dbHelper = DynamicDbHelper(getApplication(), langCode)
-                        dbHelper.syncDatabase(response)
-                    }
-
                     val contractReady =
                         if (updateNeeded) {
-                            newContract != null && contractLoader.saveContract(langCode, newContract)
+                            newContract != null &&
+                                contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                                    DynamicDbHelper(getApplication(), langCode).syncDatabase(checkNotNull(response))
+                                }
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
@@ -258,7 +257,9 @@ class DataDownloadViewModel(
                     withContext(Dispatchers.Main) {
                         downloadStates[key] = DownloadState.Completed
                         val msg =
-                            if (updateNeeded) {
+                            if (dataVersion?.hasNewerApiVersion == true) {
+                                getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
+                            } else if (updateNeeded) {
                                 val template =
                                     getApplication<Application>().getString(
                                         R.string.i18n_app_download_menu_ui_download_data_download_success,
@@ -437,6 +438,11 @@ class DataDownloadViewModel(
                     failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                    if (response.hasNewerApiVersion) {
+                        showToast(
+                            getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data),
+                        )
+                    }
                 }
             }
         } catch (e: IOException) {
