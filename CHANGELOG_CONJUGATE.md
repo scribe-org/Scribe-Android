@@ -25,6 +25,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### ♻️ Code Refactoring
 
 - Standardized Kotlin log tags and preserved stack traces in error and warning logs where appropriate ([#906](https://github.com/scribe-org/Scribe-Android/issues/906)).
+- Unified `ConjugateDataDownloadViewModel` and `DataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
 
 ## Conjugate-Android v1.3.0
 
