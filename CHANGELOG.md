@@ -34,6 +34,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A download that would leave language tables empty or unchanged now fails and keeps your existing data, instead of being reported as completed ([#871](https://github.com/scribe-org/Scribe-Android/issues/871)).
 - Downloading a language now checks the data version first, so the full dataset is no longer downloaded and then discarded when you are already up to date ([#868](https://github.com/scribe-org/Scribe-Android/issues/868)).
 - The bundled translation database is now copied safely, so an interrupted copy can no longer leave translations broken, and it is refreshed when the app is updated ([#865](https://github.com/scribe-org/Scribe-Android/issues/865)).
+- You are told to update the app when a newer version of the language data API is available, while your downloads keep working ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
+- A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 
 ### 🎨 Design
 
