@@ -109,6 +109,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🗃️ Data
 
 - Downloaded language data can be deleted via a trashcan icon in the download UI ([#769](https://github.com/scribe-org/Scribe-Android/issues/769)).
+- A monthly workflow now can checks Unicode emoji emoji-test.txt and opens a pull request adding any emojis that are missing from emoji_spec.txt. ([#882](https://github.com/scribe-org/Scribe-Android/issues/882))
 
 ### 🎨 Design
 
