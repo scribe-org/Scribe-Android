@@ -22,6 +22,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🎨 Design
 
 - Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
+- Styled the Conjugate `Clear all` button in red with a trashcan icon matching the download screen's delete button, and added a confirmation dialog before clearing recently conjugated verbs ([#931](https://github.com/scribe-org/Scribe-Android/issues/931)).
 
 ### 🐛 Bug Fixes
 
