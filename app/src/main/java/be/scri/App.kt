@@ -37,6 +37,7 @@ import be.scri.ui.common.appcomponents.HintDialog
 import be.scri.ui.common.bottombar.BottomBarScreen
 import be.scri.ui.common.bottombar.ScribeBottomBar
 import be.scri.ui.screens.ConjugateScreen
+import be.scri.ui.screens.ConjugationCase
 import be.scri.ui.screens.ConjugationSelectionScreen
 import be.scri.ui.screens.DefaultCurrencySymbolScreen
 import be.scri.ui.screens.InstallationScreen
@@ -224,9 +225,9 @@ fun ScribeApp(
                                             onNavigateToDownloadData = {
                                                 navController.navigate("conjugate_download_data")
                                             },
-                                            onNavigateToConjugationSelection = { verb, languageAlias ->
+                                            onNavigateToConjugationSelection = { verb, languageAlias, conjugationCase ->
                                                 navController.navigate(
-                                                    "${Screen.ConjugationSelection.route}/$verb/$languageAlias",
+                                                    "${Screen.ConjugationSelection.route}/$verb/$languageAlias/${conjugationCase.name}",
                                                 )
                                             },
                                         )
@@ -357,14 +358,16 @@ fun ScribeApp(
                         )
                     }
 
-                    composable("${Screen.ConjugationSelection.route}/{verb}/{languageAlias}") { backStackEntry ->
+                    composable("${Screen.ConjugationSelection.route}/{verb}/{languageAlias}/{case}") { backStackEntry ->
                         val verb = backStackEntry.arguments?.getString("verb") ?: ""
                         val languageAlias = backStackEntry.arguments?.getString("languageAlias") ?: ""
+                        val conjugationCase = ConjugationCase.fromName(backStackEntry.arguments?.getString("case"))
                         ConjugationSelectionScreen(
                             verb = verb,
                             languageAlias = languageAlias,
                             onBackNavigation = { navController.popBackStack() },
                             modifier = Modifier.padding(innerPadding),
+                            initialCase = conjugationCase,
                         )
                     }
 
