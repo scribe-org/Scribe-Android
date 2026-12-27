@@ -19,6 +19,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 - Added a Capitalize Conjugations Button to the conjugation screen: a single press switches the verb and its conjugations between lower case and capitalized, and a double press switches them to upper case. Searching with a capitalized or upper case query shows the results, and opens the conjugations, in that case ([#940](https://github.com/scribe-org/Scribe-Android/issues/940)).
 
+### 🎨 Design
+
+- Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
+
 ### 🐛 Bug Fixes
 
 - A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
