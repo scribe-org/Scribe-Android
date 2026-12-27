@@ -22,6 +22,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🎨 Design
 
 - Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
+- The tense dropdown and the Capitalize Conjugations Button on the conjugation screen now use the same orange as the other buttons, and the button uses the design colors when it is active. The tense dropdown now uses an up and down chevron icon, and its options open a little below the selector with the same color, width and rounded corners, in the same text style as the table headers. The first conjugation table sits closer to the dropdown, and the tables no longer have an orange outline ([#937](https://github.com/scribe-org/Scribe-Android/issues/937)).
 
 ### 🐛 Bug Fixes
 

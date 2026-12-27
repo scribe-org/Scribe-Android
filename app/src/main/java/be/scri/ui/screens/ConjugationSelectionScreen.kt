@@ -48,22 +48,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.theme.ScribeShapes
+import be.scri.ui.theme.scribeColorResource
 
 // MARK: Screen
 
@@ -98,6 +100,8 @@ fun ConjugationSelectionScreen(
 
     val conjugationData = (uiState as? ConjugationSelectionUiState.Data)?.conjugationData
     var expanded by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    var tenseSelectorWidth by remember { mutableStateOf(0.dp) }
     var selectedTenseGroup by rememberSaveable(verb, languageAlias) { mutableStateOf<String?>(null) }
     val tenseGroupsList = conjugationData?.keys?.toList() ?: emptyList()
 
@@ -164,8 +168,9 @@ fun ConjugationSelectionScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(35.dp)
+                                    .onSizeChanged { tenseSelectorWidth = with(density) { it.width.toDp() } }
                                     .background(
-                                        color = Color(0xFFFFA000),
+                                        color = MaterialTheme.colorScheme.primary,
                                         shape = ScribeShapes.small,
                                     ).clickable { expanded = !expanded }
                                     .padding(horizontal = Dimensions.PaddingMedium),
@@ -179,7 +184,7 @@ fun ConjugationSelectionScreen(
                                 style = MaterialTheme.typography.labelMedium,
                             )
                             Image(
-                                painter = painterResource(id = R.drawable.ic_tab_rounded),
+                                painter = painterResource(id = R.drawable.ic_chevron_expand),
                                 contentDescription = stringResource(R.string.i18n_app_accessibility_expand_tenses),
                                 colorFilter = ColorFilter.tint(Color.Black),
                                 modifier = Modifier.size(18.dp),
@@ -189,10 +194,13 @@ fun ConjugationSelectionScreen(
                         DropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f),
+                            modifier = Modifier.width(tenseSelectorWidth),
+                            offset = DpOffset(x = 0.dp, y = 6.dp),
+                            shape = ScribeShapes.small,
+                            containerColor = MaterialTheme.colorScheme.primary,
                         ) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.i18n_app_conjugate_choose_conjugation_all_tenses)) },
+                                text = { TenseOptionText(stringResource(R.string.i18n_app_conjugate_choose_conjugation_all_tenses)) },
                                 onClick = {
                                     selectedTenseGroup = null
                                     expanded = false
@@ -200,7 +208,7 @@ fun ConjugationSelectionScreen(
                             )
                             tenseGroupsList.forEach { group ->
                                 DropdownMenuItem(
-                                    text = { Text(group) },
+                                    text = { TenseOptionText(group) },
                                     onClick = {
                                         selectedTenseGroup = group
                                         expanded = false
@@ -307,6 +315,7 @@ fun ConjugationSelectionScreen(
                                                 groupTitle = groupTitle,
                                                 categories = categories,
                                                 formatForm = { form -> conjugationCase.apply(form, locale) },
+                                                showTopSpacing = groupIndex > 0,
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
@@ -339,12 +348,12 @@ private fun CapitalizeConjugationsButton(
     // The button sits on the surface card, which is white in light mode and dark in dark mode.
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val isActive = conjugationCase != ConjugationCase.LOWER
-    val buttonColor = MaterialTheme.colorScheme.primary
+    // The same CTA color as the other buttons, and the Figma active color when it is pressed.
     val backgroundColor =
-        when {
-            isDarkTheme -> buttonColor.copy(alpha = if (isActive) 0.4f else 0.25f).compositeOver(Color.Black)
-            isActive -> lerp(buttonColor, Color.White, 0.16f)
-            else -> buttonColor
+        if (isActive) {
+            scribeColorResource(R.color.scribe_button_active, dark = isDarkTheme)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
         }
     val contentColor = MaterialTheme.colorScheme.onPrimary
     val label = stringResource(R.string.i18n_app_conjugate_capitalize_conjugations)
@@ -364,7 +373,7 @@ private fun CapitalizeConjugationsButton(
                 .background(color = backgroundColor)
                 .then(
                     if (isDarkTheme) {
-                        Modifier.border(1.dp, buttonColor, ScribeShapes.small)
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ScribeShapes.small)
                     } else {
                         Modifier
                     },
@@ -393,11 +402,23 @@ private fun CapitalizeConjugationsButton(
 }
 
 @Composable
+private fun TenseOptionText(text: String) {
+    // Same styling as the headers of the conjugation tables.
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = Color.Black,
+    )
+}
+
+@Composable
 private fun TenseGroupGridSection(
     groupTitle: String,
     categories: Map<String, List<Pair<String, String>>>,
     modifier: Modifier = Modifier,
     formatForm: (String) -> String = { it },
+    showTopSpacing: Boolean = true,
 ) {
     Column(
         modifier =
@@ -405,7 +426,9 @@ private fun TenseGroupGridSection(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
     ) {
-        Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
+        if (showTopSpacing) {
+            Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
+        }
 
         // Single Card containing BOTH the gray header bar and the conjugation cell grid.
         Card(
@@ -415,7 +438,8 @@ private fun TenseGroupGridSection(
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+            // A neutral outline in the same color as the cell dividers, not the orange theme outline.
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
