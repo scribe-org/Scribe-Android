@@ -67,7 +67,7 @@ class ConjugateClearAllTest {
     }
 
     @Test
-    fun clearAllChip_Click_ShowsConfirmationAndCancelPreservesHistory() {
+    fun clearAllConfirmation_cancelPreservesHistoryAndConfirmClears() {
         val viewModel = ConjugateViewModel(application)
         val clearAllLabel = application.getString(R.string.i18n_app__global_clear_all)
         val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
@@ -84,38 +84,19 @@ class ConjugateClearAllTest {
         }
 
         composeTestRule.onNodeWithText(clearAllLabel).performScrollTo().performClick()
-
         composeTestRule.onNodeWithText(confirmPrompt).assertIsDisplayed()
         assertEquals(2, viewModel.recentlyConjugated.value.size)
 
         composeTestRule.onNodeWithText(cancelLabel).performClick()
-
         composeTestRule.onAllNodesWithText(confirmPrompt).assertCountEquals(0)
         assertEquals(2, viewModel.recentlyConjugated.value.size)
-    }
-
-    @Test
-    fun clearAllConfirmation_Confirm_ClearsRecentlyConjugatedVerbs() {
-        val viewModel = ConjugateViewModel(application)
-        val clearAllLabel = application.getString(R.string.i18n_app__global_clear_all)
-        val confirmPrompt = application.getString(R.string.i18n_app_conjugate_clear_all_confirmation)
-
-        setContent {
-            ScribeTheme(useDarkTheme = false) {
-                ConjugateScreen(
-                    onNavigateToDownloadData = {},
-                    isDarkTheme = false,
-                    viewModel = viewModel,
-                )
-            }
-        }
 
         composeTestRule.onNodeWithText(clearAllLabel).performScrollTo().performClick()
         composeTestRule.onNodeWithText(confirmPrompt).assertIsDisplayed()
 
-        val nodes = composeTestRule.onAllNodesWithText(clearAllLabel)
-        nodes.assertCountEquals(2)
-        nodes[1].performClick()
+        val clearAllButtons = composeTestRule.onAllNodesWithText(clearAllLabel)
+        clearAllButtons.assertCountEquals(2)
+        clearAllButtons[1].performClick()
 
         composeTestRule.onAllNodesWithText(confirmPrompt).assertCountEquals(0)
         assertTrue(viewModel.recentlyConjugated.value.isEmpty())
