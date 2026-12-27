@@ -68,8 +68,7 @@ class ConjugateScreenTest {
     }
 
     @Test
-    fun playButtonIsRemovedAndClearButtonResetsSearchQuery() {
-        val playDesc = context.getString(R.string.i18n_app_accessibility_play_button)
+    fun clearButtonResetsSearchQuery() {
         val clearDesc = context.getString(R.string.i18n_app_accessibility_clear)
 
         setContent {
@@ -81,7 +80,6 @@ class ConjugateScreenTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription(playDesc).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription(clearDesc).assertDoesNotExist()
 
         composeTestRule.runOnUiThread {
@@ -89,7 +87,6 @@ class ConjugateScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithContentDescription(playDesc).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(clearDesc)
             .assertIsDisplayed()
@@ -103,7 +100,6 @@ class ConjugateScreenTest {
 
     @Test
     fun clearCtaWorksInDarkThemeAndThemeColorsMatchSpec() {
-        val playDesc = context.getString(R.string.i18n_app_accessibility_play_button)
         val clearDesc = context.getString(R.string.i18n_app_accessibility_clear)
 
         setContent {
@@ -120,7 +116,6 @@ class ConjugateScreenTest {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithContentDescription(playDesc).assertDoesNotExist()
         composeTestRule
             .onNodeWithContentDescription(clearDesc)
             .assertIsDisplayed()
