@@ -475,6 +475,31 @@ class DataDownloadViewModelTest {
         }
 
     @Test
+    fun checkForNewData_whenNewerApiVersionExists_asksToUpdateTheApp() =
+        runTest(testDispatcher) {
+            mockkObject(NetworkMonitor, RetrofitClient)
+            try {
+                val api = mockk<ApiService>()
+                every { NetworkMonitor.isOnline(application) } returns true
+                every { RetrofitClient.apiService } returns api
+                every { sharedPreferences.getString("${LAST_UPDATE_PREFIX}de", any()) } returns "2026-01-01"
+                every { application.getString(R.string.i18n_app_update_required_for_new_data) } returns "Update the app"
+                coEvery { api.getDataVersion("de") } returns
+                    DataVersionResponse("de", emptyMap(), apiVersion = 1, latestApiVersion = 2)
+
+                val viewModel = DataDownloadViewModel(application)
+                viewModel.downloadStates["german"] = DownloadState.Completed
+                viewModel.checkForNewData()
+                runCurrent()
+
+                assertEquals("Update the app", viewModel.toastMessage.value)
+                assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
+            } finally {
+                unmockkObject(RetrofitClient, NetworkMonitor)
+            }
+        }
+
+    @Test
     fun failedForcedReplacement_allowsRetryOfFirstDownload() = verifyFailedReplacement(null, DownloadState.Ready)
 
     @Test

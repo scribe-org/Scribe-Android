@@ -54,7 +54,7 @@ import be.scri.ui.theme.ScribeShapes
 fun ConjugateScreen(
     onNavigateToDownloadData: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToConjugationSelection: (String, String) -> Unit = { _, _ -> },
+    onNavigateToConjugationSelection: (String, String, ConjugationCase) -> Unit = { _, _, _ -> },
     viewModel: ConjugateViewModel = viewModel(),
 ) {
     val localConfiguration = LocalConfiguration.current
@@ -63,6 +63,8 @@ fun ConjugateScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val displayResults by viewModel.displayResults.collectAsState()
     val recentlyConjugated by viewModel.recentlyConjugated.collectAsState()
+    // Results are shown, and conjugations opened, in the letter case of the search query.
+    val queryCase = ConjugationCase.fromQuery(searchQuery)
 
     val dynamicSpacing = localConfiguration.screenHeightDp.dp * 0.1f
     ScribeBaseScreen {
@@ -72,8 +74,8 @@ fun ConjugateScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = Dimensions.PaddingMedium)
-                    .padding(vertical = Dimensions.PaddingLarge)
-                    .verticalScroll(scrollState),
+                    .verticalScroll(scrollState)
+                    .padding(vertical = Dimensions.PaddingLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (searchQuery.isEmpty()) {
@@ -206,7 +208,7 @@ fun ConjugateScreen(
                                         val first = displayResults.firstOrNull()
                                         if (first != null) {
                                             viewModel.onVerbSelected(first)
-                                            onNavigateToConjugationSelection(first.verb, first.languageAlias)
+                                            onNavigateToConjugationSelection(first.verb, first.languageAlias, queryCase)
                                         }
                                     },
                         )
@@ -230,13 +232,15 @@ fun ConjugateScreen(
                                             .fillMaxWidth()
                                             .clickable {
                                                 viewModel.onVerbSelected(result)
-                                                onNavigateToConjugationSelection(result.verb, result.languageAlias)
+                                                onNavigateToConjugationSelection(result.verb, result.languageAlias, queryCase)
                                             }.padding(Dimensions.PaddingMedium),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "${result.verb} (${getLanguageDisplayName(result.languageAlias)})",
+                                        text =
+                                            "${queryCase.apply(result.verb, ConjugationCase.localeFor(result.languageAlias))} " +
+                                                "(${getLanguageDisplayName(result.languageAlias)})",
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         style = MaterialTheme.typography.labelMedium,
@@ -406,7 +410,7 @@ fun ConjugateScreen(
                                             .fillMaxWidth()
                                             .clickable {
                                                 viewModel.onVerbSelected(item)
-                                                onNavigateToConjugationSelection(item.verb, item.languageAlias)
+                                                onNavigateToConjugationSelection(item.verb, item.languageAlias, ConjugationCase.LOWER)
                                             }.padding(Dimensions.PaddingMedium),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,

@@ -2,10 +2,15 @@
 
 package be.scri.helpers
 
+import android.text.InputType.TYPE_CLASS_TEXT
+import android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+import android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import be.scri.models.ScribeState
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
 import org.junit.After
@@ -30,6 +35,65 @@ class KeyHandlerTest {
     @After
     fun tearDown() {
         unmockkAll()
+    }
+
+    private fun enableAutoSpacing(fieldType: Int) {
+        mockkObject(PreferencesHelper)
+        every { PreferencesHelper.getAutoSpaceAfterPunctuationPreference(any(), "English") } returns true
+        every { ime.getEditorInfo() } returns EditorInfo().apply { inputType = fieldType }
+        every { ime.isSensitiveInput } returns SensitiveInputHelper.isSensitiveInput(fieldType)
+    }
+
+    @Test
+    fun handleKey_passwordInput_doesNotAddSpaceAfterPunctuation() {
+        enableAutoSpacing(TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_PASSWORD)
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("st", "t!")
+
+        keyHandler.handleKey('!'.code, "English")
+
+        verify { ime.handleElseCondition('!'.code, any(), false) }
+        verify(exactly = 0) { inputConnection.commitText(" ", 1) }
+    }
+
+    @Test
+    fun handleKey_passwordInput_preservesExplicitSpaceBeforePunctuation() {
+        enableAutoSpacing(TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_PASSWORD)
+        every { inputConnection.getTextBeforeCursor(2, 0) } returns "! "
+
+        keyHandler.handleKey('?'.code, "English")
+
+        verify(exactly = 0) { inputConnection.deleteSurroundingText(1, 0) }
+    }
+
+    @Test
+    fun handleKey_regularInput_addsSpaceAfterPunctuation() {
+        enableAutoSpacing(TYPE_CLASS_TEXT)
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("st", "t!")
+
+        keyHandler.handleKey('!'.code, "English")
+
+        verify { inputConnection.commitText(" ", 1) }
+    }
+
+    @Test
+    fun handleKey_noSuggestionsInput_stillAddsSpaceAfterPunctuation() {
+        enableAutoSpacing(TYPE_CLASS_TEXT or TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("st", "t?")
+
+        keyHandler.handleKey('?'.code, "English")
+
+        verify { inputConnection.commitText(" ", 1) }
+    }
+
+    @Test
+    fun handleKey_repeatedPunctuation_removesSpaceBetweenMarks() {
+        enableAutoSpacing(TYPE_CLASS_TEXT)
+        every { inputConnection.getTextBeforeCursor(2, 0) } returnsMany listOf("! ", "!!")
+
+        keyHandler.handleKey('!'.code, "English")
+
+        verify { inputConnection.deleteSurroundingText(1, 0) }
+        verify(exactly = 0) { inputConnection.commitText(" ", 1) }
     }
 
     @Test
