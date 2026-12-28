@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
@@ -23,7 +24,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -33,10 +33,10 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -51,6 +51,9 @@ abstract class BaseDataDownloadViewModel(
 ) : AndroidViewModel(application) {
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = Semaphore(1)
+
+    @VisibleForTesting
+    internal var retryDelaysMillis = DownloadRetry.DEFAULT_DELAYS_MILLIS
 
     @VisibleForTesting
     internal val downloadJobs = ConcurrentHashMap<String, Job>()
@@ -183,9 +186,7 @@ abstract class BaseDataDownloadViewModel(
                 if (alreadyCurrent) {
                     null
                 } else {
-                    withTimeout(DOWNLOAD_TIMEOUT_MS) {
-                        RetrofitClient.apiService.getData(langCode)
-                    }
+                    DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getData(langCode) }
                 }
             val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
@@ -198,7 +199,7 @@ abstract class BaseDataDownloadViewModel(
             val updateNeeded =
                 response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
             // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-            val contractLoader = ContractDataLoader(getApplication())
+            val contractLoader = ContractDataLoader(getApplication(), retryDelaysMillis)
             val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
             val contractReady =
                 if (updateNeeded) {
@@ -222,6 +223,10 @@ abstract class BaseDataDownloadViewModel(
             }
 
             onDownloadCompleted(key, displayLang, updateNeeded, dataVersion?.hasNewerApiVersion == true)
+        } catch (e: SocketTimeoutException) {
+            Log.w(config.logTag, "Download timed out for $langCode", e)
+            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_timeout)
+            updateErrorState(key, errorMsg, errorFallbackState)
         } catch (e: IOException) {
             val template = getApplication<Application>().getString(R.string.i18n_app_download_error_network)
             updateErrorState(key, StringUtils.formatStringWithParams(template, e.message ?: ""), errorFallbackState)
@@ -234,10 +239,6 @@ abstract class BaseDataDownloadViewModel(
         } catch (e: DateTimeParseException) {
             val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_invalid_response)
             updateErrorState(key, errorMsg, errorFallbackState)
-        } catch (e: TimeoutCancellationException) {
-            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_timeout)
-            updateErrorState(key, errorMsg, errorFallbackState)
-            throw e
         } finally {
             downloadSemaphore.release()
             coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
@@ -562,7 +563,6 @@ abstract class BaseDataDownloadViewModel(
 
     private companion object {
         private const val DEFAULT_TIMESTAMP = "1970-01-01"
-        private const val DOWNLOAD_TIMEOUT_MS = 300_000L
         private const val TOAST_DURATION_MS = 3000L
     }
 }

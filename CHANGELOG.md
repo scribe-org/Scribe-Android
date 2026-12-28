@@ -36,6 +36,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The bundled translation database is now copied safely, so an interrupted copy can no longer leave translations broken, and it is refreshed when the app is updated ([#865](https://github.com/scribe-org/Scribe-Android/issues/865)).
 - You are told to update the app when a newer version of the language data API is available, while your downloads keep working ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
+- Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 
 ### 🎨 Design
 
