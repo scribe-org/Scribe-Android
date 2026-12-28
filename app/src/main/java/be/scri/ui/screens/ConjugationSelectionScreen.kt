@@ -392,6 +392,16 @@ private fun CapitalizeConjugationsButton(
     }
 }
 
+internal fun <T> columnMajorRows(forms: List<T>): List<List<T>> {
+    val rowCount = (forms.size + 1) / 2
+    return List(rowCount) { rowIndex ->
+        listOfNotNull(
+            forms.getOrNull(rowIndex),
+            forms.getOrNull(rowIndex + rowCount),
+        )
+    }
+}
+
 @Composable
 private fun TenseGroupGridSection(
     groupTitle: String,
@@ -457,14 +467,7 @@ private fun TenseGroupGridSection(
                         )
                     }
 
-                    val rowCount = (forms.size + 1) / 2
-                    val chunkedForms =
-                        List(rowCount) { rowIndex ->
-                            listOfNotNull(
-                                forms.getOrNull(rowIndex),
-                                forms.getOrNull(rowIndex + rowCount),
-                            )
-                        }
+                    val chunkedForms = columnMajorRows(forms)
                     chunkedForms.forEachIndexed { rowIndex, pair ->
                         Row(
                             modifier =
