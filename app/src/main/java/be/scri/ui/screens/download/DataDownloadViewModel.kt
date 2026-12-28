@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.DynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -25,7 +26,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,10 +33,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -52,6 +52,9 @@ class DataDownloadViewModel(
 
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
+
+    @VisibleForTesting
+    internal var retryDelaysMillis = DownloadRetry.DEFAULT_DELAYS_MILLIS
 
     @VisibleForTesting
     internal val downloadJobs = ConcurrentHashMap<String, Job>()
@@ -213,9 +216,7 @@ class DataDownloadViewModel(
                         if (alreadyCurrent) {
                             null
                         } else {
-                            withTimeout(300_000) {
-                                RetrofitClient.apiService.getData(langCode)
-                            }
+                            DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getData(langCode) }
                         }
                     val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
@@ -228,7 +229,7 @@ class DataDownloadViewModel(
                     val updateNeeded =
                         response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-                    val contractLoader = ContractDataLoader(getApplication())
+                    val contractLoader = ContractDataLoader(getApplication(), retryDelaysMillis)
                     val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
                     val contractReady =
                         if (updateNeeded) {
@@ -272,6 +273,13 @@ class DataDownloadViewModel(
                             }
                         showToast(msg)
                     }
+                } catch (e: SocketTimeoutException) {
+                    Log.w(TAG, "Download timed out for $langCode", e)
+                    val errorMsg =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_error_timeout,
+                        )
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: IOException) {
                     val template =
                         getApplication<Application>().getString(
@@ -299,13 +307,6 @@ class DataDownloadViewModel(
                             R.string.i18n_app_download_error_invalid_response,
                         )
                     updateErrorState(key, errorMsg, errorFallbackState)
-                } catch (e: TimeoutCancellationException) {
-                    val errorMsg =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_timeout,
-                        )
-                    updateErrorState(key, errorMsg, errorFallbackState)
-                    throw e
                 } finally {
                     // Clean up the job reference when done.
                     downloadSemaphore.release()
