@@ -4,6 +4,7 @@ package be.scri.ui.screens
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -195,7 +196,27 @@ class ConjugateViewModel(
 
         val updatedList = currentList.take(15)
         _recentlyConjugated.value = updatedList
-        saveRecentlyConjugated(updatedList)
+        saveRecentlyConjugated(prefs, updatedList)
+    }
+
+    /**
+     * Removes a single entry from the recently conjugated list and persists the change.
+     * Matches by verb (case-insensitive) and language alias so identically spelled verbs
+     * in different languages are kept distinct.
+     */
+    fun removeFromRecentlyConjugated(item: ConjugateSearchResult) {
+        val updatedList =
+            _recentlyConjugated.value.filterNot {
+                it.verb.equals(item.verb, ignoreCase = true) &&
+                    it.languageAlias.equals(item.languageAlias, ignoreCase = true)
+            }
+        if (updatedList.size == _recentlyConjugated.value.size) return
+        _recentlyConjugated.value = updatedList
+        if (updatedList.isEmpty()) {
+            prefs.edit().remove("recently_conjugated_list").apply()
+        } else {
+            saveRecentlyConjugated(prefs, updatedList)
+        }
     }
 
     /**
@@ -221,9 +242,12 @@ class ConjugateViewModel(
             }
         _recentlyConjugated.value = list
     }
+}
 
-    private fun saveRecentlyConjugated(list: List<ConjugateSearchResult>) {
-        val serialized = list.joinToString(";") { "${it.verb},${it.languageAlias}" }
-        prefs.edit().putString("recently_conjugated_list", serialized).apply()
-    }
+private fun saveRecentlyConjugated(
+    prefs: SharedPreferences,
+    list: List<ConjugateSearchResult>,
+) {
+    val serialized = list.joinToString(";") { "${it.verb},${it.languageAlias}" }
+    prefs.edit().putString("recently_conjugated_list", serialized).apply()
 }
