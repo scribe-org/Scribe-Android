@@ -4,6 +4,7 @@ package be.scri.helpers.data
 import DataContract
 import android.content.Context
 import android.util.Log
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.data.remote.SqlIdentifier
 import com.charleskorn.kaml.Yaml
@@ -15,6 +16,8 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -22,8 +25,10 @@ import java.util.concurrent.ConcurrentHashMap
  * Contracts are stored as `<lang>.yaml`; JSON responses are stored as-is since JSON is valid YAML.
  * @param context The application context.
  */
+@Suppress("TooManyFunctions")
 class ContractDataLoader(
     private val context: Context,
+    private val retryDelaysMillis: List<Long> = DownloadRetry.DEFAULT_DELAYS_MILLIS,
 ) {
     companion object {
         private const val TAG = "ContractDataLoader"
@@ -136,6 +141,43 @@ class ContractDataLoader(
     ): Boolean {
         if (!isUsableContract(language, content)) return false
 
+        return writeContract(language, content)
+    }
+
+    /**
+     * Saves [content] as the contract for [language] and then runs [replaceData].
+     * The previous contract is restored if [replaceData] fails.
+     *
+     * @param language The language code (e.g., "DE", "EN").
+     * @param content The new contract content.
+     * @param replaceData Replaces the installed data that the new contract describes.
+     * @return True if the contract was saved and the data replaced, false if the contract could not be saved.
+     */
+    fun saveContractThenReplaceData(
+        language: String,
+        content: String,
+        replaceData: () -> Unit,
+    ): Boolean {
+        val targetFile = contractFile(language)
+        val previousContent = if (targetFile.isFile) targetFile.readText() else null
+        if (!saveContract(language, content)) return false
+
+        var replaced = false
+        try {
+            replaceData()
+            replaced = true
+        } finally {
+            if (!replaced) {
+                if (previousContent == null) targetFile.delete() else writeContract(language, previousContent)
+            }
+        }
+        return true
+    }
+
+    private fun writeContract(
+        language: String,
+        content: String,
+    ): Boolean {
         val dir = File(context.filesDir, CONTRACTS_DIR)
         if (!dir.mkdirs() && !dir.isDirectory) {
             Log.e(TAG, "Failed to create directory: ${dir.path}")
@@ -147,9 +189,13 @@ class ContractDataLoader(
             val tempFile = File.createTempFile(targetFile.name, ".tmp", dir)
             try {
                 tempFile.writeText(content)
-                tempFile.renameTo(targetFile).also { renamed ->
-                    if (!renamed) Log.e(TAG, "Failed to move temp contract file to target file for $language")
-                }
+                Files.move(
+                    tempFile.toPath(),
+                    targetFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+                true
             } finally {
                 tempFile.delete()
             }
@@ -179,7 +225,7 @@ class ContractDataLoader(
     suspend fun fetchContract(language: String): String? {
         val lang = language.lowercase()
         return try {
-            val content = RetrofitClient.apiService.getContract(lang).string()
+            val content = DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getContract(lang).string() }
             content.takeIf { isUsableContract(lang, it) }
         } catch (e: IOException) {
             Log.e(TAG, "Failed to download contract for $lang", e)
