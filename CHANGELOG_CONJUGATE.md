@@ -17,11 +17,13 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- Added a delete button to the left of each entry in the Recently conjugated list so individual verbs can be removed immediately without a confirmation dialog ([#932](https://github.com/scribe-org/Scribe-Android/issues/932)).
 - Added a Capitalize Conjugations Button to the conjugation screen: a single press switches the verb and its conjugations between lower case and capitalized, and a double press switches them to upper case. Searching with a capitalized or upper case query shows the results, and opens the conjugations, in that case ([#940](https://github.com/scribe-org/Scribe-Android/issues/940)).
 
 ### 🎨 Design
 
 - Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
+- Styled the Conjugate `Clear all` button in red with a trashcan icon matching the download screen's delete button, and added a confirmation dialog before clearing recently conjugated verbs ([#931](https://github.com/scribe-org/Scribe-Android/issues/931)).
 
 ### 🐛 Bug Fixes
 
@@ -33,6 +35,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Long verb search results and the recently conjugated list now scroll all the way to the tab bar instead of being cut off by padding above it ([#933](https://github.com/scribe-org/Scribe-Android/issues/933)).
 - You are told to update the app when a newer version of the language data API is available, while your downloads keep working ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
+- Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 
 ### ♻️ Code Refactoring
 

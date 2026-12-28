@@ -4,6 +4,7 @@ package be.scri.helpers.data
 import DataContract
 import android.content.Context
 import android.util.Log
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.data.remote.SqlIdentifier
 import com.charleskorn.kaml.Yaml
@@ -27,6 +28,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Suppress("TooManyFunctions")
 class ContractDataLoader(
     private val context: Context,
+    private val retryDelaysMillis: List<Long> = DownloadRetry.DEFAULT_DELAYS_MILLIS,
 ) {
     companion object {
         private const val TAG = "ContractDataLoader"
@@ -223,7 +225,7 @@ class ContractDataLoader(
     suspend fun fetchContract(language: String): String? {
         val lang = language.lowercase()
         return try {
-            val content = RetrofitClient.apiService.getContract(lang).string()
+            val content = DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getContract(lang).string() }
             content.takeIf { isUsableContract(lang, it) }
         } catch (e: IOException) {
             Log.e(TAG, "Failed to download contract for $lang", e)
