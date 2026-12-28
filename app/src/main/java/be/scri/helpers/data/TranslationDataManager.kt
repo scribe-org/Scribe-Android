@@ -3,6 +3,8 @@ package be.scri.helpers.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.PreferencesHelper
@@ -72,9 +74,26 @@ class TranslationDataManager(
             variants.add(canonical)
         }
 
+        return queryFirstTranslation(db, variants, sourceTable, destCode, word, isGerman)
+    }
+
+    private fun queryFirstTranslation(
+        db: SQLiteDatabase,
+        variants: List<String>,
+        sourceTable: String,
+        destCode: String,
+        word: String,
+        isGerman: Boolean,
+    ): String {
         db.use { database ->
             for (variant in variants) {
-                val result = queryForTranslation(database, sourceTable, destCode, variant)
+                val result =
+                    try {
+                        queryForTranslation(database, sourceTable, destCode, variant)
+                    } catch (e: SQLiteException) {
+                        Log.e("TranslationDataManager", "Failed to read the translation database", e)
+                        return ""
+                    }
 
                 if (result.isNotEmpty()) {
                     // Non-German rule:

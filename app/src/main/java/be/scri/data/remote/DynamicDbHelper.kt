@@ -59,21 +59,15 @@ class DynamicDbHelper(
                 createdTables.add(tableName)
             }
 
-            response.data.forEach { (tableName, rows) ->
-                if (tableName !in createdTables) {
-                    Log.w(TAG, "Skipping data for a table that was not created: $tableName")
-                    return@forEach
-                }
-                val cv = ContentValues()
-                rows.forEach { row ->
-                    cv.clear()
-                    row.forEach { (key, value) ->
-                        if (SqlIdentifier.isValid(key)) {
-                            cv.put(key, value?.toString() ?: "")
-                        }
-                    }
-                    db.insert(tableName, null, cv)
-                }
+            response.data.keys.filterNot { it in createdTables }.forEach { tableName ->
+                Log.w(TAG, "Skipping data for a table that was not created: $tableName")
+            }
+
+            requireStored(createdTables.isNotEmpty(), "The contract lists no usable tables")
+
+            createdTables.forEach { tableName ->
+                val storedRows = insertRows(db, tableName, response.data[tableName].orEmpty())
+                requireStored(storedRows > 0, "No rows were stored for table $tableName")
             }
             db.setTransactionSuccessful()
         } catch (e: SQLiteException) {
@@ -82,6 +76,23 @@ class DynamicDbHelper(
         } finally {
             db.endTransaction()
             db.close()
+        }
+    }
+
+    private fun insertRows(
+        db: SQLiteDatabase,
+        tableName: String,
+        rows: List<Map<String, Any>>,
+    ): Int {
+        val cv = ContentValues()
+        return rows.count { row ->
+            cv.clear()
+            row.forEach { (key, value) ->
+                if (SqlIdentifier.isValid(key)) {
+                    cv.put(key, value?.toString() ?: "")
+                }
+            }
+            db.insert(tableName, null, cv) != -1L
         }
     }
 }

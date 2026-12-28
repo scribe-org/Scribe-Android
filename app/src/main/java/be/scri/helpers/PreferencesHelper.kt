@@ -35,6 +35,22 @@ object PreferencesHelper {
     const val CLIPBOARD_DEFAULTS_SEEDED = "clipboard_defaults_seeded"
 
     /**
+     * The currencies offered in the default currency setting, mapped to the symbol the currency key types.
+     */
+    val CURRENCY_SYMBOLS: Map<String, String> =
+        mapOf(
+            "Dollar" to "$",
+            "Euro" to "€",
+            "Krona" to "kr",
+            "Pound" to "£",
+            "Real" to "R$",
+            "Rouble" to "₽",
+            "Rupee" to "₹",
+            "Won" to "₩",
+            "Yen" to "¥",
+        )
+
+    /**
      * Sets the translation source language for a given language.
      *
      * @param context The application context.
@@ -504,32 +520,11 @@ object PreferencesHelper {
     fun getDefaultCurrencySymbol(
         context: Context,
         language: String,
-    ): String {
-        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
-        val currencyName =
-            sharedPref.getString(
-                getLanguageSpecificPreferenceKey(
-                    DEFAULT_CURRENCY,
-                    language,
-                ),
-                "Dollar",
-            ) ?: "Dollar"
-
-        // Map currency names to symbols.
-        return when (currencyName) {
-            "Dollar" -> "$"
-            "Euro" -> "€"
-            "Pound" -> "£"
-            "Rouble" -> "₽"
-            "Rupee" -> "₹"
-            "Won" -> "₩"
-            "Yen" -> "¥"
-            else -> "$"
-        }
-    }
+    ): String = CURRENCY_SYMBOLS.getValue(getDefaultCurrencyName(context, language))
 
     /**
      * Retrieves the default currency name preference for a specific language.
+     * If the user has not chosen one, or the saved one is not an option, the language's own currency is returned.
      *
      * @param context The application context.
      * @param language The language for which to get the currency preference.
@@ -541,8 +536,26 @@ object PreferencesHelper {
         language: String,
     ): String {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
-        return sharedPref.getString(getLanguageSpecificPreferenceKey(DEFAULT_CURRENCY, language), "Dollar") ?: "Dollar"
+        val languageDefault = getLanguageDefaultCurrencyName(language)
+        val savedCurrency = sharedPref.getString(getLanguageSpecificPreferenceKey(DEFAULT_CURRENCY, language), null)
+        return savedCurrency?.takeIf { it in CURRENCY_SYMBOLS } ?: languageDefault
     }
+
+    /**
+     * Returns the currency a keyboard uses before the user chooses one.
+     *
+     * @param language The keyboard language (e.g., "German").
+     *
+     * @return The currency name (e.g., "Euro"), a key of [CURRENCY_SYMBOLS].
+     */
+    fun getLanguageDefaultCurrencyName(language: String): String =
+        when (ScribeLanguage.fromString(language)) {
+            ScribeLanguage.FRENCH, ScribeLanguage.GERMAN, ScribeLanguage.ITALIAN -> "Euro"
+            ScribeLanguage.PORTUGUESE -> "Real"
+            ScribeLanguage.RUSSIAN -> "Rouble"
+            ScribeLanguage.SWEDISH -> "Krona"
+            ScribeLanguage.ENGLISH, ScribeLanguage.SPANISH -> "Dollar"
+        }
 
     /**
      * Retrieves the default keyboard layout preference for a specific language.

@@ -8,9 +8,11 @@ package be.scri.helpers
 
 import android.content.Context
 import android.content.SharedPreferences
+import be.scri.models.ScribeLanguage
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PreferencesHelperTest {
@@ -83,5 +85,59 @@ class PreferencesHelperTest {
         // Set false then get
         PreferencesHelper.setClipboardDefaultsSeeded(context, false)
         assertEquals(false, PreferencesHelper.getIsClipboardDefaultsSeeded(context))
+    }
+
+    @Test
+    fun testDefaultCurrencyUsesLanguageCurrencyWhenNothingSaved() {
+        val context = mockCurrencyPreferences(savedCurrency = null)
+
+        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "English"))
+        assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "French"))
+        assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
+        assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "Italian"))
+        assertEquals("R$", PreferencesHelper.getDefaultCurrencySymbol(context, "Portuguese"))
+        assertEquals("₽", PreferencesHelper.getDefaultCurrencySymbol(context, "Russian"))
+        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "Spanish"))
+        assertEquals("kr", PreferencesHelper.getDefaultCurrencySymbol(context, "Swedish"))
+        assertEquals("Euro", PreferencesHelper.getDefaultCurrencyName(context, "German"))
+    }
+
+    @Test
+    fun testDefaultCurrencyUsesSavedCurrency() {
+        val context = mockCurrencyPreferences(savedCurrency = "Yen")
+
+        assertEquals("¥", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
+        assertEquals("Yen", PreferencesHelper.getDefaultCurrencyName(context, "German"))
+    }
+
+    @Test
+    fun testDefaultCurrencyFallsBackToLanguageCurrencyForUnknownSavedCurrency() {
+        val context = mockCurrencyPreferences(savedCurrency = "Unknown")
+
+        assertEquals("€", PreferencesHelper.getDefaultCurrencySymbol(context, "German"))
+        assertEquals("Euro", PreferencesHelper.getDefaultCurrencyName(context, "German"))
+        assertEquals("$", PreferencesHelper.getDefaultCurrencySymbol(context, "English"))
+    }
+
+    @Test
+    fun testCurrencyOptionsIncludeKronaAndReal() {
+        assertEquals("kr", PreferencesHelper.CURRENCY_SYMBOLS["Krona"])
+        assertEquals("R$", PreferencesHelper.CURRENCY_SYMBOLS["Real"])
+    }
+
+    @Test
+    fun testEveryLanguageDefaultCurrencyIsAnOption() {
+        ScribeLanguage.entries.forEach { language ->
+            val currency = PreferencesHelper.getLanguageDefaultCurrencyName(language.displayName)
+            assertTrue(PreferencesHelper.CURRENCY_SYMBOLS.containsKey(currency), "$currency is not an option")
+        }
+    }
+
+    private fun mockCurrencyPreferences(savedCurrency: String?): Context {
+        val context = mockk<Context>()
+        val sharedPreferences = mockk<SharedPreferences>()
+        every { context.getSharedPreferences(PreferencesHelper.SCRIBE_PREFS, Context.MODE_PRIVATE) } returns sharedPreferences
+        every { sharedPreferences.getString(any(), any()) } answers { savedCurrency ?: secondArg() }
+        return context
     }
 }

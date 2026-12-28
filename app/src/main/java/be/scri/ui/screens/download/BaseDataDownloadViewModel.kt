@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
@@ -165,7 +166,15 @@ abstract class BaseDataDownloadViewModel(
     ) {
         downloadSemaphore.acquire()
         try {
-            val serverVersion = fetchServerTimestamp(langCode)
+            val dataVersion = fetchDataVersion(langCode)
+            val serverVersion =
+                dataVersion?.let {
+                    val relevantVersions =
+                        config.dataTables?.let { tables ->
+                            DataVersionComparator.versionsForTables(it.versions, tables)
+                        } ?: it.versions
+                    DataVersionComparator.latestVersion(relevantVersions)
+                }
             val alreadyCurrent =
                 !forceDownload &&
                     DataVersionComparator.isValid(serverVersion) &&
@@ -191,13 +200,12 @@ abstract class BaseDataDownloadViewModel(
             // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
             val contractLoader = ContractDataLoader(getApplication())
             val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
-            if (response != null && newContract != null) {
-                config.syncDatabase(getApplication(), langCode, response)
-            }
-
             val contractReady =
                 if (updateNeeded) {
-                    newContract != null && contractLoader.saveContract(langCode, newContract)
+                    newContract != null &&
+                        contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                            config.syncDatabase(getApplication(), langCode, checkNotNull(response))
+                        }
                 } else {
                     contractLoader.loadOrDownloadContract(langCode) != null
                 }
@@ -213,7 +221,7 @@ abstract class BaseDataDownloadViewModel(
                 prefs.edit().putString("${config.lastUpdatePrefix}$langCode", serverLastUpdate).apply()
             }
 
-            onDownloadCompleted(key, displayLang, updateNeeded)
+            onDownloadCompleted(key, displayLang, updateNeeded, dataVersion?.hasNewerApiVersion == true)
         } catch (e: IOException) {
             val template = getApplication<Application>().getString(R.string.i18n_app_download_error_network)
             updateErrorState(key, StringUtils.formatStringWithParams(template, e.message ?: ""), errorFallbackState)
@@ -240,11 +248,14 @@ abstract class BaseDataDownloadViewModel(
         key: String,
         displayLang: String,
         updateNeeded: Boolean,
+        hasNewerApiVersion: Boolean,
     ) {
         withContext(Dispatchers.Main) {
             downloadStates[key] = DownloadState.Completed
             val msg =
-                if (updateNeeded) {
+                if (hasNewerApiVersion) {
+                    getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
+                } else if (updateNeeded) {
                     val template = getApplication<Application>().getString(config.downloadSuccessResId)
                     StringUtils.formatStringWithParams(template, displayLang)
                 } else {
@@ -374,6 +385,11 @@ abstract class BaseDataDownloadViewModel(
                     failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                    if (response.hasNewerApiVersion) {
+                        showToast(
+                            getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data),
+                        )
+                    }
                 }
             }
         } catch (e: IOException) {
@@ -520,17 +536,12 @@ abstract class BaseDataDownloadViewModel(
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     /**
-     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
+     * Returns the response of `data-version/{lang}`, the same source the update check uses.
      * Returns `null` if that request fails.
      */
-    private suspend fun fetchServerTimestamp(langCode: String): String? =
+    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            val relevantVersions =
-                config.dataTables?.let { tables ->
-                    DataVersionComparator.versionsForTables(versions, tables)
-                } ?: versions
-            DataVersionComparator.latestVersion(relevantVersions)
+            RetrofitClient.apiService.getDataVersion(langCode)
         } catch (e: IOException) {
             Log.w(config.logTag, "Could not fetch data version for $langCode", e)
             null
