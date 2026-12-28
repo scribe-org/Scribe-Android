@@ -101,8 +101,8 @@ fun ConjugationSelectionScreen(
     var expanded by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     var tenseSelectorWidth by remember { mutableStateOf(0.dp) }
-    // In dark mode the tense dropdown uses the CTA style of the other buttons: a see-through orange
-    // with orange text and an orange border. In light mode these colors are the plain orange and black.
+
+    // Dark: Orange with transparency with orange text and border; Light: Orange with black text.
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val tenseSelectorBorder = if (isDarkTheme) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
     var selectedTenseGroup by rememberSaveable(verb, languageAlias) { mutableStateOf<String?>(null) }
@@ -358,13 +358,14 @@ private fun CapitalizeConjugationsButton(
     // The button sits on the surface card, which is white in light mode and dark in dark mode.
     val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val isActive = conjugationCase != ConjugationCase.LOWER
-    // The same CTA color as the other buttons, and the Figma active color when it is pressed.
+
     val backgroundColor =
         if (isActive) {
             scribeColorResource(R.color.scribe_button_active, dark = isDarkTheme)
         } else {
             MaterialTheme.colorScheme.surfaceContainer
         }
+
     val contentColor = MaterialTheme.colorScheme.onPrimary
     val label = stringResource(R.string.i18n_app_conjugate_capitalize_conjugations)
     val icon =
@@ -413,7 +414,6 @@ private fun CapitalizeConjugationsButton(
 
 @Composable
 private fun TenseOptionText(text: String) {
-    // Same styling as the headers of the conjugation tables.
     Text(
         text = text,
         style = MaterialTheme.typography.titleMedium,
@@ -448,7 +448,6 @@ private fun TenseGroupGridSection(
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-            // A neutral outline in the same color as the cell dividers, not the orange theme outline.
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         ) {
