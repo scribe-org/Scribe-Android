@@ -145,6 +145,7 @@
     <color name="scribe_text">#FF000000</color>
     <color name="scribe_surface">#FFFFFFFF</color>
     <color name="scribe_button">#FFFDAD0D</color>
+    <color name="scribe_button_active">#FFFDBA35</color>
     <color name="scribe_on_button">#FF000000</color>
     <color name="scribe_selected">#FF235270</color>
     <color name="scribe_outline">#FFFDAD0D</color>
