@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -46,6 +47,10 @@ import kotlin.coroutines.coroutineContext
 class ConjugateDataDownloadViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
+    private companion object {
+        private const val TAG = "ConjugateDownloadVM"
+    }
+
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
 
@@ -114,24 +119,18 @@ class ConjugateDataDownloadViewModel(
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     /**
-     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
-     * The contract's `updated_at` only has a date, so it is the fallback when that request fails.
+     * Returns the response of `data-version/{lang}`, the same source the update check uses.
+     * Returns `null` if that request fails.
      */
-    private suspend fun resolveServerTimestamp(
-        langCode: String,
-        contractUpdatedAt: String?,
-    ): String? =
+    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            DataVersionComparator.latestVersion(
-                DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
-            ) ?: contractUpdatedAt
+            RetrofitClient.apiService.getDataVersion(langCode)
         } catch (e: IOException) {
-            Log.w("DownloadVM", "Could not fetch data version for $langCode: ${e.message}")
-            contractUpdatedAt
+            Log.w(TAG, "Could not fetch data version for $langCode", e)
+            null
         } catch (e: HttpException) {
-            Log.w("DownloadVM", "Data version request failed for $langCode: ${e.code()}")
-            contractUpdatedAt
+            Log.w(TAG, "Data version request failed for $langCode: ${e.code()}")
+            null
         }
 
     /**
@@ -206,11 +205,26 @@ class ConjugateDataDownloadViewModel(
                 downloadSemaphore.acquire()
                 try {
                     // Fetch API.
-                    val response =
-                        withTimeout(300_000) {
-                            RetrofitClient.apiService.getData(langCode)
+                    val dataVersion = fetchDataVersion(langCode)
+                    val serverVersion =
+                        dataVersion?.let {
+                            DataVersionComparator.latestVersion(
+                                DataVersionComparator.versionsForTables(it.versions, CONJUGATE_DATA_TABLES),
+                            )
                         }
-                    val serverLastUpdate = resolveServerTimestamp(langCode, response.contract.updatedAt)
+                    val alreadyCurrent =
+                        !forceDownload &&
+                            DataVersionComparator.isValid(serverVersion) &&
+                            !isUpdateAvailable(localLastUpdate, serverVersion)
+                    val response =
+                        if (alreadyCurrent) {
+                            null
+                        } else {
+                            withTimeout(300_000) {
+                                RetrofitClient.apiService.getData(langCode)
+                            }
+                        }
+                    val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
                     // Comparator treats a bad timestamp as "not newer", which would skip the download.
                     if (!forceDownload && !DataVersionComparator.isValid(serverLastUpdate)) {
@@ -218,17 +232,17 @@ class ConjugateDataDownloadViewModel(
                     }
 
                     // Always download when forcing, or when update is available.
-                    val updateNeeded = forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate)
-                    if (updateNeeded) {
-                        val dbHelper = ConjugateDynamicDbHelper(getApplication(), langCode)
-                        dbHelper.syncConjugateDatabase(response)
-                    }
-
+                    val updateNeeded =
+                        response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
                     val contractLoader = ContractDataLoader(getApplication())
+                    val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
                     val contractReady =
                         if (updateNeeded) {
-                            contractLoader.downloadAndSaveContract(langCode)
+                            newContract != null &&
+                                contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                                    ConjugateDynamicDbHelper(getApplication(), langCode).syncConjugateDatabase(checkNotNull(response))
+                                }
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
@@ -250,7 +264,9 @@ class ConjugateDataDownloadViewModel(
                     withContext(Dispatchers.Main) {
                         downloadStates[key] = DownloadState.Completed
                         val msg =
-                            if (updateNeeded) {
+                            if (dataVersion?.hasNewerApiVersion == true) {
+                                getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
+                            } else if (updateNeeded) {
                                 val template =
                                     getApplication<Application>().getString(
                                         R.string.i18n_app_download_menu_ui_conjugate_data_download_success,
@@ -430,17 +446,22 @@ class ConjugateDataDownloadViewModel(
                     failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                    if (response.hasNewerApiVersion) {
+                        showToast(
+                            getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data),
+                        )
+                    }
                 }
             }
         } catch (e: IOException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Network error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Network error while checking updates for $key", e)
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Server error while checking updates for $key: ${e.code()}")
+            Log.w(TAG, "Server error while checking updates for $key: ${e.code()}")
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
-            Log.w("ConjugateDownloadVM", "Database error while checking updates for $key: ${e.message}")
+            Log.w(TAG, "Database error while checking updates for $key", e)
         } finally {
             coroutineContext[Job]?.let { checkUpdateJobs.remove(key, it) }
         }

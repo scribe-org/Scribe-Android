@@ -66,6 +66,9 @@ class DatabaseManagers(
      */
     fun getProfanity(language: String): Set<String> = fileManager.getLanguageDatabase(language)?.use { it.getProfanity() } ?: emptySet()
 
+    /** Returns whether the local database contains usable language data tables. */
+    fun hasLanguageData(language: String): Boolean = fileManager.getLanguageDatabase(language)?.use { true } ?: false
+
     /**
      * Returns a key that changes whenever the language's data files change,
      * such as after a data download, a data update or a newly saved contract.

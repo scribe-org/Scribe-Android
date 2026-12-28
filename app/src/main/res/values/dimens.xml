@@ -35,6 +35,7 @@
     <dimen name="small_margin">4dp</dimen>
     <dimen name="smaller_margin">6dp</dimen>
     <dimen name="medium_margin">8dp</dimen>
+    <dimen name="clipboard_popup_icon_size">20dp</dimen>
     <dimen name="normal_margin">12dp</dimen>
     <dimen name="activity_margin">16dp</dimen>
     <dimen name="bigger_margin">20dp</dimen>

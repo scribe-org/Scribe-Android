@@ -276,6 +276,7 @@ class ConjugateDataDownloadViewModelTest {
                 every {
                     application.getString(R.string.i18n_app_download_error_network)
                 } returns "Network error: {error}"
+                coEvery { apiService.getDataVersion("de") } throws IOException("No version")
                 coEvery { apiService.getData("de") } throws IOException("Network down")
 
                 val viewModel = ConjugateDataDownloadViewModel(application)
@@ -452,6 +453,7 @@ class ConjugateDataDownloadViewModelTest {
             every { RetrofitClient.apiService } returns api
             every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null) } returns timestamp
             every { application.getString(R.string.i18n_app_download_error_network) } returns "Network error: {error}"
+            coEvery { api.getDataVersion("de") } throws IOException("No version")
             coEvery { api.getData("de") } coAnswers {
                 when (requests.incrementAndGet()) {
                     1 -> {

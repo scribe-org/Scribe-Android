@@ -16,6 +16,10 @@ import be.scri.helpers.english.ENInterfaceVariables.ALREADY_PLURAL_MSG
  * translations, plurals, and autocompletion data for the keyboard system.
  */
 class KeyboardDataHandler {
+    private companion object {
+        private const val TAG = "KeyboardDataHandler"
+    }
+
     lateinit var dbManagers: DatabaseManagers
         private set
 
@@ -59,6 +63,9 @@ class KeyboardDataHandler {
     val isInitialized: Boolean
         get() = this::dbManagers.isInitialized
 
+    var hasLanguageData: Boolean = false
+        private set
+
     // Language and data version of the last load, so unchanged data is not reloaded on every field focus.
     private var loadedDataKey: String? = null
 
@@ -74,6 +81,7 @@ class KeyboardDataHandler {
         dbManagers = managers
         autocompletionManager = dbManagers.autocompletionManager
         loadedDataKey = null
+        hasLanguageData = false
     }
 
     /**
@@ -85,6 +93,7 @@ class KeyboardDataHandler {
         val dataKey = "$languageAlias|${dbManagers.getLanguageDataVersion(languageAlias)}"
         if (dataKey == loadedDataKey) return
 
+        hasLanguageData = dbManagers.hasLanguageData(languageAlias)
         dataContract = dbManagers.getLanguageContract(languageAlias)
         profanity = dbManagers.getProfanity(languageAlias)
         emojiKeywords = dbManagers.emojiManager.getEmojiKeywords(languageAlias)
@@ -124,10 +133,10 @@ class KeyboardDataHandler {
         try {
             autocompletionManager.getAutocompletions(prefix, limit)
         } catch (e: SQLiteException) {
-            Log.e("KeyboardDataHandler", "Database error in autocompletion", e)
+            Log.e(TAG, "Database error in autocompletion", e)
             emptyList()
         } catch (e: IllegalStateException) {
-            Log.e("KeyboardDataHandler", "Illegal state in autocompletion", e)
+            Log.e(TAG, "Illegal state in autocompletion", e)
             emptyList()
         }
 

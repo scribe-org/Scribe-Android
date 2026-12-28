@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -36,6 +37,7 @@ class KeyboardDataHandlerTest {
     @Test
     fun initialState_isNotInitialized() {
         assertFalse(dataHandler.isInitialized)
+        assertFalse(dataHandler.hasLanguageData)
         assertNull(dataHandler.dataContract)
         assertNull(dataHandler.emojiKeywords)
         assertNull(dataHandler.pluralWords)
@@ -56,11 +58,15 @@ class KeyboardDataHandlerTest {
     @Test
     fun loadLanguageData_sameLanguageAndUnchangedData_loadsOnce() {
         every { dbManagers.getLanguageDataVersion("EN") } returns "v1"
+        every { dbManagers.hasLanguageData("EN") } returns true
         dataHandler.initialize(dbManagers)
 
         dataHandler.loadLanguageData("English")
+        assertTrue(dataHandler.hasLanguageData)
         dataHandler.loadLanguageData("English")
+        assertTrue(dataHandler.hasLanguageData)
 
+        verify(exactly = 1) { dbManagers.hasLanguageData("EN") }
         verify(exactly = 1) { dbManagers.getProfanity("EN") }
         verify(exactly = 1) { autocompletionManager.loadWords("EN", any(), any()) }
     }
@@ -73,7 +79,30 @@ class KeyboardDataHandlerTest {
         dataHandler.loadLanguageData("English")
         dataHandler.loadLanguageData("English")
 
+        verify(exactly = 2) { dbManagers.hasLanguageData("EN") }
         verify(exactly = 2) { dbManagers.getProfanity("EN") }
+    }
+
+    @Test
+    fun loadLanguageData_whenDataDownloadedOrDeleted_refreshesAvailability() {
+        every { dbManagers.getLanguageDataVersion("EN") } returnsMany listOf("v1", "v1", "v2", "v2", "v3", "v3")
+        every { dbManagers.hasLanguageData("EN") } returnsMany listOf(false, true, false)
+        dataHandler.initialize(dbManagers)
+
+        repeat(2) {
+            dataHandler.loadLanguageData("English")
+            assertFalse(dataHandler.hasLanguageData)
+        }
+        repeat(2) {
+            dataHandler.loadLanguageData("English")
+            assertTrue(dataHandler.hasLanguageData)
+        }
+        repeat(2) {
+            dataHandler.loadLanguageData("English")
+            assertFalse(dataHandler.hasLanguageData)
+        }
+
+        verify(exactly = 3) { dbManagers.hasLanguageData("EN") }
     }
 
     @Test
@@ -84,6 +113,8 @@ class KeyboardDataHandlerTest {
         dataHandler.loadLanguageData("English")
         dataHandler.loadLanguageData("German")
 
+        verify(exactly = 1) { dbManagers.hasLanguageData("EN") }
+        verify(exactly = 1) { dbManagers.hasLanguageData("DE") }
         verify(exactly = 1) { dbManagers.getProfanity("EN") }
         verify(exactly = 1) { dbManagers.getProfanity("DE") }
     }

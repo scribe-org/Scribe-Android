@@ -3,6 +3,9 @@ package be.scri.helpers.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.util.Log
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.StringUtils.isWordCapitalized
@@ -71,9 +74,26 @@ class TranslationDataManager(
             variants.add(canonical)
         }
 
+        return queryFirstTranslation(db, variants, sourceTable, destCode, word, isGerman)
+    }
+
+    private fun queryFirstTranslation(
+        db: SQLiteDatabase,
+        variants: List<String>,
+        sourceTable: String,
+        destCode: String,
+        word: String,
+        isGerman: Boolean,
+    ): String {
         db.use { database ->
             for (variant in variants) {
-                val result = queryForTranslation(database, sourceTable, destCode, variant)
+                val result =
+                    try {
+                        queryForTranslation(database, sourceTable, destCode, variant)
+                    } catch (e: SQLiteException) {
+                        Log.e("TranslationDataManager", "Failed to read the translation database", e)
+                        return ""
+                    }
 
                 if (result.isNotEmpty()) {
                     // Non-German rule:
@@ -108,10 +128,13 @@ class TranslationDataManager(
         destColumn: String,
         word: String,
     ): String {
+        // Qualify the column with its table so SQLite errors on an unknown column
+        // instead of treating the double-quoted name as a string literal.
+        val table = SqlIdentifier.quote(sourceTable)
         val query =
             """
-            SELECT `$destColumn`
-            FROM `$sourceTable`
+            SELECT $table.${SqlIdentifier.quote(destColumn)}
+            FROM $table
             WHERE word = ?
             """.trimIndent()
 

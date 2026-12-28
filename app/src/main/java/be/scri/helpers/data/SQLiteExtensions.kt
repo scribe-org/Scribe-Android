@@ -7,6 +7,8 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import be.scri.data.remote.SqlIdentifier
 
+private const val TAG = "SQLiteExtensions"
+
 fun SQLiteDatabase.tableExists(tableName: String): Boolean =
     rawQuery(
         "SELECT name FROM sqlite_master WHERE type='table' AND LOWER(name) = LOWER(?)",
@@ -74,7 +76,7 @@ fun SQLiteDatabase.getProfanity(): Set<String> {
             }
         }
     } catch (e: SQLiteException) {
-        Log.e("SQLiteExtensions", "Failed to read profanity table", e)
+        Log.e(TAG, "Failed to read profanity table", e)
         return emptySet()
     }
     return profanity

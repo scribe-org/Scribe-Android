@@ -4,6 +4,7 @@
 package be.scri.helpers.data
 
 import android.database.sqlite.SQLiteDatabase
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
 import be.scri.helpers.StringUtils.containsProfanity
 
@@ -34,7 +35,7 @@ class AutoSuggestionDataManager(
             }
         }
 
-        val selection = columnsToSelect.joinToString(", ") { "`$it`" }
+        val selection = columnsToSelect.joinToString(", ") { SqlIdentifier.quote(it) }
         db.rawQuery("SELECT $selection FROM autosuggestions", null).use { cursor ->
             val wordIndex = cursor.getColumnIndex("word")
             val suggestionIndices =

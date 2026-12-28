@@ -18,6 +18,10 @@ class DynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}LanguageData.sqlite", null, 1) {
+    private companion object {
+        private const val TAG = "SCRIBE_DB"
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         // Tables are created dynamically via syncDatabase from API contract.
     }
@@ -43,7 +47,7 @@ class DynamicDbHelper(
 
             response.contract.fields.forEach { (tableName, columns) ->
                 if (!SqlIdentifier.isValid(tableName) || columns.keys.any { !SqlIdentifier.isValid(it) }) {
-                    Log.w("SCRIBE_DB", "Skipping table with an unsupported name: $tableName")
+                    Log.w(TAG, "Skipping table with an unsupported name: $tableName")
                     return@forEach
                 }
                 val colDefinition = columns.keys.joinToString(", ") { "${SqlIdentifier.quote(it)} TEXT" }
@@ -55,29 +59,40 @@ class DynamicDbHelper(
                 createdTables.add(tableName)
             }
 
-            response.data.forEach { (tableName, rows) ->
-                if (tableName !in createdTables) {
-                    Log.w("SCRIBE_DB", "Skipping data for a table that was not created: $tableName")
-                    return@forEach
-                }
-                val cv = ContentValues()
-                rows.forEach { row ->
-                    cv.clear()
-                    row.forEach { (key, value) ->
-                        if (SqlIdentifier.isValid(key)) {
-                            cv.put(key, value?.toString() ?: "")
-                        }
-                    }
-                    db.insert(tableName, null, cv)
-                }
+            response.data.keys.filterNot { it in createdTables }.forEach { tableName ->
+                Log.w(TAG, "Skipping data for a table that was not created: $tableName")
+            }
+
+            requireStored(createdTables.isNotEmpty(), "The contract lists no usable tables")
+
+            createdTables.forEach { tableName ->
+                val storedRows = insertRows(db, tableName, response.data[tableName].orEmpty())
+                requireStored(storedRows > 0, "No rows were stored for table $tableName")
             }
             db.setTransactionSuccessful()
         } catch (e: SQLiteException) {
-            Log.e("SCRIBE_DB", "Error during insert: ${e.message}")
+            Log.e(TAG, "Error during insert", e)
             throw e
         } finally {
             db.endTransaction()
             db.close()
+        }
+    }
+
+    private fun insertRows(
+        db: SQLiteDatabase,
+        tableName: String,
+        rows: List<Map<String, Any>>,
+    ): Int {
+        val cv = ContentValues()
+        return rows.count { row ->
+            cv.clear()
+            row.forEach { (key, value) ->
+                if (SqlIdentifier.isValid(key)) {
+                    cv.put(key, value?.toString() ?: "")
+                }
+            }
+            db.insert(tableName, null, cv) != -1L
         }
     }
 }

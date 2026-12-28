@@ -18,6 +18,10 @@ class ConjugateDynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}ConjugateData.sqlite", null, 1) {
+    private companion object {
+        private const val TAG = "CONJUGATE_DB"
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         // Tables are created dynamically via syncConjugateDatabase from API contract.
     }
@@ -42,39 +46,37 @@ class ConjugateDynamicDbHelper(
 
             // Check if verbs table exists in the contract
             val verbsColumns = response.contract.fields["verbs"]?.filterKeys { SqlIdentifier.isValid(it) }
-            if (!verbsColumns.isNullOrEmpty()) {
-                // Create verbs table
-                val colDefinition = verbsColumns.keys.joinToString(", ") { "${SqlIdentifier.quote(it)} TEXT" }
-                db.execSQL("DROP TABLE IF EXISTS verbs")
-                db.execSQL(
-                    "CREATE TABLE verbs " +
-                        "(id INTEGER PRIMARY KEY AUTOINCREMENT, $colDefinition)",
-                )
+            requireStored(
+                !verbsColumns.isNullOrEmpty(),
+                "No verbs table found in the contract for ${response.language}",
+            )
 
-                // Insert verbs data
-                val verbsData = response.data["verbs"]
-                if (verbsData != null) {
-                    val cv = ContentValues()
-                    verbsData.forEach { row ->
-                        cv.clear()
-                        row.forEach { (key, value) ->
-                            if (SqlIdentifier.isValid(key)) {
-                                cv.put(key, value?.toString() ?: "")
-                            }
+            // Create verbs table
+            val colDefinition = verbsColumns.orEmpty().keys.joinToString(", ") { "${SqlIdentifier.quote(it)} TEXT" }
+            db.execSQL("DROP TABLE IF EXISTS verbs")
+            db.execSQL(
+                "CREATE TABLE verbs " +
+                    "(id INTEGER PRIMARY KEY AUTOINCREMENT, $colDefinition)",
+            )
+
+            // Insert verbs data
+            val cv = ContentValues()
+            val storedRows =
+                response.data["verbs"].orEmpty().count { row ->
+                    cv.clear()
+                    row.forEach { (key, value) ->
+                        if (SqlIdentifier.isValid(key)) {
+                            cv.put(key, value?.toString() ?: "")
                         }
-                        db.insert("verbs", null, cv)
                     }
-                    Log.i("CONJUGATE_DB", "Successfully synced ${verbsData.size} verb records for ${response.language}")
-                } else {
-                    Log.w("CONJUGATE_DB", "No verbs data found in response for ${response.language}")
+                    db.insert("verbs", null, cv) != -1L
                 }
-            } else {
-                Log.e("CONJUGATE_DB", "No verbs table found in contract for ${response.language}")
-            }
+            requireStored(storedRows > 0, "No verb rows were stored for ${response.language}")
+            Log.i(TAG, "Successfully synced $storedRows verb records for ${response.language}")
 
             db.setTransactionSuccessful()
         } catch (e: SQLiteException) {
-            Log.e("CONJUGATE_DB", "Error during conjugate database sync: ${e.message}")
+            Log.e(TAG, "Error during conjugate database sync", e)
             throw e
         } finally {
             db.endTransaction()
