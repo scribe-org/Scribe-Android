@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bootstrap Icons (MIT License): https://icons.getbootstrap.com/ -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M3.646 9.146a0.5 0.5 0 0 1 0.708 0L8 12.793l3.646-3.647a0.5 0.5 0 0 1 0.708 0.708l-4 4a0.5 0.5 0 0 1-0.708 0l-4-4a0.5 0.5 0 0 1 0-0.708m0-2.292a0.5 0.5 0 0 0 0.708 0L8 3.207l3.646 3.647a0.5 0.5 0 0 0 0.708-0.708l-4-4a0.5 0.5 0 0 0-0.708 0l-4 4a0.5 0.5 0 0 0 0 0.708" />
+</vector>
