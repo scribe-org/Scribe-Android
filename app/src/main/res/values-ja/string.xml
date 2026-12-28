@@ -86,7 +86,6 @@
     <string name="i18n.app.accessibility.keyboard_icon">キーボード アイコン</string>
     <string name="i18n.app.accessibility.leading_icon">先頭のアイコン</string>
     <string name="i18n.app.accessibility.mic_icon">マイク アイコン</string>
-    <string name="i18n.app.accessibility.play_button">再生ボタン</string>
     <string name="i18n.app.accessibility.right_arrow">右矢印</string>
     <string name="i18n.app.accessibility.search">検索</string>
     <string name="i18n.app.accessibility.trailing_icon">末尾のアイコン</string>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.ConjugateDynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -118,15 +119,12 @@ class ConjugateDataDownloadViewModel(
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     /**
-     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
+     * Returns the response of `data-version/{lang}`, the same source the update check uses.
      * Returns `null` if that request fails.
      */
-    private suspend fun fetchServerTimestamp(langCode: String): String? =
+    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            DataVersionComparator.latestVersion(
-                DataVersionComparator.versionsForTables(versions, CONJUGATE_DATA_TABLES),
-            )
+            RetrofitClient.apiService.getDataVersion(langCode)
         } catch (e: IOException) {
             Log.w(TAG, "Could not fetch data version for $langCode", e)
             null
@@ -207,7 +205,13 @@ class ConjugateDataDownloadViewModel(
                 downloadSemaphore.acquire()
                 try {
                     // Fetch API.
-                    val serverVersion = fetchServerTimestamp(langCode)
+                    val dataVersion = fetchDataVersion(langCode)
+                    val serverVersion =
+                        dataVersion?.let {
+                            DataVersionComparator.latestVersion(
+                                DataVersionComparator.versionsForTables(it.versions, CONJUGATE_DATA_TABLES),
+                            )
+                        }
                     val alreadyCurrent =
                         !forceDownload &&
                             DataVersionComparator.isValid(serverVersion) &&
@@ -233,14 +237,12 @@ class ConjugateDataDownloadViewModel(
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
                     val contractLoader = ContractDataLoader(getApplication())
                     val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
-                    if (response != null && newContract != null) {
-                        val dbHelper = ConjugateDynamicDbHelper(getApplication(), langCode)
-                        dbHelper.syncConjugateDatabase(response)
-                    }
-
                     val contractReady =
                         if (updateNeeded) {
-                            newContract != null && contractLoader.saveContract(langCode, newContract)
+                            newContract != null &&
+                                contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                                    ConjugateDynamicDbHelper(getApplication(), langCode).syncConjugateDatabase(checkNotNull(response))
+                                }
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
@@ -262,7 +264,9 @@ class ConjugateDataDownloadViewModel(
                     withContext(Dispatchers.Main) {
                         downloadStates[key] = DownloadState.Completed
                         val msg =
-                            if (updateNeeded) {
+                            if (dataVersion?.hasNewerApiVersion == true) {
+                                getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
+                            } else if (updateNeeded) {
                                 val template =
                                     getApplication<Application>().getString(
                                         R.string.i18n_app_download_menu_ui_conjugate_data_download_success,
@@ -442,6 +446,11 @@ class ConjugateDataDownloadViewModel(
                     failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                    if (response.hasNewerApiVersion) {
+                        showToast(
+                            getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data),
+                        )
+                    }
                 }
             }
         } catch (e: IOException) {
