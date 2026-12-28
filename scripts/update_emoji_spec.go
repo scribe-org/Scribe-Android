@@ -18,7 +18,7 @@ import (
 	"regexp"
 	"strings"
 )
-
+// baseName returns the name of the base emoji by removing the skin tones from a variant's name.
 func baseName(fullName string) string {
 	before, after, found := strings.Cut(fullName, ": ")
 	if !found {
@@ -26,16 +26,15 @@ func baseName(fullName string) string {
 	}
 	allFeatures := strings.Split(after, ", ")
 	features := []string{}
-	for feature := range allFeatures {
-		if !strings.HasSuffix(allFeatures[feature], "skin tone") {
-			features = append(features, allFeatures[feature])
+	for _, feature := range allFeatures {
+		if !strings.HasSuffix(feature, "skin tone") {
+			features = append(features, feature)
 		}
 	}
 	if len(features) == 0 {
 		return before
 	}
 	return before + ": " + strings.Join(features, ", ")
-
 }
 
 // downloads unicode from given url, returns response body as string
