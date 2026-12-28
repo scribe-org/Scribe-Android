@@ -17,6 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- Added a delete button to the left of each entry in the Recently conjugated list so individual verbs can be removed immediately without a confirmation dialog ([#932](https://github.com/scribe-org/Scribe-Android/issues/932)).
 - Added a Capitalize Conjugations Button to the conjugation screen: a single press switches the verb and its conjugations between lower case and capitalized, and a double press switches them to upper case. Searching with a capitalized or upper case query shows the results, and opens the conjugations, in that case ([#940](https://github.com/scribe-org/Scribe-Android/issues/940)).
 
 ### 🎨 Design

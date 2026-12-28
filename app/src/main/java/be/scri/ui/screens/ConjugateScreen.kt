@@ -56,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.common.appcomponents.ConfirmationDialog
+import be.scri.ui.common.components.DeleteDataOptionComp
 import be.scri.ui.theme.ScribeBorderWidth
 import be.scri.ui.theme.ScribeShapes
 import be.scri.ui.theme.scribeColorInt
@@ -452,30 +453,51 @@ fun ConjugateScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             recentlyConjugated.forEachIndexed { index, item ->
                                 Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                viewModel.onVerbSelected(item)
-                                                onNavigateToConjugationSelection(item.verb, item.languageAlias, ConjugationCase.LOWER)
-                                            }.padding(Dimensions.PaddingMedium),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        text = "${item.verb} (${getLanguageDisplayName(item.languageAlias)})",
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        style = MaterialTheme.typography.labelMedium,
+                                    DeleteDataOptionComp(
+                                        onClick = { viewModel.removeFromRecentlyConjugated(item) },
+                                        isDarkTheme = isDarkTheme,
+                                        modifier =
+                                            Modifier.padding(
+                                                start = Dimensions.PaddingMedium,
+                                                top = Dimensions.PaddingMedium,
+                                                bottom = Dimensions.PaddingMedium,
+                                            ),
                                     )
-                                    Image(
-                                        painter = painterResource(id = R.drawable.right_arrow),
-                                        contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
+                                    Row(
                                         modifier =
                                             Modifier
-                                                .size(Dimensions.IconSize)
-                                                .alpha(Alpha.HIGH),
-                                    )
+                                                .weight(1f)
+                                                .clickable {
+                                                    viewModel.onVerbSelected(item)
+                                                    onNavigateToConjugationSelection(item.verb, item.languageAlias, ConjugationCase.LOWER)
+                                                }.padding(
+                                                    start = 12.dp,
+                                                    end = Dimensions.PaddingMedium,
+                                                    top = Dimensions.PaddingMedium,
+                                                    bottom = Dimensions.PaddingMedium,
+                                                ),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "${item.verb} (${getLanguageDisplayName(item.languageAlias)})",
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Image(
+                                            painter = painterResource(id = R.drawable.right_arrow),
+                                            contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
+                                            modifier =
+                                                Modifier
+                                                    .size(Dimensions.IconSize)
+                                                    .alpha(Alpha.HIGH),
+                                        )
+                                    }
                                 }
                                 if (index < recentlyConjugated.lastIndex) {
                                     Spacer(
