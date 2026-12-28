@@ -462,8 +462,8 @@ fun ConjugateScreen(
                                         modifier =
                                             Modifier.padding(
                                                 start = Dimensions.PaddingMedium,
-                                                top = Dimensions.PaddingSmall,
-                                                bottom = Dimensions.PaddingSmall,
+                                                top = Dimensions.PaddingMedium,
+                                                bottom = Dimensions.PaddingMedium,
                                             ),
                                     )
                                     Row(
