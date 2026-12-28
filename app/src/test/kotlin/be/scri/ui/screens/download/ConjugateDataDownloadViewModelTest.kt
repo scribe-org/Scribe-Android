@@ -54,6 +54,8 @@ class ConjugateDataDownloadViewModelTest {
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var sharedPreferencesEditor: SharedPreferences.Editor
 
+    private fun createViewModel() = ConjugateDataDownloadViewModel(application).apply { retryDelaysMillis = emptyList() }
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -80,7 +82,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
             assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
@@ -91,7 +93,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns null
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
             assertEquals(DownloadState.Ready, viewModel.downloadStates["german"])
@@ -102,7 +104,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
             assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
 
@@ -119,7 +121,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
             var downloadFinallyExecuted = false
@@ -148,7 +150,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
             viewModel.deleteLanguageData("german", testDispatcher)
@@ -163,7 +165,7 @@ class ConjugateDataDownloadViewModelTest {
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
-            val viewModel = ConjugateDataDownloadViewModel(application)
+            val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
             val versionCheckJob = launch { kotlinx.coroutines.awaitCancellation() }
@@ -181,7 +183,7 @@ class ConjugateDataDownloadViewModelTest {
             mockkObject(NetworkMonitor)
             try {
                 every { NetworkMonitor.isOnline(any()) } returns true
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Completed
                 viewModel.downloadStates["french"] = DownloadState.Update
                 viewModel.downloadStates["english"] = DownloadState.Ready
@@ -207,7 +209,7 @@ class ConjugateDataDownloadViewModelTest {
                     application.getString(R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date)
                 } returns "Already up to date!"
 
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Completed
                 viewModel.downloadStates["english"] = DownloadState.Ready
 
@@ -235,7 +237,7 @@ class ConjugateDataDownloadViewModelTest {
                     application.getString(R.string.i18n_app_download_menu_ui_download_data_checking_updates)
                 } returns "Checking for updates..."
 
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Completed
 
                 val gate = CompletableDeferred<Unit>()
@@ -279,7 +281,7 @@ class ConjugateDataDownloadViewModelTest {
                 coEvery { apiService.getDataVersion("de") } throws IOException("No version")
                 coEvery { apiService.getData("de") } throws IOException("Network down")
 
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Update
                 val toasts = mutableListOf<String>()
                 val toastCollector =
@@ -328,7 +330,7 @@ class ConjugateDataDownloadViewModelTest {
                 coEvery { apiService.getDataVersion("fr") } coAnswers { manualCheckGate.await() }
                 coEvery { apiService.getData("fr") } coAnswers { awaitCancellation() }
 
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Completed
                 viewModel.downloadStates["french"] = DownloadState.Completed
                 viewModel.checkUpdateJobs["init"] = launch { initGate.await() }
@@ -378,7 +380,7 @@ class ConjugateDataDownloadViewModelTest {
                 } returns "Could not check for updates. Please try again."
                 coEvery { apiService.getDataVersion("de") } throws IOException("Timeout")
 
-                val viewModel = ConjugateDataDownloadViewModel(application)
+                val viewModel = createViewModel()
                 viewModel.initializeStates(listOf("german"))
                 runCurrent()
 
@@ -411,7 +413,7 @@ class ConjugateDataDownloadViewModelTest {
                 coEvery { api.getDataVersion("de") } coAnswers { germanResponse.await() }
                 coEvery { api.getDataVersion("fr") } returns DataVersionResponse("fr", emptyMap())
 
-                val vm = ConjugateDataDownloadViewModel(application)
+                val vm = createViewModel()
                 vm.downloadStates["german"] = DownloadState.Completed
                 vm.checkForNewData()
                 runCurrent()
@@ -471,7 +473,7 @@ class ConjugateDataDownloadViewModelTest {
                     }
                 }
             }
-            val vm = ConjugateDataDownloadViewModel(application)
+            val vm = createViewModel()
             vm.downloadStates["german"] = retryState
             vm.handleDownloadAction("german")
             firstRequestStarted.await()
