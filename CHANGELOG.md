@@ -21,6 +21,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Matched the conjugation and declension grid container height to the active keyboard height so the keyboard no longer jumps upward when opening those views, and tightened vertical padding inside option buttons so 3-row grids stay readable without clipping ([#923](https://github.com/scribe-org/Scribe-Android/issues/923)).
 - Scribe no longer adds or removes spaces around punctuation or turns double-space into a period in password fields ([#945](https://github.com/scribe-org/Scribe-Android/issues/945)).
 - The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
 - The keyboard stops suggesting a copied image after you paste or dismiss it. Copying the image again brings the suggestion back ([#909](https://github.com/scribe-org/Scribe-Android/pull/909)).
