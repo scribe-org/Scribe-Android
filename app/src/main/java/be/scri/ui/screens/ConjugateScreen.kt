@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+@file:Suppress("MatchingDeclarationName")
 
 package be.scri.ui.screens
 
@@ -59,8 +60,6 @@ import be.scri.ui.theme.ScribeBorderWidth
 import be.scri.ui.theme.ScribeShapes
 import be.scri.ui.theme.scribeColorInt
 
-internal const val CLEAR_ALL_DARK_BACKGROUND_ALPHA = 0.25f
-
 /**
  * Colors and optional border for the Conjugate screen's "Clear all" action button.
  */
@@ -78,13 +77,9 @@ internal fun clearAllButtonStyle(
     isDarkTheme: Boolean,
 ): ClearAllButtonStyle {
     val deleteColor = Color(context.scribeColorInt(R.color.scribe_delete, dark = isDarkTheme))
+    val clearAllColor = Color(context.scribeColorInt(R.color.scribe_clear_all, dark = isDarkTheme))
     return ClearAllButtonStyle(
-        containerColor =
-            if (isDarkTheme) {
-                deleteColor.copy(alpha = CLEAR_ALL_DARK_BACKGROUND_ALPHA)
-            } else {
-                deleteColor
-            },
+        containerColor = clearAllColor,
         contentColor = if (isDarkTheme) deleteColor else Color.Black,
         borderColor = if (isDarkTheme) deleteColor else null,
     )
