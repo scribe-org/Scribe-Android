@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
+import be.scri.ui.screens.ConjugationCase
 
 /**
  * Manages verb conjugation data by interfacing with SQLite databases.
@@ -44,7 +45,7 @@ class ConjugateDataManager(
                 return@use null
             }
 
-            val rowData = getVerbRowData(database, word) ?: return@use null
+            val rowData = getVerbRowData(database, word, language) ?: return@use null
 
             val finalOutput: MutableMap<String, MutableMap<String, Collection<String>>> = mutableMapOf()
             yamlData?.verbs?.conjugations?.values?.forEach { tenseGroup ->
@@ -91,7 +92,7 @@ class ConjugateDataManager(
                 return@use null
             }
 
-            val rowData = getVerbRowData(database, word) ?: return@use null
+            val rowData = getVerbRowData(database, word, language) ?: return@use null
 
             val structuredData = mutableMapOf<String, MutableMap<String, List<Pair<String, String>>>>()
             yamlData?.verbs?.conjugations?.values?.forEach { tenseGroup ->
@@ -160,7 +161,7 @@ class ConjugateDataManager(
                 return ""
             }
 
-            val rowData = getVerbRowData(db, word) ?: return ""
+            val rowData = getVerbRowData(db, word, language) ?: return ""
             resolveConjugatedValue(rowData, form, db)
         } ?: ""
     }
@@ -193,8 +194,9 @@ class ConjugateDataManager(
     private fun getVerbRowData(
         db: SQLiteDatabase,
         word: String,
+        language: String,
     ): Map<String, String>? {
-        val cleanWord = word.trim()
+        val cleanWord = word.trim().lowercase(ConjugationCase.localeFor(language))
         if (cleanWord.isEmpty()) return null
 
         val candidateColumns =
@@ -205,7 +207,7 @@ class ConjugateDataManager(
         for (col in candidateColumns) {
             val cursor =
                 db.rawQuery(
-                    "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = LOWER(?) LIMIT 1",
+                    "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = ? LIMIT 1",
                     arrayOf(cleanWord),
                 )
             val row = cursorToMap(cursor)
@@ -225,7 +227,7 @@ class ConjugateDataManager(
             for (col in candidateColumns) {
                 val cursor =
                     db.rawQuery(
-                        "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = LOWER(?) LIMIT 1",
+                        "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = ? LIMIT 1",
                         arrayOf(stripped),
                     )
                 val row = cursorToMap(cursor)
@@ -253,7 +255,7 @@ class ConjugateDataManager(
 
         val conditions =
             validColumns.joinToString(" OR ") {
-                "LOWER(${SqlIdentifier.quote(it)}) = LOWER(?)"
+                "LOWER(${SqlIdentifier.quote(it)}) = ?"
             }
         val args = Array(validColumns.size) { word }
         return try {

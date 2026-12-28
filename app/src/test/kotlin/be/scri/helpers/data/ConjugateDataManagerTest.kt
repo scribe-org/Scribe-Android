@@ -337,4 +337,60 @@ class ConjugateDataManagerTest {
         assertTrue(headings.contains("past"))
         assertTrue(headings.contains("run"))
     }
+
+    @Test
+    fun nonAsciiCapitalizedAndUppercaseLookupsFindStoredLowercaseVerbs() {
+        fun createNonAsciiDatabase(): SQLiteDatabase {
+            val db = SQLiteDatabase.create(null)
+            db.execSQL(
+                """
+                CREATE TABLE verbs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    infinitive TEXT,
+                    simplePresent TEXT,
+                    simplePast TEXT
+                )
+                """.trimIndent(),
+            )
+            val verbs =
+                listOf(
+                    Triple("быть", "есть", "был"),
+                    Triple("être", "est", "été"),
+                    Triple("öffnen", "öffnet", "geöffnet"),
+                    Triple("åka", "åker", "åkte"),
+                )
+            for ((infinitive, present, past) in verbs) {
+                db.execSQL(
+                    "INSERT INTO verbs (infinitive, simplePresent, simplePast) " +
+                        "VALUES ('$infinitive', '$present', '$past')",
+                )
+            }
+            return db
+        }
+
+        every { fileManager.getConjugateDatabase(any()) } answers { createNonAsciiDatabase() }
+
+        val cases =
+            listOf(
+                Triple("RU", "есть", "был") to listOf("Быть", "БЫТЬ"),
+                Triple("FR", "est", "été") to listOf("Être", "ÊTRE"),
+                Triple("DE", "öffnet", "geöffnet") to listOf("Öffnen", "ÖFFNEN"),
+                Triple("SV", "åker", "åkte") to listOf("Åka", "ÅKA"),
+            )
+
+        for ((expected, queries) in cases) {
+            val (language, present, past) = expected
+            for (query in queries) {
+                val result = manager.getStructuredConjugations(language, sampleContract, query)
+                assertNotNull("Expected a match for $query", result)
+                val forms = result!!["Indicative"]!!["Present"]!!
+                assertEquals(present, forms.first { it.first == "1ps" }.second)
+                assertEquals(past, forms.first { it.first == "past" }.second)
+            }
+        }
+
+        assertEquals("был", manager.getTheValueForTheConjugateWord("БЫТЬ", "simplePast", "RU"))
+        assertNotNull(manager.getStructuredConjugations("SV", sampleContract, "Åkte"))
+        assertNotNull(manager.getStructuredConjugations("DE", sampleContract, "Geöffnet"))
+    }
 }
