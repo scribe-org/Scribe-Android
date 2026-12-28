@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
+import java.util.Locale
 
 /**
  * Manages verb conjugation data by interfacing with SQLite databases.
@@ -44,7 +45,7 @@ class ConjugateDataManager(
                 return@use null
             }
 
-            val rowData = getVerbRowData(database, word) ?: return@use null
+            val rowData = getVerbRowData(database, word, language) ?: return@use null
 
             val finalOutput: MutableMap<String, MutableMap<String, Collection<String>>> = mutableMapOf()
             yamlData?.verbs?.conjugations?.values?.forEach { tenseGroup ->
@@ -91,7 +92,7 @@ class ConjugateDataManager(
                 return@use null
             }
 
-            val rowData = getVerbRowData(database, word) ?: return@use null
+            val rowData = getVerbRowData(database, word, language) ?: return@use null
 
             val structuredData = mutableMapOf<String, MutableMap<String, List<Pair<String, String>>>>()
             yamlData?.verbs?.conjugations?.values?.forEach { tenseGroup ->
@@ -160,7 +161,7 @@ class ConjugateDataManager(
                 return ""
             }
 
-            val rowData = getVerbRowData(db, word) ?: return ""
+            val rowData = getVerbRowData(db, word, language) ?: return ""
             resolveConjugatedValue(rowData, form, db)
         } ?: ""
     }
@@ -193,9 +194,13 @@ class ConjugateDataManager(
     private fun getVerbRowData(
         db: SQLiteDatabase,
         word: String,
+        language: String,
     ): Map<String, String>? {
         val cleanWord = word.trim()
         if (cleanWord.isEmpty()) return null
+
+        val locale = Locale.forLanguageTag(language.lowercase(Locale.ROOT))
+        val normalizedWord = cleanWord.lowercase(locale)
 
         val candidateColumns =
             listOf("infinitive", "verb", "activeInfinitive", "simplePresent")
@@ -205,8 +210,8 @@ class ConjugateDataManager(
         for (col in candidateColumns) {
             val cursor =
                 db.rawQuery(
-                    "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = LOWER(?) LIMIT 1",
-                    arrayOf(cleanWord),
+                    "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = ? LIMIT 1",
+                    arrayOf(normalizedWord),
                 )
             val row = cursorToMap(cursor)
             if (row != null) return row
@@ -215,17 +220,17 @@ class ConjugateDataManager(
         // 2. Fallback: try prefix-stripped form if user typed e.g. "to go", "se laver", "sich freuen"
         val stripped =
             when {
-                cleanWord.startsWith("to ", ignoreCase = true) -> cleanWord.substring(3).trim()
-                cleanWord.startsWith("se ", ignoreCase = true) -> cleanWord.substring(3).trim()
-                cleanWord.startsWith("sich ", ignoreCase = true) -> cleanWord.substring(5).trim()
-                cleanWord.startsWith("s'", ignoreCase = true) -> cleanWord.substring(2).trim()
+                normalizedWord.startsWith("to ") -> normalizedWord.substring(3).trim()
+                normalizedWord.startsWith("se ") -> normalizedWord.substring(3).trim()
+                normalizedWord.startsWith("sich ") -> normalizedWord.substring(5).trim()
+                normalizedWord.startsWith("s'") -> normalizedWord.substring(2).trim()
                 else -> null
             }
         if (!stripped.isNullOrEmpty()) {
             for (col in candidateColumns) {
                 val cursor =
                     db.rawQuery(
-                        "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = LOWER(?) LIMIT 1",
+                        "SELECT * FROM verbs WHERE LOWER(${SqlIdentifier.quote(col)}) = ? LIMIT 1",
                         arrayOf(stripped),
                     )
                 val row = cursorToMap(cursor)
@@ -234,7 +239,7 @@ class ConjugateDataManager(
         }
 
         // 3. Fallback: search if user entered an inflected form in any verb column
-        return findRowByInflectedForm(db, cleanWord)
+        return findRowByInflectedForm(db, normalizedWord)
     }
 
     /**
@@ -253,7 +258,7 @@ class ConjugateDataManager(
 
         val conditions =
             validColumns.joinToString(" OR ") {
-                "LOWER(${SqlIdentifier.quote(it)}) = LOWER(?)"
+                "LOWER(${SqlIdentifier.quote(it)}) = ?"
             }
         val args = Array(validColumns.size) { word }
         return try {

@@ -5,6 +5,7 @@ package be.scri.ui.screens
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +41,51 @@ class ConjugateViewModel(
     companion object {
         private const val TAG = "ConjugateViewModel"
         private val SUPPORTED_ALIASES = ScribeLanguage.entries.map { it.isoCode }
+
+        /**
+         * Lowercases [query] using [languageAlias]'s locale (so SQLite's ASCII-only `LIKE` matches
+         * stored lowercase Cyrillic and accented verbs) and escapes `LIKE` wildcards.
+         */
+        internal fun buildLikePattern(
+            query: String,
+            languageAlias: String,
+        ): String {
+            val normalized = query.lowercase(ConjugationCase.localeFor(languageAlias))
+            val escaped =
+                normalized
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+            return "$escaped%"
+        }
+
+        internal fun searchVerbsInDatabase(
+            db: SQLiteDatabase,
+            alias: String,
+            query: String,
+        ): List<ConjugateSearchResult> {
+            val columnName = db.getInfinitiveColumnName()
+            if (columnName == null || !db.tableExists("verbs")) return emptyList()
+
+            val results = mutableListOf<ConjugateSearchResult>()
+            db
+                .rawQuery(
+                    "SELECT DISTINCT $columnName FROM verbs " +
+                        "WHERE $columnName LIKE ? ESCAPE '\\' LIMIT 10",
+                    arrayOf(buildLikePattern(query, alias)),
+                ).use { cursor ->
+                    val colIndex = cursor.getColumnIndex(columnName)
+                    if (colIndex != -1) {
+                        while (cursor.moveToNext()) {
+                            val verb = cursor.getString(colIndex)
+                            if (!verb.isNullOrBlank()) {
+                                results.add(ConjugateSearchResult(verb, alias))
+                            }
+                        }
+                    }
+                }
+            return results
+        }
     }
 
     private val prefs = application.getSharedPreferences("scribe_conjugate_search_prefs", Context.MODE_PRIVATE)
@@ -120,35 +166,12 @@ class ConjugateViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val results = mutableListOf<ConjugateSearchResult>()
             val fileManager = DatabaseFileManager(getApplication())
-            val escapedQuery =
-                query
-                    .replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_")
 
             for (alias in SUPPORTED_ALIASES) {
                 val db = fileManager.getConjugateDatabase(alias) ?: continue
 
                 try {
-                    val columnName = db.getInfinitiveColumnName()
-                    if (columnName != null && db.tableExists("verbs")) {
-                        db
-                            .rawQuery(
-                                "SELECT DISTINCT $columnName FROM verbs " +
-                                    "WHERE $columnName LIKE ? ESCAPE '\\' LIMIT 10",
-                                arrayOf("$escapedQuery%"),
-                            ).use { cursor ->
-                                val colIndex = cursor.getColumnIndex(columnName)
-                                if (colIndex != -1) {
-                                    while (cursor.moveToNext()) {
-                                        val verb = cursor.getString(colIndex)
-                                        if (!verb.isNullOrBlank()) {
-                                            results.add(ConjugateSearchResult(verb, alias))
-                                        }
-                                    }
-                                }
-                            }
-                    }
+                    results.addAll(searchVerbsInDatabase(db, alias, query))
                 } catch (e: android.database.sqlite.SQLiteException) {
                     Log.e(TAG, "Error searching db for $alias", e)
                 } catch (e: IllegalStateException) {
