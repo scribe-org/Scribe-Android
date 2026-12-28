@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
@@ -102,6 +101,10 @@ fun ConjugationSelectionScreen(
     var expanded by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     var tenseSelectorWidth by remember { mutableStateOf(0.dp) }
+    // In dark mode the tense dropdown uses the CTA style of the other buttons: a see-through orange
+    // with orange text and an orange border. In light mode these colors are the plain orange and black.
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val tenseSelectorBorder = if (isDarkTheme) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
     var selectedTenseGroup by rememberSaveable(verb, languageAlias) { mutableStateOf<String?>(null) }
     val tenseGroupsList = conjugationData?.keys?.toList() ?: emptyList()
 
@@ -170,8 +173,14 @@ fun ConjugationSelectionScreen(
                                     .height(35.dp)
                                     .onSizeChanged { tenseSelectorWidth = with(density) { it.width.toDp() } }
                                     .background(
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
                                         shape = ScribeShapes.small,
+                                    ).then(
+                                        if (tenseSelectorBorder != null) {
+                                            Modifier.border(tenseSelectorBorder, ScribeShapes.small)
+                                        } else {
+                                            Modifier
+                                        },
                                     ).clickable { expanded = !expanded }
                                     .padding(horizontal = Dimensions.PaddingMedium),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -179,14 +188,14 @@ fun ConjugationSelectionScreen(
                         ) {
                             Text(
                                 text = selectedTenseGroup ?: stringResource(R.string.i18n_app_conjugate_choose_conjugation_select_tense),
-                                color = Color.Black,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium,
                             )
                             Image(
                                 painter = painterResource(id = R.drawable.ic_chevron_expand),
                                 contentDescription = stringResource(R.string.i18n_app_accessibility_expand_tenses),
-                                colorFilter = ColorFilter.tint(Color.Black),
+                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -197,7 +206,8 @@ fun ConjugationSelectionScreen(
                             modifier = Modifier.width(tenseSelectorWidth),
                             offset = DpOffset(x = 0.dp, y = 6.dp),
                             shape = ScribeShapes.small,
-                            containerColor = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            border = tenseSelectorBorder,
                         ) {
                             DropdownMenuItem(
                                 text = { TenseOptionText(stringResource(R.string.i18n_app_conjugate_choose_conjugation_all_tenses)) },
@@ -408,7 +418,7 @@ private fun TenseOptionText(text: String) {
         text = text,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = Color.Black,
+        color = MaterialTheme.colorScheme.onPrimary,
     )
 }
 
