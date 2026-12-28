@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strings"
 )
+
 // baseName returns the name of the base emoji by removing the skin tones from a variant's name.
 func baseName(fullName string) string {
 	before, after, found := strings.Cut(fullName, ": ")
@@ -37,7 +38,7 @@ func baseName(fullName string) string {
 	return before + ": " + strings.Join(features, ", ")
 }
 
-// downloads unicode from given url, returns response body as string
+// Downloads unicode from given url, returns response body as string.
 func downloadUnicode(url string) (string, error) {
 	resp, err := http.Get(url)
 	if err != nil {
@@ -54,12 +55,12 @@ func downloadUnicode(url string) (string, error) {
 	return string(body), nil
 }
 
-// removes variant selector
+// Removes variant selector.
 func normalizeEmoji(emoji string) string {
 	return strings.ReplaceAll(emoji, "\uFE0F", "")
 }
 
-// returns functionally 'set' of emojis that are in emoji_spec.txt
+// Returns functionally 'set' of emojis that are in emoji_spec.txt.
 func loadExistingEmoji(path string) (map[string]struct{}, error) {
 	file, err := os.Open(path)
 	if err != nil {
@@ -95,7 +96,7 @@ func loadExistingEmoji(path string) (map[string]struct{}, error) {
 	return have, nil
 }
 
-// Group maps unicode group names to match section names in emoji_spec.txt
+// Group maps unicode group names to match section names in emoji_spec.txt.
 var groups = map[string]string{
 	"Smileys & Emotion": "smileys_emotion",
 	"People & Body":     "people_body",
@@ -108,12 +109,12 @@ var groups = map[string]string{
 	"Flags":             "flags",
 }
 var (
-	groupRe = regexp.MustCompile(`^# group: (.*)$`)                                                //matches unicode group headers
-	emojiRe = regexp.MustCompile(`^[0-9A-F ]+;\s*fully-qualified\s+#\s+(\S+)\s+(E[\d.]+)\s+(.*)$`) //maches fully qualified emoji
-	skinRe  = regexp.MustCompile(`[\x{1F3FB}-\x{1F3FF}]`)                                          //maches skin tone modifiers
+	groupRe = regexp.MustCompile(`^# group: (.*)$`)                                                //Matches unicode group headers.
+	emojiRe = regexp.MustCompile(`^[0-9A-F ]+;\s*fully-qualified\s+#\s+(\S+)\s+(E[\d.]+)\s+(.*)$`) //Matches fully qualified emoji.
+	skinRe  = regexp.MustCompile(`[\x{1F3FB}-\x{1F3FF}]`)                                          //Matches skin tone modifiers.
 )
 
-// Base emoji with skine tone wariants
+// Base emoji with skin tone variants.
 type Entry struct {
 	Emoji    string
 	Variants []string
@@ -124,7 +125,7 @@ type MissingEmojis struct {
 	orphans     int
 }
 
-// returns emojis from Unicode list that are not present in emoji_spec.txt
+// Returns emojis from Unicode list that are not present in emoji_spec.txt.
 func findMissing(text string, existing map[string]struct{}) MissingEmojis {
 	result := MissingEmojis{
 		newBases:    make(map[string][]*Entry),
@@ -177,7 +178,7 @@ func findMissing(text string, existing map[string]struct{}) MissingEmojis {
 	return result
 }
 
-// inserts missing emojis into emoji_spec.txt
+// Inserts missing emojis into emoji_spec.txt.
 func insertMissing(path string, missing MissingEmojis) (int, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
