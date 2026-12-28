@@ -101,6 +101,70 @@ class ConjugateViewModelTest {
     }
 
     @Test
+    fun removeFromRecentlyConjugated_removesMiddleAndPreservesOrderOnReload() {
+        var stored: String? = "essere,IT;parler,FR;gehen,DE"
+        every { sharedPreferences.getString("recently_conjugated_list", null) } answers { stored }
+        every { sharedPreferencesEditor.putString("recently_conjugated_list", any()) } answers {
+            stored = secondArg<String>()
+            sharedPreferencesEditor
+        }
+        every { sharedPreferencesEditor.remove("recently_conjugated_list") } answers {
+            stored = null
+            sharedPreferencesEditor
+        }
+
+        val viewModel = ConjugateViewModel(application)
+        viewModel.removeFromRecentlyConjugated(ConjugateSearchResult("parler", "FR"))
+
+        val expected =
+            listOf(
+                ConjugateSearchResult("essere", "IT"),
+                ConjugateSearchResult("gehen", "DE"),
+            )
+        assertEquals(expected, viewModel.recentlyConjugated.value)
+        assertEquals("essere,IT;gehen,DE", stored)
+
+        val reloadedViewModel = ConjugateViewModel(application)
+        assertEquals(expected, reloadedViewModel.recentlyConjugated.value)
+    }
+
+    @Test
+    fun removeFromRecentlyConjugated_distinguishesSameVerbInDifferentLanguages() {
+        var stored: String? = "dire,FR;dire,IT"
+        every { sharedPreferences.getString("recently_conjugated_list", null) } answers { stored }
+        every { sharedPreferencesEditor.putString("recently_conjugated_list", any()) } answers {
+            stored = secondArg<String>()
+            sharedPreferencesEditor
+        }
+
+        val viewModel = ConjugateViewModel(application)
+        viewModel.removeFromRecentlyConjugated(ConjugateSearchResult("dire", "FR"))
+
+        assertEquals(listOf(ConjugateSearchResult("dire", "IT")), viewModel.recentlyConjugated.value)
+        assertEquals("dire,IT", stored)
+    }
+
+    @Test
+    fun removeFromRecentlyConjugated_lastEntryRemovesPreferenceKey() {
+        var stored: String? = "gehen,DE"
+        every { sharedPreferences.getString("recently_conjugated_list", null) } answers { stored }
+        every { sharedPreferencesEditor.remove("recently_conjugated_list") } answers {
+            stored = null
+            sharedPreferencesEditor
+        }
+
+        val viewModel = ConjugateViewModel(application)
+        viewModel.removeFromRecentlyConjugated(ConjugateSearchResult("gehen", "DE"))
+
+        assertTrue(viewModel.recentlyConjugated.value.isEmpty())
+        assertEquals(null, stored)
+        verify {
+            sharedPreferencesEditor.remove("recently_conjugated_list")
+            sharedPreferencesEditor.apply()
+        }
+    }
+
+    @Test
     fun getDownloadedLanguages_AllDatabasesExist_ReturnsAllEightAliasesInExpectedOrder() {
         // Arrange
         val expectedAliases = listOf("EN", "FR", "DE", "IT", "PT", "RU", "ES", "SV")

@@ -1,15 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="i18n._global.about_scribe">Om Scribe</string>
+    <string name="i18n._global.android_changelog">Ändringslogg för Android</string>
     <string name="i18n._global.available_data">Tillgänglig Data</string>
     <string name="i18n._global.blog_posts">Blogginlägg</string>
+    <string name="i18n._global.changelog">Ändringslogg</string>
     <string name="i18n._global.data_extraction">Dataextrahering</string>
     <string name="i18n._global.data_server">Dataserver</string>
     <string name="i18n._global.keyboard_apps">Tangentboards-appar</string>
+    <string name="i18n._global.learn_more">Läs mer</string>
     <string name="i18n._global.legal">Legalitet</string>
     <string name="i18n._global.our_community">Vår Community</string>
     <string name="i18n._global.privacy_policy">Integritetspolicy</string>
     <string name="i18n._global.support_scribe">Stöd Scribe</string>
+    <string name="i18n._global.supporters">Stödjare</string>
     <string name="i18n._global.trademark_policy">Varumärkespolicy</string>
     <string name="i18n.app._global.button_install_keyboards">Installera tangentbord</string>
     <string name="i18n.app._global.clear_all">Rensa allt</string>
@@ -46,6 +50,10 @@
     <string name="i18n.app.about.community.wikimedia.text_5">Scribe vill också rikta ett tack till Wikimedia Foundation och Wikimedia Deutschland för deras stöd genom program riktade till utvecklare, samt för inbjudningar att presentera vårt arbete vid evenemang inom Wikimedia-rörelsen.</string>
     <string name="i18n.app.about.feedback.bug_report">Rapportera ett fel</string>
     <string name="i18n.app.about.feedback.rate_conjugate">Betygsätt Scribe</string>
+    <string name="i18n.app.about.feedback.rate_description_amazon">Betygsätt oss på Amazon Appstore</string>
+    <string name="i18n.app.about.feedback.rate_description_f_droid">Betygsätt oss på F-Droid</string>
+    <string name="i18n.app.about.feedback.rate_description_galaxy">Betygsätt oss på Galaxy Store</string>
+    <string name="i18n.app.about.feedback.rate_description_google_play">Betygsätt oss på Google Play Store</string>
     <string name="i18n.app.about.feedback.rate_scribe">Betygsätt Scribe</string>
     <string name="i18n.app.about.feedback.reset_app_hints">Återställ app-tips</string>
     <string name="i18n.app.about.feedback.send_email">Skicka ett e-mail till oss</string>
@@ -59,8 +67,18 @@
     <string name="i18n.app.about.legal.third_party.entry_simple_keyboard">Simple Keyboard\n• Upphovsman: Simple Mobile Tools\n• Licens: GPL-3.0\n• Länk: https://github.com/SimpleMobileTools/Simple-Keyboard/blob/main/LICENSE</string>
     <string name="i18n.app.about.legal.third_party.text_1">Utvecklarna på Scribe (SCRIBE) har utvecklat iOS-applikationen "Scribe - Language Keyboards" (TJÄNST) med hjälp av kod från tredje part. All källkod använd i skapelsen av denna TJÄNST kommer ifrån källor som ger oss full tillåtelse att använda koden på det sätt som görs av TJÄNSTEN. Nedan listas källkoden som TJÄNSTEN är baserad på och licenserna som sammanfaller. \n\nFöljande lista listar all källkod, upphovsmän, licensen som gällde vid tillfället av användandet och en länk till licensen.</string>
     <string name="i18n.app.about.title">Om</string>
+    <string name="i18n.app.about.title_alt_text">Nagivera till sidan Om.</string>
+    <string name="i18n.app.accessibility.back">Tillbaka</string>
+    <string name="i18n.app.accessibility.clear">Rensa</string>
+    <string name="i18n.app.accessibility.keyboard_icon">Tangentbords-ikon</string>
+    <string name="i18n.app.accessibility.mic_icon">Mikrofon-ikon</string>
+    <string name="i18n.app.accessibility.right_arrow">Högerpil</string>
+    <string name="i18n.app.accessibility.search">Sök</string>
+    <string name="i18n.app.clipboard.image_paste_failed">Kunde inte klistra in bild</string>
+    <string name="i18n.app.clipboard.paste_image">Klistra in bild</string>
     <string name="i18n.app.conjugate.choose_conjugation.select_tense">Välj tempus</string>
     <string name="i18n.app.conjugate.choose_conjugation.title">Välj en konjugering nedan</string>
+    <string name="i18n.app.conjugate.data_not_present_in_wikidata">Data finns inte i Wikidata</string>
     <string name="i18n.app.conjugate.recently_conjugated.title">Nyligen konjugerade</string>
     <string name="i18n.app.conjugate.title">Konjugera</string>
     <string name="i18n.app.conjugate.verbs_search.placeholder">Sök efter verb</string>
