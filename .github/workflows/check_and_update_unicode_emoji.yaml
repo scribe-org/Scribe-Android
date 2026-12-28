@@ -1,0 +1,49 @@
+name: check_and_update_unicode_emoji
+
+on:
+    workflow_dispatch:
+    schedule:
+    # Runs at 00:00 UTC on the first day of every month.
+        - cron: "0 0 1 * *"
+jobs:
+    check-repository:
+        runs-on: ubuntu-latest
+        outputs:
+            is_remote_main: ${{steps.check.outputs.is_remote_main}}
+        steps:
+            - name: Check repository
+              id: check
+              run: |
+                  #If it isnt main repository it wont work
+                  if [ "$GITHUB_REPOSITORY" = "scribe-org/Scribe-Android" ]; then
+                    echo "is_remote_main=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "is_remote_main=false" >> "$GITHUB_OUTPUT"
+                    echo "::warning:: this should run only in Scribe repository scribe-org/Scribe-Android"
+                  fi
+    check-and-update:
+        needs: check-repository
+        if: needs.check-repository.outputs.is_remote_main == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+
+            - name: set up Go
+              uses: actions/setup-go@v7
+              with:
+                  go-version: stable
+            - name: Add missing emoji to emoji_spec.txt
+              run: go run scripts/update_emoji_spec.go https://unicode.org/Public/emoji/latest/emoji-test.txt app/src/main/assets/emoji_spec.txt
+
+            - name: Create pull request
+              uses: peter-evans/create-pull-request@v8
+              with:
+                  token: ${{ secrets.GITHUB_TOKEN }}
+                  title: "Chore: Update emoji_spec.txt with new emoji"
+                  body: "Automated PR created by the check_and_update_unicode_emoji workflow. It adds missing emojis from Unicode's emoji-test.txt to emoji_spec.txt."
+                  branch: emoji-update-spec
+                  delete-branch: true
+                  commit-message: "Chore: Update emoji_spec.txt with new emoji"
+                  labels: no-changelog
+
