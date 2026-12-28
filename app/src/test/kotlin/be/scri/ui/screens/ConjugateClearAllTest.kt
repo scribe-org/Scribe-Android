@@ -111,7 +111,7 @@ class ConjugateClearAllTest {
         assertNull(lightStyle.borderColor)
 
         val darkDeleteColor = Color(application.scribeColorInt(R.color.scribe_delete, dark = true))
-        val darkClearAllColor = Color(application.scribeColorInt(R.color.scribe_delete, dark = true))
+        val darkClearAllColor = Color(application.scribeColorInt(R.color.scribe_clear_all, dark = true))
         val darkStyle = clearAllButtonStyle(application, isDarkTheme = true)
         assertEquals(darkClearAllColor, darkStyle.containerColor)
         assertEquals(darkDeleteColor, darkStyle.contentColor)
