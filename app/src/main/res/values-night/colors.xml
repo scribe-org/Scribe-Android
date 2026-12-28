@@ -81,4 +81,5 @@
     <color name="scribe_icon">#FFFFFFFF</color>
     <color name="scribe_keyboard_border">#40888888</color>
     <color name="scribe_delete">#FFD11149</color>
+    <color name="scribe_clear_all">#2A030F</color>
 </resources>
