@@ -33,7 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -115,10 +114,6 @@ fun ConjugateScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     // Results are shown, and conjugations opened, in the letter case of the search query.
     val queryCase = ConjugationCase.fromQuery(searchQuery)
-
-    LaunchedEffect(Unit) {
-        viewModel.refreshDownloadedLanguages()
-    }
 
     DisposableEffect(lifecycleOwner) {
         val observer =
