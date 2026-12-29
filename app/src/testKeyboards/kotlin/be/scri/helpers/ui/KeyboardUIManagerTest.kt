@@ -1095,4 +1095,115 @@ class KeyboardUIManagerTest {
 
         assertEquals(context.getProperBackgroundColor().lightenColor(), context.getStrokeColor())
     }
+
+    @Test
+    fun `conjugate view height matches normal keyboard fallback height and options stay clickable`() {
+        val expectedHeight =
+            context.resources.getDimensionPixelSize(R.dimen.key_height) * 4 +
+                context.resources.getDimensionPixelSize(R.dimen.keyboard_bottom_padding)
+        val conjugateOutput =
+            mapOf(
+                "Present" to
+                    mapOf(
+                        "1st" to listOf("1st" to "am"),
+                        "2nd" to listOf("2nd" to "are"),
+                        "3rd" to listOf("3rd" to "is"),
+                        "1st pl" to listOf("1st pl" to "are"),
+                        "2nd pl" to listOf("2nd pl" to "are"),
+                        "3rd pl" to listOf("3rd pl" to "are"),
+                    ),
+            )
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = conjugateOutput,
+            conjugateLabels = setOf("Present"),
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = "be",
+        )
+
+        assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+        assertEquals(View.GONE, binding.keyboardView.visibility)
+        assertEquals(expectedHeight, conjugateGridContainer.layoutParams.height)
+
+        val firstBtn = binding.conjugateGrid.findViewById<android.widget.Button>(R.id.conjugate_btn_1)
+        val expectedPadV = (4 * context.resources.displayMetrics.density).toInt()
+        assertEquals(expectedPadV, firstBtn.paddingTop)
+        assertEquals(expectedPadV, firstBtn.paddingBottom)
+        firstBtn.performClick()
+        verify { listener.commitText("am ") }
+    }
+
+    @Test
+    fun `conjugate view height matches measured keyboardView height when available`() {
+        val measuredHeight = 636
+        binding.keyboardView.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(measuredHeight, View.MeasureSpec.EXACTLY),
+        )
+        binding.keyboardView.layout(0, 0, 1080, measuredHeight)
+        val expectedHeight = binding.keyboardView.height
+        val conjugateOutput = mapOf("Present" to mapOf("all" to listOf("all" to "runs")))
+
+        uiManager.updateUI(
+            currentState = ScribeState.SELECT_VERB_CONJUNCTION,
+            language = "English",
+            emojiAutoSuggestionEnabled = false,
+            autoSuggestEmojis = null,
+            conjugateOutput = conjugateOutput,
+            conjugateLabels = null,
+            selectedConjugationSubCategory = null,
+            currentVerbForConjugation = "run",
+        )
+
+        assertEquals(expectedHeight, conjugateGridContainer.layoutParams.height)
+    }
+
+    @Test
+    fun `German and Russian declension views match normal keyboard height and restore idle`() {
+        val expectedHeight =
+            context.resources.getDimensionPixelSize(R.dimen.key_height) * 4 +
+                context.resources.getDimensionPixelSize(R.dimen.keyboard_bottom_padding)
+
+        for (lang in listOf("German", "Russian")) {
+            val declensionOutput =
+                mapOf(
+                    "Accusative" to listOf(DeclensionNode(label = "Nom", value = "Form1")),
+                )
+
+            uiManager.updateUI(
+                currentState = ScribeState.SELECT_DECLENSION,
+                language = lang,
+                emojiAutoSuggestionEnabled = false,
+                autoSuggestEmojis = null,
+                conjugateOutput = null,
+                conjugateLabels = null,
+                selectedConjugationSubCategory = null,
+                currentVerbForConjugation = null,
+                declensionOutput = declensionOutput,
+                currentDeclensionSubNodes = null,
+            )
+
+            assertEquals("Height mismatch for $lang", expectedHeight, conjugateGridContainer.layoutParams.height)
+            assertEquals(View.VISIBLE, conjugateGridContainer.visibility)
+            assertEquals(View.GONE, binding.keyboardView.visibility)
+
+            uiManager.updateUI(
+                currentState = ScribeState.IDLE,
+                language = lang,
+                emojiAutoSuggestionEnabled = false,
+                autoSuggestEmojis = null,
+                conjugateOutput = null,
+                conjugateLabels = null,
+                selectedConjugationSubCategory = null,
+                currentVerbForConjugation = null,
+            )
+
+            assertEquals(View.GONE, conjugateGridContainer.visibility)
+            assertEquals(View.VISIBLE, binding.keyboardView.visibility)
+        }
+    }
 }

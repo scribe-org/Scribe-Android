@@ -22,6 +22,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🐛 Bug Fixes
 
 - Email subject, long message, postal address and "Email address" fields are no longer treated as search bars, so they get the normal period and comma keys ([#896](https://github.com/scribe-org/Scribe-Android/issues/896)).
+- Matched the conjugation and declension grid container height to the active keyboard height so the keyboard no longer jumps upward when opening those views, and tightened vertical padding inside option buttons so 3-row grids stay readable without clipping ([#923](https://github.com/scribe-org/Scribe-Android/issues/923)).
 - Scribe no longer adds or removes spaces around punctuation or turns double-space into a period in password fields ([#945](https://github.com/scribe-org/Scribe-Android/issues/945)).
 - The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
 - The keyboard stops suggesting a copied image after you paste or dismiss it. Copying the image again brings the suggestion back ([#909](https://github.com/scribe-org/Scribe-Android/pull/909)).
@@ -37,6 +38,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - The bundled translation database is now copied safely, so an interrupted copy can no longer leave translations broken, and it is refreshed when the app is updated ([#865](https://github.com/scribe-org/Scribe-Android/issues/865)).
 - You are told to update the app when a newer version of the language data API is available, while your downloads keep working ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
+- Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
+- The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
 
 ### 🎨 Design
 
@@ -120,6 +123,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 ### 🗃️ Data
 
 - Downloaded language data can be deleted via a trashcan icon in the download UI ([#769](https://github.com/scribe-org/Scribe-Android/issues/769)).
+- A monthly workflow now can checks Unicode emoji emoji-test.txt and opens a pull request adding any emojis that are missing from emoji_spec.txt. ([#882](https://github.com/scribe-org/Scribe-Android/issues/882))
 
 ### 🎨 Design
 
