@@ -298,6 +298,32 @@ class ConjugateViewModelTest {
     }
 
     @Test
+    fun refreshDownloadedLanguages_UpdatesFlowAndClearsSearchWhenEmpty() {
+        every { application.getDatabasePath(any()) } answers {
+            val dbName = firstArg<String>()
+            val file = mockk<File>()
+            every { file.exists() } returns (dbName == "ENConjugateData.sqlite")
+            file
+        }
+
+        val viewModel = ConjugateViewModel(application)
+        assertEquals(listOf("EN"), viewModel.downloadedLanguages.value)
+
+        viewModel.onSearchQueryChanged("gehen")
+        assertEquals("gehen", viewModel.searchQuery.value)
+
+        every { application.getDatabasePath(any()) } answers {
+            val file = mockk<File>()
+            every { file.exists() } returns false
+            file
+        }
+        viewModel.refreshDownloadedLanguages()
+
+        assertTrue(viewModel.downloadedLanguages.value.isEmpty())
+        assertEquals("", viewModel.searchQuery.value)
+    }
+
+    @Test
     fun buildLikePattern_foldsNonAsciiCaseAndEscapesWildcards() {
         assertEquals("быть%", ConjugateViewModel.buildLikePattern("Быть", "RU"))
         assertEquals("быть%", ConjugateViewModel.buildLikePattern("БЫТЬ", "RU"))
