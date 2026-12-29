@@ -102,8 +102,8 @@ class ConjugateDataManager(
                             .map { form ->
                                 val resolvedForm = resolveConjugatedValue(rowData, form.value, database)
                                 form.label to resolvedForm
-                            }.filter { it.second.isNotEmpty() }
-                    if (pairs.isNotEmpty()) {
+                            }
+                    if (pairs.any { it.second.isNotEmpty() }) {
                         categories[conjugationCategory.tenseTitle] = pairs
                     }
                 }
