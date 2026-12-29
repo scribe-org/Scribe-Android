@@ -179,6 +179,12 @@ class KeyboardView
         private var mKeys = ArrayList<KeyboardBase.Key>()
         private var mMiniKeyboardSelectedKeyIndex = -1
 
+        private var mPopupTouchStartRawX = 0f
+
+        private var mPopupSlid = false
+
+        private val mTouchSlop = ViewConfiguration.get(context).scaledTouchSlop
+
         var mOnKeyboardActionListener: OnKeyboardActionListener? = null
         private var mVerticalCorrection = 0
         private var mProximityThreshold = 0
@@ -1662,7 +1668,22 @@ class KeyboardView
                             it.code == KeyboardBase.KEYCODE_CLIPBOARD ||
                             it.code == KeyboardBase.KEYCODE_FLOAT_TOGGLE
                     }
-                if (isEmojiPopup) {
+                // Release-to-select popup: the digit (or the first key) is preselected, the user can
+                // slide to another key, and lifting the finger types the highlighted key.
+                val isReleaseSelectPopup = !isEmojiPopup
+                mPopupTouchStartRawX = me.rawX
+                mPopupSlid = false
+
+                if (isReleaseSelectPopup) {
+                    val defaultIndex =
+                        miniKeyboard.mKeys
+                            .indexOfFirst { it.label.length == 1 && it.label[0].isDigit() }
+                            .takeIf { it >= 0 } ?: 0
+                    for (i in 0 until keysCnt) {
+                        miniKeyboard.mKeys[i].focused = i == defaultIndex
+                    }
+                    mMiniKeyboardSelectedKeyIndex = defaultIndex
+                } else if (isEmojiPopup) {
                     // Emoji popup: start with no pre-selection; user slides to choose and lifts to confirm.
                     for (i in 0 until keysCnt) {
                         miniKeyboard.mKeys[i].focused = false
@@ -1721,8 +1742,44 @@ class KeyboardView
                             it.code == KeyboardBase.KEYCODE_CLIPBOARD ||
                             it.code == KeyboardBase.KEYCODE_FLOAT_TOGGLE
                     } == true
+                val isReleaseSelectPopup = !isEmojiPopup
                 when (action) {
                     MotionEvent.ACTION_MOVE -> {
+                        if (isReleaseSelectPopup) {
+                            val popupKeyboard = mMiniKeyboard
+                            val count = popupKeyboard?.mKeys?.size ?: 0
+                            // Ignore small jitter; only a real slide changes the highlight
+                            val movedEnough = mPopupSlid || Math.abs(me.rawX - mPopupTouchStartRawX) >= mTouchSlop
+                            if (popupKeyboard != null && count > 1 && movedEnough) {
+                                mPopupSlid = true
+                                // Finger position in the popup's own coordinates (both are screen-based).
+                                val location = IntArray(2)
+                                popupKeyboard.getLocationOnScreen(location)
+                                val localX = me.rawX - location[0]
+                                val localY = me.rawY - location[1]
+                                var index = mMiniKeyboardSelectedKeyIndex
+                                var bestDistance = Float.MAX_VALUE
+                                for (i in 0 until count) {
+                                    val candidate = popupKeyboard.mKeys[i]
+                                    if (candidate.width == 0) continue
+                                    val dx = localX - (candidate.x + candidate.width / 2f)
+                                    val dy = localY - (candidate.y + candidate.height / 2f)
+                                    val distance = dx * dx + dy * dy
+                                    if (distance < bestDistance) {
+                                        bestDistance = distance
+                                        index = i
+                                    }
+                                }
+                                if (index != mMiniKeyboardSelectedKeyIndex) {
+                                    for (i in 0 until count) {
+                                        popupKeyboard.mKeys[i].focused = i == index
+                                    }
+                                    popupKeyboard.invalidateAllKeys()
+                                    mMiniKeyboardSelectedKeyIndex = index
+                                }
+                            }
+                            return true
+                        }
                         val miniKeyboard = mMiniKeyboard
                         val keysCnt = miniKeyboard?.mKeys?.size ?: 0
 
@@ -1792,6 +1849,19 @@ class KeyboardView
                     }
 
                     MotionEvent.ACTION_UP -> {
+                        if (isReleaseSelectPopup) {
+                            // Type the highlighted key: the digit by default, or the one slid to.
+                            val key = mMiniKeyboard?.mKeys?.getOrNull(mMiniKeyboardSelectedKeyIndex)
+                            if (key != null) {
+                                key.focused = false
+                                mMiniKeyboard?.invalidateAllKeys()
+                                mOnKeyboardActionListener?.onKey(key.code)
+                                mOnKeyboardActionListener?.onActionUp()
+                            }
+                            mMiniKeyboardSelectedKeyIndex = -1
+                            dismissPopupKeyboard()
+                            return true
+                        }
                         if (isEmojiPopup) {
                             // Fire whichever key is currently highlighted when the finger lifts.
                             val idx = mMiniKeyboardSelectedKeyIndex
