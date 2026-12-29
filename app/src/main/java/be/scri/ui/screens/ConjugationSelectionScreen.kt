@@ -6,9 +6,12 @@ import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,20 +45,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
 import be.scri.ui.theme.ScribeShapes
+import be.scri.ui.theme.scribeColorResource
 
 // MARK: Screen
 
@@ -66,6 +75,7 @@ import be.scri.ui.theme.ScribeShapes
  * @param languageAlias The language code (e.g. "DE", "ES").
  * @param onBackNavigation Called when the user presses the back button.
  * @param modifier Optional modifier.
+ * @param initialCase The letter case to show the verb and its conjugations in when the screen opens.
  */
 @Composable
 fun ConjugationSelectionScreen(
@@ -73,9 +83,12 @@ fun ConjugationSelectionScreen(
     languageAlias: String,
     onBackNavigation: () -> Unit,
     modifier: Modifier = Modifier,
+    initialCase: ConjugationCase = ConjugationCase.LOWER,
     viewModel: ConjugationSelectionViewModel = viewModel(),
 ) {
-    val pageTitle = "$verb (${getLanguageDisplayName(languageAlias)})"
+    var conjugationCase by rememberSaveable(verb, languageAlias) { mutableStateOf(initialCase) }
+    val locale = remember(languageAlias) { ConjugationCase.localeFor(languageAlias) }
+    val pageTitle = "${conjugationCase.apply(verb, locale)} (${getLanguageDisplayName(languageAlias)})"
     val backLabel = stringResource(R.string.i18n_app_conjugate_title)
 
     val uiState by viewModel.uiState.collectAsState()
@@ -86,6 +99,12 @@ fun ConjugationSelectionScreen(
 
     val conjugationData = (uiState as? ConjugationSelectionUiState.Data)?.conjugationData
     var expanded by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    var tenseSelectorWidth by remember { mutableStateOf(0.dp) }
+
+    // Dark: Orange with transparency with orange text and border; Light: Orange with black text.
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val tenseSelectorBorder = if (isDarkTheme) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null
     var selectedTenseGroup by rememberSaveable(verb, languageAlias) { mutableStateOf<String?>(null) }
     val tenseGroupsList = conjugationData?.keys?.toList() ?: emptyList()
 
@@ -129,6 +148,16 @@ fun ConjugationSelectionScreen(
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Spacer(modifier = Modifier.height(12.dp))
 
+                    CapitalizeConjugationsButton(
+                        conjugationCase = conjugationCase,
+                        onClick = { conjugationCase = conjugationCase.next() },
+                        onDoubleClick = { conjugationCase = ConjugationCase.UPPER },
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = 12.dp),
+                    )
+
                     // Dropdown Tense Selector (padded on sides).
                     Box(
                         modifier =
@@ -142,9 +171,16 @@ fun ConjugationSelectionScreen(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(35.dp)
+                                    .onSizeChanged { tenseSelectorWidth = with(density) { it.width.toDp() } }
                                     .background(
-                                        color = Color(0xFFFFA000),
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
                                         shape = ScribeShapes.small,
+                                    ).then(
+                                        if (tenseSelectorBorder != null) {
+                                            Modifier.border(tenseSelectorBorder, ScribeShapes.small)
+                                        } else {
+                                            Modifier
+                                        },
                                     ).clickable { expanded = !expanded }
                                     .padding(horizontal = Dimensions.PaddingMedium),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -152,14 +188,14 @@ fun ConjugationSelectionScreen(
                         ) {
                             Text(
                                 text = selectedTenseGroup ?: stringResource(R.string.i18n_app_conjugate_choose_conjugation_select_tense),
-                                color = Color.Black,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.labelMedium,
                             )
                             Image(
-                                painter = painterResource(id = R.drawable.ic_tab_rounded),
+                                painter = painterResource(id = R.drawable.ic_chevron_expand),
                                 contentDescription = stringResource(R.string.i18n_app_accessibility_expand_tenses),
-                                colorFilter = ColorFilter.tint(Color.Black),
+                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -167,10 +203,14 @@ fun ConjugationSelectionScreen(
                         DropdownMenu(
                             expanded = expanded,
                             onDismissRequest = { expanded = false },
-                            modifier = Modifier.fillMaxWidth(0.9f),
+                            modifier = Modifier.width(tenseSelectorWidth),
+                            offset = DpOffset(x = 0.dp, y = 6.dp),
+                            shape = ScribeShapes.small,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            border = tenseSelectorBorder,
                         ) {
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.i18n_app_conjugate_choose_conjugation_all_tenses)) },
+                                text = { TenseOptionText(stringResource(R.string.i18n_app_conjugate_choose_conjugation_all_tenses)) },
                                 onClick = {
                                     selectedTenseGroup = null
                                     expanded = false
@@ -178,7 +218,7 @@ fun ConjugationSelectionScreen(
                             )
                             tenseGroupsList.forEach { group ->
                                 DropdownMenuItem(
-                                    text = { Text(group) },
+                                    text = { TenseOptionText(group) },
                                     onClick = {
                                         selectedTenseGroup = group
                                         expanded = false
@@ -281,7 +321,12 @@ fun ConjugationSelectionScreen(
 
                                     Column(modifier = Modifier.fillMaxWidth()) {
                                         filteredGroups.entries.forEachIndexed { groupIndex, (groupTitle, categories) ->
-                                            TenseGroupGridSection(groupTitle = groupTitle, categories = categories)
+                                            TenseGroupGridSection(
+                                                groupTitle = groupTitle,
+                                                categories = categories,
+                                                formatForm = { form -> conjugationCase.apply(form, locale) },
+                                                showTopSpacing = groupIndex > 0,
+                                            )
                                         }
                                         Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
                                     }
@@ -298,11 +343,92 @@ fun ConjugationSelectionScreen(
 
 // MARK: Sub-composables
 
+/**
+ * The Capitalize Conjugations Button: a single press switches between lower case and capitalized
+ * conjugations, and a double press switches to upper case.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CapitalizeConjugationsButton(
+    conjugationCase: ConjugationCase,
+    onClick: () -> Unit,
+    onDoubleClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // The button sits on the surface card, which is white in light mode and dark in dark mode.
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val isActive = conjugationCase != ConjugationCase.LOWER
+
+    val backgroundColor =
+        if (isActive) {
+            scribeColorResource(R.color.scribe_button_active, dark = isDarkTheme)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        }
+
+    val contentColor = MaterialTheme.colorScheme.onPrimary
+    val label = stringResource(R.string.i18n_app_conjugate_capitalize_conjugations)
+    val icon =
+        when (conjugationCase) {
+            ConjugationCase.LOWER -> R.drawable.ic_caps_outline_vector
+            ConjugationCase.CAPITALIZED -> R.drawable.ic_caps_vector
+            ConjugationCase.UPPER -> R.drawable.ic_caps_underlined_vector
+        }
+
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(35.dp)
+                .clip(ScribeShapes.small)
+                .background(color = backgroundColor)
+                .then(
+                    if (isDarkTheme) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ScribeShapes.small)
+                    } else {
+                        Modifier
+                    },
+                ).combinedClickable(
+                    onClickLabel = label,
+                    role = Role.Button,
+                    onClick = onClick,
+                    onDoubleClick = onDoubleClick,
+                ).padding(horizontal = Dimensions.PaddingMedium),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = contentColor,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.labelMedium,
+        )
+        Image(
+            painter = painterResource(id = icon),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(contentColor),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun TenseOptionText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onPrimary,
+    )
+}
+
 @Composable
 private fun TenseGroupGridSection(
     groupTitle: String,
     categories: Map<String, List<Pair<String, String>>>,
     modifier: Modifier = Modifier,
+    formatForm: (String) -> String = { it },
+    showTopSpacing: Boolean = true,
 ) {
     Column(
         modifier =
@@ -310,7 +436,9 @@ private fun TenseGroupGridSection(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp),
     ) {
-        Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
+        if (showTopSpacing) {
+            Spacer(modifier = Modifier.height(Dimensions.PaddingLarge))
+        }
 
         // Single Card containing BOTH the gray header bar and the conjugation cell grid.
         Card(
@@ -320,7 +448,7 @@ private fun TenseGroupGridSection(
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                 ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -381,7 +509,7 @@ private fun TenseGroupGridSection(
                                             .weight(1f)
                                             .fillMaxHeight(),
                                 ) {
-                                    ConjugationCell(label = left.first, form = left.second)
+                                    ConjugationCell(label = left.first, form = formatForm(left.second))
                                 }
 
                                 // Vertical Divider
@@ -401,7 +529,7 @@ private fun TenseGroupGridSection(
                                             .weight(1f)
                                             .fillMaxHeight(),
                                 ) {
-                                    ConjugationCell(label = right.first, form = right.second)
+                                    ConjugationCell(label = right.first, form = formatForm(right.second))
                                 }
                             } else {
                                 // Only 1 form in this row -> span full width, no vertical divider.
@@ -412,7 +540,7 @@ private fun TenseGroupGridSection(
                                             .fillMaxWidth()
                                             .fillMaxHeight(),
                                 ) {
-                                    ConjugationCell(label = single.first, form = single.second)
+                                    ConjugationCell(label = single.first, form = formatForm(single.second))
                                 }
                             }
                         }

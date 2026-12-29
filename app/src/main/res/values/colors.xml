@@ -2,271 +2,173 @@
 <resources>
     <color name="dark_scribe_color">#235270</color>
     <color name="light_scribe_color">#5EB5E8</color>
-    <color
-        name="dark_text_color">#FFF</color>
+    <color name="dark_text_color">#FFF</color>
     <color name="light_text_color">#000</color>
-    <color
-        name="light_tutorial_button_color">#FDAD0D</color>
-    <color name="dark_tutorial_button_color">
-    #2A1903</color>
-    <color name="dark_button_outline_color">#D17B0F</color>" <color
-        name="dark_icon_color">#fff</color>
+    <color name="light_tutorial_button_color">#FDAD0D</color>
+    <color name="dark_tutorial_button_color">#2A1903</color>
+    <color name="dark_button_outline_color">#D17B0F</color>
+    <color name="dark_icon_color">#fff</color>
     <color name="light_icon_color">#000</color>
-    <color
-        name="light_scribe_blue">#FF75CEFA</color>
+    <color name="light_scribe_blue">#FF75CEFA</color>
     <color name="dark_scribe_blue">#FF4CADE6</color>
-    <color
-        name="theme_scribe_blue">@color/dark_scribe_blue</color>
+    <color name="theme_scribe_blue">@color/dark_scribe_blue</color>
     <color name="white">#ffffff</color>
-    <color
-        name="light_keyboard">#99FFFFFF</color>
-    <color name="navigation_bar_color">
-    @color/light_keyboard_bg_color</color>
+    <color name="light_keyboard">#99FFFFFF</color>
+    <color name="navigation_bar_color">@color/light_keyboard_bg_color</color>
     <color name="transparent">@android:color/transparent</color>
-    <color
-        name="special_key_light">#aeb3be</color>
-    <color
-        name="command_bar_color_dark">#2E2E2E</color>
+    <color name="special_key_light">#aeb3be</color>
+    <color name="command_bar_color_dark">#2E2E2E</color>
     <color name="mini_keyboard_color">#3F3F46</color>
-    <color
-        name="conjugate_keyboard_color">@color/light_keyboard_bg_color</color>
-
-    <color
-        name="emoji_palette_bg">#F3F3FA</color>
+    <color name="conjugate_keyboard_color">@color/light_keyboard_bg_color</color>
+    <color name="emoji_palette_bg">#F3F3FA</color>
     <color name="emoji_palette_icons">#5D5F68</color>
-    <color
-        name="emoji_category_active_bg">#ABBDF0</color>
-    <color name="emoji_category_active_icon">
-    #1B2F59</color>
-
+    <color name="emoji_category_active_bg">#ABBDF0</color>
+    <color name="emoji_category_active_icon">#1B2F59</color>
     <color name="nav_bar_selected_color_light">@color/dark_scribe_color</color>
-    <color
-        name="resize_handle_color">#FF555555</color>
-    <color name="nav_bar_selected_color_dark">
-    @color/light_scribe_color</color>
+    <color name="resize_handle_color">#FF555555</color>
+    <color name="nav_bar_selected_color_dark">@color/light_scribe_color</color>
     <color name="nav_item_grey">#808080</color>
 
     <!-- Light theme -->
-    <color
-        name="light_key_color">#FFFFFFFF</color>
-    <color
-        name="light_special_key_color">#FFAEB3BE</color>
-    <color name="light_key_press_color">
-    #FFE9E9E9</color>
+    <color name="light_key_color">#FFFFFFFF</color>
+    <color name="light_special_key_color">#FFAEB3BE</color>
+    <color name="light_key_press_color">#FFE9E9E9</color>
     <color name="light_key_text_color">#95000000</color>
-
-    <color
-        name="light_keyboard_bg_color">#FFD3D6DD</color>
-    <color name="light_key_shadow_color">
-    #35000000</color>
-
+    <color name="light_keyboard_bg_color">#FFD3D6DD</color>
+    <color name="light_key_shadow_color">#35000000</color>
     <color name="light_cmd_key_color">@color/light_scribe_blue</color>
-    <color
-        name="light_cmd_bar_color">@color/light_keyboard_bg_color</color>
-    <color
-        name="light_cmd_bar_border_color">#FFCBCBCE</color>
-
-    <color name="light_annotation_red">
-    #90B11B27</color>
+    <color name="light_cmd_bar_color">@color/light_keyboard_bg_color</color>
+    <color name="light_cmd_bar_border_color">#FFCBCBCE</color>
+    <color name="light_annotation_red">#90B11B27</color>
     <color name="light_annotation_blue">#903865A8</color>
-    <color
-        name="light_annotation_purple">#907A0593</color>
-    <color name="light_annotation_green">
-    #9041804A</color>
+    <color name="light_annotation_purple">#907A0593</color>
+    <color name="light_annotation_green">#9041804A</color>
     <color name="light_annotation_orange">#90F96A4E</color>
 
     <!-- Dark theme -->
-    <color
-        name="dark_key_color">#FF434343</color>
+    <color name="dark_key_color">#FF434343</color>
     <color name="dark_special_key_color">#FF202020</color>
-    <color
-        name="dark_key_press_color">#FF363636</color>
+    <color name="dark_key_press_color">#FF363636</color>
     <color name="dark_key_text_color">#95FFFFFF</color>
-
-    <color
-        name="dark_keyboard_bg_color">#FF1E1E1E</color>
+    <color name="dark_keyboard_bg_color">#FF1E1E1E</color>
     <color name="dark_key_shadow_color">#95000000</color>
-
-    <color
-        name="dark_cmd_key_color">@color/dark_scribe_blue</color>
-    <color name="dark_cmd_bar_color">
-    #FF000000</color>
+    <color name="dark_cmd_key_color">@color/dark_scribe_blue</color>
+    <color name="dark_cmd_bar_color">#FF000000</color>
     <color name="dark_cmd_bar_border_color">#FF4B4B4B</color>
-
-    <color
-        name="dark_annotation_red">#90F8595E</color>
+    <color name="dark_annotation_red">#90F8595E</color>
     <color name="dark_annotation_blue">#902095E9</color>
-    <color
-        name="dark_annotation_purple">#90A45CEB</color>
+    <color name="dark_annotation_purple">#90A45CEB</color>
     <color name="dark_annotation_green">#9078BC61</color>
-    <color
-        name="dark_annotation_orange">#90FE9448</color>
+    <color name="dark_annotation_orange">#90FE9448</color>
 
     <!-- Commons colors -->
-    <color name="color_primary">
-    @color/you_background_color</color>
+    <color name="color_primary">@color/you_background_color</color>
     <color name="color_primary_dark">@color/you_background_color</color>
-    <color
-        name="color_accent">@color/you_background_color</color>
-
-    <color name="pressed_item_foreground">
-    #08000000</color>
+    <color name="color_accent">@color/you_background_color</color>
+    <color name="pressed_item_foreground">#08000000</color>
     <color name="activated_item_foreground">#44888888</color>
-    <color
-        name="divider_grey">#88808080</color>
+    <color name="divider_grey">#88808080</color>
     <color name="gradient_grey_start">#CC000000</color>
-    <color
-        name="dark_grey">#FF333333</color>
-
+    <color name="dark_grey">#FF333333</color>
     <color name="hint_white">#99FFFFFF</color>
-    <color
-        name="hint_black">#66000000</color>
+    <color name="hint_black">#66000000</color>
     <color name="light_grey_stroke">#40FFFFFF</color>
 
     <!-- Color Customization -->
-    <color
-        name="theme_light_text_color">#757575</color>
+    <color name="theme_light_text_color">#757575</color>
     <color name="theme_dark_text_color">#EEEEEE</color>
     <color name="theme_light_background_color">#FFFFFF</color>
-    <color
-        name="theme_dark_background_color">#424242</color>
-
-    <color
-        name="default_text_color">@color/app_text_color</color>
-    <color name="default_key_color">
-    @color/light_key_color</color>
-    <color name="default_background_color">
-    @color/light_keyboard_bg_color</color>
+    <color name="theme_dark_background_color">#424242</color>
+    <color name="default_text_color">@color/app_text_color</color>
+    <color name="default_key_color">@color/light_key_color</color>
+    <color name="default_background_color">@color/light_keyboard_bg_color</color>
 
     <!-- SwitchCompat -->
-    <color name="thumb_deactivated">
-    #FFECECEC</color>
+    <color name="thumb_deactivated">#FFECECEC</color>
     <color name="track_deactivated">#FFB2B2B2</color>
 
     <!-- Radiobutton -->
-    <color
-        name="radiobutton_disabled">#FF757575</color>
+    <color name="radiobutton_disabled">#FF757575</color>
 
     <!-- Neutral greys that are still referenced by code and drawables. -->
     <color name="grey_stroke_light">#BDBDBD</color>
     <color name="grey_stroke_dark">#424242</color>
     <color name="grey_icon">#757575</color>
-
-    <color
-        name="you_keyboard_background_color">#99FFFFFF</color>
-    <color
-        name="you_keyboard_toolbar_color">@color/you_background_color</color>
-    <color
-        name="app_text_color">@color/light_text_color</color>
+    <color name="you_keyboard_background_color">#99FFFFFF</color>
+    <color name="you_keyboard_toolbar_color">@color/you_background_color</color>
+    <color name="app_text_color">@color/light_text_color</color>
     <color name="nav_bar_color">#FFFFFFFF</color>
-    <color
-        name="nav_bar_focus_color">#000</color>
-    <color name="nav_bar_selected_color">
-    @color/nav_bar_selected_color_light</color>
+    <color name="nav_bar_focus_color">#000</color>
+    <color name="nav_bar_selected_color">@color/nav_bar_selected_color_light</color>
     <color name="you_border_color">#FFFFFFFF</color>
-    <color
-        name="background_color">#5EB5E8</color>
+    <color name="background_color">#5EB5E8</color>
     <color name="text_color">#000</color>
-    <color
-        name="icon_color">#000</color>
+    <color name="icon_color">#000</color>
     <color name="card_view_color">#FFF</color>
-    <color
-        name="button_color">#FFF</color>
+    <color name="button_color">#FFF</color>
     <color name="key_color">#FFFFFFFF</color>
-    <color
-        name="key_press_color">#FFE9E9E9</color>
+    <color name="key_press_color">#FFE9E9E9</color>
     <color name="key_text_color">#95000000</color>
-    <color
-        name="hint_text_color">#FDAD0D</color>
-    <color name="hint_surface_color">
-    @color/you_hint_surface_color</color>
+    <color name="hint_text_color">#FDAD0D</color>
+    <color name="hint_surface_color">@color/you_hint_surface_color</color>
     <color name="menu_option_color">#878472</color>
-    <color
-        name="corner_polygon_color">@color/light_tutorial_button_color</color>
-    <color
-        name="button_outline_color">@color/light_tutorial_button_color</color>
-    <color
-        name="button_text_color">#000000</color>
+    <color name="corner_polygon_color">@color/light_tutorial_button_color</color>
+    <color name="button_outline_color">@color/light_tutorial_button_color</color>
+    <color name="button_text_color">#000000</color>
     <color name="rv_divider">#d7d7d9</color>
-    <color
-        name="switch_thumb_selector_color_true">#FDAD0D</color>
-    <color
-        name="switch_thumb_selector_color_false">@android:color/darker_gray</color>
-    <color
-        name="switch_selector_color">#FEDE9E</color>
+    <color name="switch_thumb_selector_color_true">#FDAD0D</color>
+    <color name="switch_thumb_selector_color_false">@android:color/darker_gray</color>
+    <color name="switch_selector_color">#FEDE9E</color>
     <color name="switch_selector_color_false">#EEEEEE</color>
-    <color name="button_container_color">
-    @color/you_button_background_color</color>
+    <color name="button_container_color">@color/you_button_background_color</color>
 
     <!-- Commons colors -->
     <color name="you_status_bar_color">#E0F3FF</color>
-    <color
-        name="you_contextual_status_bar_color">#219BCC</color>
-    <color name="you_background_color">
-    @color/light_scribe_color</color>
+    <color name="you_contextual_status_bar_color">#219BCC</color>
+    <color name="you_background_color">@color/light_scribe_color</color>
     <color name="you_neutral_text_color">#F0F0F3</color>
-    <color
-        name="you_primary_color">@color/light_scribe_color</color>
-    <color
-        name="you_primary_dark_color">#00668B</color>
-    <color name="you_dialog_background_color">
-    #E0F3FF</color>
+    <color name="you_primary_color">@color/light_scribe_color</color>
+    <color name="you_primary_dark_color">#00668B</color>
+    <color name="you_dialog_background_color">#E0F3FF</color>
     <color name="you_button_background_color">@color/dark_scribe_color</color>
-    <color
-        name="you_hint_surface_color">@color/white</color>
+    <color name="you_hint_surface_color">@color/white</color>
     <color name="annotateRed">#9F1722</color>
-    <color
-        name="annotateBlue">#335C99</color>
+    <color name="annotateBlue">#335C99</color>
     <color name="annotatePurple">#700589</color>
-    <color
-        name="annotateGreen">#3D7946</color>
+    <color name="annotateGreen">#3D7946</color>
     <color name="annotateOrange">#F85A39</color>
     <color name="annotateDeclension">#FF000000</color>
-    <color
-        name="toolbar_background_color">@color/light_keyboard_bg_color</color>
+    <color name="toolbar_background_color">@color/light_keyboard_bg_color</color>
 
     <!-- Scribe brand colors. -->
-    <color
-        name="scribe_background">#FF5EB5E8</color>
+    <color name="scribe_background">#FF5EB5E8</color>
     <color name="scribe_text">#FF000000</color>
-    <color
-        name="scribe_surface">#FFFFFFFF</color>
+    <color name="scribe_surface">#FFFFFFFF</color>
     <color name="scribe_button">#FFFDAD0D</color>
-    <color
-        name="scribe_on_button">#FF000000</color>
+    <color name="scribe_button_active">#FFFDBA35</color>
+    <color name="scribe_on_button">#FF000000</color>
     <color name="scribe_selected">#FF235270</color>
-    <color
-        name="scribe_outline">#FFFDAD0D</color>
+    <color name="scribe_outline">#FFFDAD0D</color>
     <color name="scribe_success">#FF9BC53D</color>
-    <color
-        name="scribe_caption">#E558564B</color>
+    <color name="scribe_caption">#E558564B</color>
     <color name="scribe_switch_track">#FFAAAAAA</color>
-    <color
-        name="scribe_switch_thumb">#FFFEDE9E</color>
+    <color name="scribe_switch_thumb">#FFFEDE9E</color>
     <color name="scribe_switch_thumb_off">#FFEEEEEE</color>
-    <color
-        name="scribe_corner_button">#FFFDAD0D</color>
-    <color name="scribe_keyboard_background">
-    #FFD3D6DD</color>
+    <color name="scribe_corner_button">#FFFDAD0D</color>
+    <color name="scribe_keyboard_background">#FFD3D6DD</color>
     <color name="scribe_key">#FFFFFFFF</color>
-    <color name="scribe_key_text">
-    #95000000</color>
+    <color name="scribe_key_text">#95000000</color>
     <color name="scribe_key_pressed">#FFE9E9E9</color>
-    <color
-        name="scribe_key_special">#FFADB3BD</color>
+    <color name="scribe_key_special">#FFADB3BD</color>
     <color name="scribe_accent_blue">#FF75CEFA</color>
-    <color
-        name="scribe_annotation_red">#FF9F1722</color>
+    <color name="scribe_annotation_red">#FF9F1722</color>
     <color name="scribe_annotation_blue">#FF335C99</color>
-    <color
-        name="scribe_annotation_purple">#FF700589</color>
-    <color name="scribe_annotation_green">
-    #FF3D7946</color>
+    <color name="scribe_annotation_purple">#FF700589</color>
+    <color name="scribe_annotation_green">#FF3D7946</color>
     <color name="scribe_annotation_orange">#FFF85A39</color>
-    <color
-        name="scribe_nav_unselected">#FF808080</color>
+    <color name="scribe_nav_unselected">#FF808080</color>
     <color name="scribe_icon">#FF000000</color>
     <color name="scribe_keyboard_border">#40888888</color>
     <color name="scribe_delete">#FFE4572E</color>
-
+    <color name="scribe_clear_all">#FFE4572E</color>
 </resources>

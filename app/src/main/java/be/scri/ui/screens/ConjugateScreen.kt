@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+@file:Suppress("MatchingDeclarationName")
 
 package be.scri.ui.screens
 
+import android.content.Context
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -20,22 +22,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,7 +55,36 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
+import be.scri.ui.common.appcomponents.ConfirmationDialog
+import be.scri.ui.common.components.DeleteDataOptionComp
+import be.scri.ui.theme.ScribeBorderWidth
 import be.scri.ui.theme.ScribeShapes
+import be.scri.ui.theme.scribeColorInt
+
+/**
+ * Colors and optional border for the Conjugate screen's "Clear all" action button.
+ */
+internal data class ClearAllButtonStyle(
+    val containerColor: Color,
+    val contentColor: Color,
+    val borderColor: Color?,
+)
+
+/**
+ * Computes light and dark mode colors for the "Clear all" button matching the download delete button.
+ */
+internal fun clearAllButtonStyle(
+    context: Context,
+    isDarkTheme: Boolean,
+): ClearAllButtonStyle {
+    val deleteColor = Color(context.scribeColorInt(R.color.scribe_delete, dark = isDarkTheme))
+    val clearAllColor = Color(context.scribeColorInt(R.color.scribe_clear_all, dark = isDarkTheme))
+    return ClearAllButtonStyle(
+        containerColor = clearAllColor,
+        contentColor = if (isDarkTheme) deleteColor else Color.Black,
+        borderColor = if (isDarkTheme) deleteColor else null,
+    )
+}
 
 /**
  * The conjugate page of the application with details for downloading conjugation data.
@@ -54,15 +93,22 @@ import be.scri.ui.theme.ScribeShapes
 fun ConjugateScreen(
     onNavigateToDownloadData: () -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToConjugationSelection: (String, String) -> Unit = { _, _ -> },
+    isDarkTheme: Boolean = false,
+    onNavigateToConjugationSelection: (String, String, ConjugationCase) -> Unit = { _, _, _ -> },
     viewModel: ConjugateViewModel = viewModel(),
 ) {
+    val context = LocalContext.current
     val localConfiguration = LocalConfiguration.current
     val scrollState = rememberScrollState()
+    var showClearAllConfirmation by remember { mutableStateOf(false) }
 
     val searchQuery by viewModel.searchQuery.collectAsState()
     val displayResults by viewModel.displayResults.collectAsState()
     val recentlyConjugated by viewModel.recentlyConjugated.collectAsState()
+    // Results are shown, and conjugations opened, in the letter case of the search query.
+    val queryCase = ConjugationCase.fromQuery(searchQuery)
+
+    val clearAllStyle = clearAllButtonStyle(context, isDarkTheme)
 
     val dynamicSpacing = localConfiguration.screenHeightDp.dp * 0.1f
     ScribeBaseScreen {
@@ -72,8 +118,8 @@ fun ConjugateScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = Dimensions.PaddingMedium)
-                    .padding(vertical = Dimensions.PaddingLarge)
-                    .verticalScroll(scrollState),
+                    .verticalScroll(scrollState)
+                    .padding(vertical = Dimensions.PaddingLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (searchQuery.isEmpty()) {
@@ -182,34 +228,27 @@ fun ConjugateScreen(
                         )
 
                         if (searchQuery.isNotEmpty()) {
-                            Image(
-                                painter = painterResource(id = R.drawable.close),
-                                contentDescription = stringResource(R.string.i18n_app_accessibility_clear),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier =
                                     Modifier
                                         .size(Dimensions.IconSize)
-                                        .clickable { viewModel.clearSearchQuery() },
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                                        .border(
+                                            ScribeBorderWidth.Default,
+                                            MaterialTheme.colorScheme.outline,
+                                            CircleShape,
+                                        ).clickable { viewModel.clearSearchQuery() },
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.close),
+                                    contentDescription = stringResource(R.string.i18n_app_accessibility_clear),
+                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                                    modifier = Modifier.padding(3.dp).fillMaxSize(),
+                                )
+                            }
                         }
-
-                        Image(
-                            painter = painterResource(id = R.drawable.play_button),
-                            contentDescription = stringResource(R.string.i18n_app_accessibility_play_button),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
-                            modifier =
-                                Modifier
-                                    .width(21.dp)
-                                    .height(18.dp)
-                                    .clickable {
-                                        val first = displayResults.firstOrNull()
-                                        if (first != null) {
-                                            viewModel.onVerbSelected(first)
-                                            onNavigateToConjugationSelection(first.verb, first.languageAlias)
-                                        }
-                                    },
-                        )
                     }
 
                     if (searchQuery.isNotEmpty()) {
@@ -230,13 +269,15 @@ fun ConjugateScreen(
                                             .fillMaxWidth()
                                             .clickable {
                                                 viewModel.onVerbSelected(result)
-                                                onNavigateToConjugationSelection(result.verb, result.languageAlias)
+                                                onNavigateToConjugationSelection(result.verb, result.languageAlias, queryCase)
                                             }.padding(Dimensions.PaddingMedium),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = "${result.verb} (${getLanguageDisplayName(result.languageAlias)})",
+                                        text =
+                                            "${queryCase.apply(result.verb, ConjugationCase.localeFor(result.languageAlias))} " +
+                                                "(${getLanguageDisplayName(result.languageAlias)})",
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         style = MaterialTheme.typography.labelMedium,
@@ -375,17 +416,28 @@ fun ConjugateScreen(
                         Row(
                             modifier =
                                 Modifier
-                                    .background(MaterialTheme.colorScheme.surfaceContainer, ScribeShapes.extraSmall)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, ScribeShapes.extraSmall)
-                                    .clickable { viewModel.clearAllRecentlyConjugated() }
+                                    .clip(ScribeShapes.small)
+                                    .background(clearAllStyle.containerColor, ScribeShapes.small)
+                                    .then(
+                                        clearAllStyle.borderColor?.let { borderColor ->
+                                            Modifier.border(ScribeBorderWidth.Default, borderColor, ScribeShapes.small)
+                                        } ?: Modifier,
+                                    ).clickable { showClearAllConfirmation = true }
                                     .padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(R.string.i18n_app__global_clear_all) + " ✕",
+                                text = stringResource(R.string.i18n_app__global_clear_all),
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
+                                color = clearAllStyle.contentColor,
                                 style = MaterialTheme.typography.bodySmall,
+                            )
+                            Icon(
+                                painter = painterResource(id = R.drawable.trash),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = clearAllStyle.contentColor,
                             )
                         }
                     }
@@ -401,30 +453,51 @@ fun ConjugateScreen(
                         Column(modifier = Modifier.fillMaxWidth()) {
                             recentlyConjugated.forEachIndexed { index, item ->
                                 Row(
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                viewModel.onVerbSelected(item)
-                                                onNavigateToConjugationSelection(item.verb, item.languageAlias)
-                                            }.padding(Dimensions.PaddingMedium),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        text = "${item.verb} (${getLanguageDisplayName(item.languageAlias)})",
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        style = MaterialTheme.typography.labelMedium,
+                                    DeleteDataOptionComp(
+                                        onClick = { viewModel.removeFromRecentlyConjugated(item) },
+                                        isDarkTheme = isDarkTheme,
+                                        modifier =
+                                            Modifier.padding(
+                                                start = Dimensions.PaddingMedium,
+                                                top = Dimensions.PaddingMedium,
+                                                bottom = Dimensions.PaddingMedium,
+                                            ),
                                     )
-                                    Image(
-                                        painter = painterResource(id = R.drawable.right_arrow),
-                                        contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
+                                    Row(
                                         modifier =
                                             Modifier
-                                                .size(Dimensions.IconSize)
-                                                .alpha(Alpha.HIGH),
-                                    )
+                                                .weight(1f)
+                                                .clickable {
+                                                    viewModel.onVerbSelected(item)
+                                                    onNavigateToConjugationSelection(item.verb, item.languageAlias, ConjugationCase.LOWER)
+                                                }.padding(
+                                                    start = 12.dp,
+                                                    end = Dimensions.PaddingMedium,
+                                                    top = Dimensions.PaddingMedium,
+                                                    bottom = Dimensions.PaddingMedium,
+                                                ),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = "${item.verb} (${getLanguageDisplayName(item.languageAlias)})",
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Image(
+                                            painter = painterResource(id = R.drawable.right_arrow),
+                                            contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
+                                            modifier =
+                                                Modifier
+                                                    .size(Dimensions.IconSize)
+                                                    .alpha(Alpha.HIGH),
+                                        )
+                                    }
                                 }
                                 if (index < recentlyConjugated.lastIndex) {
                                     Spacer(
@@ -440,6 +513,21 @@ fun ConjugateScreen(
                     }
                 }
             }
+        }
+
+        if (showClearAllConfirmation) {
+            ConfirmationDialog(
+                text = stringResource(R.string.i18n_app_conjugate_clear_all_confirmation),
+                textConfirm = stringResource(R.string.i18n_app__global_clear_all),
+                textChange = stringResource(R.string.i18n_app_settings_option_cancel),
+                iconRes = R.drawable.ic_warning_vector,
+                onConfirm = {
+                    viewModel.clearAllRecentlyConjugated()
+                    showClearAllConfirmation = false
+                },
+                onChange = { showClearAllConfirmation = false },
+                onDismiss = { showClearAllConfirmation = false },
+            )
         }
     }
 }
