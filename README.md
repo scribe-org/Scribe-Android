@@ -45,6 +45,8 @@ Check out Scribe's [architecture diagram](https://github.com/scribe-org/Organiza
 
 # Preview Images
 
+The following are the images uploaded to app stores for both applications maintained within this repository.
+
 ### Scribe - Language Keyboards
 
 <div align="left">
