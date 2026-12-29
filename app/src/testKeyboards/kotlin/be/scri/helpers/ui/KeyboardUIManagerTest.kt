@@ -80,6 +80,20 @@ class KeyboardUIManagerTest {
     }
 
     @Test
+    fun `command submission ignores the displayed hint and accepts identical typed text`() {
+        uiManager.updateCommandBarHintAndPrompt(ScribeState.TRANSLATE, "English")
+        val hint = uiManager.currentCommandBarHint
+        assertTrue(hint.isNotBlank())
+        assertEquals("", uiManager.getCommandInputForSubmission())
+
+        uiManager.setCommandBarTextWithCursor(hint)
+        assertEquals(hint, uiManager.getCommandInputForSubmission())
+
+        uiManager.setCommandBarTextWithCursor(hint, cursorAtStart = true)
+        assertEquals("", uiManager.getCommandInputForSubmission())
+    }
+
+    @Test
     fun `updateUI IDLE state shows options bar and hides toolbar`() {
         uiManager.updateUI(
             currentState = ScribeState.IDLE,

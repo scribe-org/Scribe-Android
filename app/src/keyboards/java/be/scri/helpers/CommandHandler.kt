@@ -37,7 +37,7 @@ class CommandHandler(
 
         val rawInput =
             ime.uiManager
-                .getCommandBarTextWithoutCursor()
+                .getCommandInputForSubmission()
                 .trim()
                 .takeIf { it.isNotEmpty() }
 
