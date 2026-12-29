@@ -13,6 +13,7 @@ import WordType
 import WordTypeEntry
 import android.database.sqlite.SQLiteDatabase
 import be.scri.helpers.DatabaseFileManager
+import be.scri.ui.screens.ConjugateViewModel
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
@@ -336,5 +337,56 @@ class ConjugateDataManagerTest {
         assertTrue(headings.contains("1ps"))
         assertTrue(headings.contains("past"))
         assertTrue(headings.contains("run"))
+    }
+
+    @Test
+    fun unicodeCaseInsensitiveLookupAndSearchFindCapitalizedAndUppercaseNonAsciiVerbs() {
+        val createUnicodeDb: () -> SQLiteDatabase = {
+            SQLiteDatabase.create(null).apply {
+                execSQL(
+                    """
+                    CREATE TABLE verbs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        infinitive TEXT,
+                        simplePresent TEXT,
+                        simplePast TEXT,
+                        pastParticiple TEXT,
+                        wdLexemeId TEXT,
+                        auxiliaryVerb TEXT
+                    )
+                    """.trimIndent(),
+                )
+                execSQL(
+                    "INSERT INTO verbs (infinitive, simplePresent, simplePast) VALUES ('быть', 'есть', 'был')",
+                )
+                execSQL(
+                    "INSERT INTO verbs (infinitive, simplePresent, simplePast) VALUES ('être', 'suis', 'était')",
+                )
+                execSQL(
+                    "INSERT INTO verbs (infinitive, simplePresent, simplePast) VALUES ('öffnen', 'öffne', 'öffnete')",
+                )
+                execSQL(
+                    "INSERT INTO verbs (infinitive, simplePresent, simplePast) VALUES ('åka', 'åker', 'åkte')",
+                )
+            }
+        }
+        every { fileManager.getConjugateDatabase(any()) } answers { createUnicodeDb() }
+
+        // Direct, uppercase, prefixed, and inflected non-ASCII lookups via ConjugateDataManager
+        assertEquals("есть", manager.getTheValueForTheConjugateWord("Быть", "simplePresent", "RU"))
+        assertEquals("есть", manager.getTheValueForTheConjugateWord("БЫТЬ", "simplePresent", "RU"))
+        assertEquals("suis", manager.getTheValueForTheConjugateWord("Être", "simplePresent", "FR"))
+        assertEquals("suis", manager.getTheValueForTheConjugateWord("Était", "simplePresent", "FR"))
+        assertEquals("öffne", manager.getTheValueForTheConjugateWord("Sich Öffnen", "simplePresent", "DE"))
+        assertEquals("åker", manager.getTheValueForTheConjugateWord("Åka", "simplePresent", "SV"))
+
+        // Prefix LIKE search via ConjugateViewModel against real SQLite
+        createUnicodeDb().use { db ->
+            assertEquals(listOf("быть"), ConjugateViewModel.searchVerbsInDatabase(db, "RU", "Быт").map { it.verb })
+            assertEquals(listOf("быть"), ConjugateViewModel.searchVerbsInDatabase(db, "RU", "БЫТЬ").map { it.verb })
+            assertEquals(listOf("être"), ConjugateViewModel.searchVerbsInDatabase(db, "FR", "Êtr").map { it.verb })
+            assertEquals(listOf("öffnen"), ConjugateViewModel.searchVerbsInDatabase(db, "DE", "Öff").map { it.verb })
+            assertEquals(listOf("åka"), ConjugateViewModel.searchVerbsInDatabase(db, "SV", "Åk").map { it.verb })
+        }
     }
 }
