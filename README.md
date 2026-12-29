@@ -45,12 +45,22 @@ Check out Scribe's [architecture diagram](https://github.com/scribe-org/Organiza
 
 # Preview Images
 
-### Current WIP status
+### Scribe - Language Keyboards
 
-<div align="center">
+<div align="left">
   <br>
-    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/android_preview.png">
-      <img width="548" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/android_preview.png" alt="Android Preview">
+    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_keyboard_app_stores_images.png">
+      <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_keyboard_app_stores_images.png" alt="Android Preview">
+    </a>
+  <br>
+</div>
+
+### Scribe - Verb Conjugation
+
+<div align="left">
+  <br>
+    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_conjugate_app_stores_images.png">
+      <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_conjugate_app_stores_images.png" alt="Android Preview">
     </a>
   <br>
 </div>
