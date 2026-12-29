@@ -21,6 +21,28 @@ class ColumnMajorRowsTest {
     }
 
     @Test
+    fun missingFormKeepsPluralFormsInRightColumn() {
+        val forms =
+            listOf(
+                "yo" to "soy",
+                "tu" to "",
+                "el" to "es",
+                "nosotros" to "somos",
+                "vosotros" to "sois",
+                "ellos" to "son",
+            )
+
+        assertEquals(
+            listOf(
+                listOf("yo" to "soy", "nosotros" to "somos"),
+                listOf("tu" to "", "vosotros" to "sois"),
+                listOf("el" to "es", "ellos" to "son"),
+            ),
+            columnMajorRows(forms),
+        )
+    }
+
+    @Test
     fun oddFormsLeaveLastRowWithSingleForm() {
         val forms = listOf("a", "b", "c", "d", "e")
 
