@@ -77,6 +77,7 @@ class ConjugateDataManager(
      * @param language The language code (e.g., "EN", "DE").
      * @param yamlData The data contract defining the conjugation structure.
      * @param word The verb to conjugate.
+     * @param keepEmptyForms Keep empty forms as placeholders (app table); filtered out by default (keyboard).
      *
      * @return A structured map of tense groups to categories and (label, form) pairs, or null if not found.
      */
@@ -84,6 +85,7 @@ class ConjugateDataManager(
         language: String,
         yamlData: DataContract?,
         word: String,
+        keepEmptyForms: Boolean = false,
     ): Map<String, Map<String, List<Pair<String, String>>>>? {
         val db = getConjugationDatabase(language) ?: return null
         return db.use { database ->
@@ -103,10 +105,12 @@ class ConjugateDataManager(
                                 val resolvedForm = resolveConjugatedValue(rowData, form.value, database)
                                 form.label to resolvedForm
                             }
-                    if (pairs.any { it.second.isNotEmpty() }) {
-                        categories[conjugationCategory.tenseTitle] = pairs
+                        val visiblePairs =
+                        if (keepEmptyForms) pairs else pairs.filter { it.second.isNotEmpty() }
+                    if (visiblePairs.any { it.second.isNotEmpty() }) {
+                        categories[conjugationCategory.tenseTitle] = visiblePairs
                     }
-                }
+                
                 if (categories.isNotEmpty()) {
                     structuredData[tenseGroup.sectionTitle] = categories
                 }
