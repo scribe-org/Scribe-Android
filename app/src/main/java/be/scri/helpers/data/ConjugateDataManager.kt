@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteException
 import android.util.Log
 import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
-import java.util.Locale
+import be.scri.ui.screens.ConjugationCase
 
 /**
  * Manages verb conjugation data by interfacing with SQLite databases.
@@ -199,8 +199,7 @@ class ConjugateDataManager(
         val cleanWord = word.trim()
         if (cleanWord.isEmpty()) return null
 
-        val locale = Locale.forLanguageTag(language.lowercase(Locale.ROOT))
-        val normalizedWord = cleanWord.lowercase(locale)
+        val normalizedWord = cleanWord.lowercase(ConjugationCase.localeFor(language))
 
         val candidateColumns =
             listOf("infinitive", "verb", "activeInfinitive", "simplePresent")
