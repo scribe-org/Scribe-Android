@@ -48,21 +48,17 @@ Check out Scribe's [architecture diagram](https://github.com/scribe-org/Organiza
 ### Scribe - Language Keyboards
 
 <div align="left">
-  <br>
-    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_keyboard_app_stores_images.png">
-      <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_keyboard_app_stores_images.png" alt="Android Preview">
-    </a>
-  <br>
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_keyboard_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_keyboard_app_stores_images.png" alt="Scribe - Language Keyboards preview images">
+  </a>
 </div>
 
 ### Scribe - Verb Conjugation
 
 <div align="left">
-  <br>
-    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_conjugate_app_stores_images.png">
-      <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_conjugate_app_stores_images.png" alt="Android Preview">
-    </a>
-  <br>
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_conjugate_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_conjugate_app_stores_images.png" alt="Scribe - Verb Conjugation preview images">
+  </a>
 </div>
 
 <sub><a href="#top">Back to top.</a></sub>
