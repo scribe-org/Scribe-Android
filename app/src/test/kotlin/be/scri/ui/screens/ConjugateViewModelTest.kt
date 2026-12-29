@@ -322,4 +322,14 @@ class ConjugateViewModelTest {
         assertTrue(viewModel.downloadedLanguages.value.isEmpty())
         assertEquals("", viewModel.searchQuery.value)
     }
+
+    @Test
+    fun buildLikePattern_foldsNonAsciiCaseAndEscapesWildcards() {
+        assertEquals("быть%", ConjugateViewModel.buildLikePattern("Быть", "RU"))
+        assertEquals("быть%", ConjugateViewModel.buildLikePattern("БЫТЬ", "RU"))
+        assertEquals("être%", ConjugateViewModel.buildLikePattern("Être", "FR"))
+        assertEquals("öffnen%", ConjugateViewModel.buildLikePattern("Öffnen", "DE"))
+        assertEquals("åka%", ConjugateViewModel.buildLikePattern("Åka", "SV"))
+        assertEquals("a\\%b\\_c\\\\%", ConjugateViewModel.buildLikePattern("A%B_C\\", "EN"))
+    }
 }
