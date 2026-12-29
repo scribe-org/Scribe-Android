@@ -53,6 +53,9 @@ class ConjugateViewModel(
     private val _recentlyConjugated = MutableStateFlow<List<ConjugateSearchResult>>(emptyList())
     val recentlyConjugated = _recentlyConjugated.asStateFlow()
 
+    private val _downloadedLanguages = MutableStateFlow<List<String>>(emptyList())
+    val downloadedLanguages = _downloadedLanguages.asStateFlow()
+
     /**
      * Results shown in the search dropdown.
      * - Blank query → empty
@@ -77,8 +80,20 @@ class ConjugateViewModel(
     fun getDownloadedLanguages(): List<String> =
         SUPPORTED_ALIASES.filter { alias ->
             val dbName = "${alias}ConjugateData.sqlite"
-            getApplication<Application>().getDatabasePath(dbName).exists()
+            getApplication<Application>().getDatabasePath(dbName)?.exists() == true
         }
+
+    /**
+     * Refreshes [downloadedLanguages] from disk and clears any active search query
+     * if no verb data remains downloaded.
+     */
+    fun refreshDownloadedLanguages() {
+        val downloaded = getDownloadedLanguages()
+        _downloadedLanguages.value = downloaded
+        if (downloaded.isEmpty() && _searchQuery.value.isNotEmpty()) {
+            clearSearchQuery()
+        }
+    }
 
     /**
      * Formats the list of downloaded languages into a user-friendly display string.
@@ -94,7 +109,8 @@ class ConjugateViewModel(
     }
 
     init {
-        loadRecentlyConjugated()
+        refreshDownloadedLanguages()
+        _recentlyConjugated.value = parseRecentlyConjugated(prefs.getString("recently_conjugated_list", null))
     }
 
     /**
@@ -226,21 +242,17 @@ class ConjugateViewModel(
         _recentlyConjugated.value = emptyList()
         prefs.edit().remove("recently_conjugated_list").apply()
     }
+}
 
-    private fun loadRecentlyConjugated() {
-        val serialized = prefs.getString("recently_conjugated_list", null) ?: return
-        if (serialized.isBlank()) return
-
-        val list =
-            serialized.split(";").mapNotNull { part ->
-                val tokens = part.split(",")
-                if (tokens.size == 2) {
-                    ConjugateSearchResult(tokens[0], tokens[1])
-                } else {
-                    null
-                }
-            }
-        _recentlyConjugated.value = list
+private fun parseRecentlyConjugated(serialized: String?): List<ConjugateSearchResult> {
+    if (serialized.isNullOrBlank()) return emptyList()
+    return serialized.split(";").mapNotNull { part ->
+        val tokens = part.split(",")
+        if (tokens.size == 2) {
+            ConjugateSearchResult(tokens[0], tokens[1])
+        } else {
+            null
+        }
     }
 }
 
