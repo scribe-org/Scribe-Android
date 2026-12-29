@@ -184,7 +184,6 @@ fun HintDialogContent(
                 ) {
                     Button(
                         onClick = onDismiss,
-                        // Fill the weighted box so the button matches its shadow on wide (tablet) screens.
                         modifier = Modifier.fillMaxWidth(),
                         colors =
                             ButtonColors(
