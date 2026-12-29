@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
+import be.scri.data.model.DataVersionResponse
+import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.DynamicDbHelper
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -24,7 +26,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,10 +33,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
@@ -51,6 +52,9 @@ class DataDownloadViewModel(
 
     val downloadStates = mutableStateMapOf<String, DownloadState>()
     private val downloadSemaphore = kotlinx.coroutines.sync.Semaphore(1)
+
+    @VisibleForTesting
+    internal var retryDelaysMillis = DownloadRetry.DEFAULT_DELAYS_MILLIS
 
     @VisibleForTesting
     internal val downloadJobs = ConcurrentHashMap<String, Job>()
@@ -116,13 +120,12 @@ class DataDownloadViewModel(
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
     /**
-     * Returns the newest timestamp from `data-version/{lang}`, the same source the update check uses.
+     * Returns the response of `data-version/{lang}`, the same source the update check uses.
      * Returns `null` if that request fails.
      */
-    private suspend fun fetchServerTimestamp(langCode: String): String? =
+    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
         try {
-            val versions = RetrofitClient.apiService.getDataVersion(langCode).versions
-            DataVersionComparator.latestVersion(versions)
+            RetrofitClient.apiService.getDataVersion(langCode)
         } catch (e: IOException) {
             Log.w(TAG, "Could not fetch data version for $langCode", e)
             null
@@ -203,7 +206,8 @@ class DataDownloadViewModel(
                 downloadSemaphore.acquire()
                 try {
                     // Fetch API.
-                    val serverVersion = fetchServerTimestamp(langCode)
+                    val dataVersion = fetchDataVersion(langCode)
+                    val serverVersion = dataVersion?.let { DataVersionComparator.latestVersion(it.versions) }
                     val alreadyCurrent =
                         !forceDownload &&
                             DataVersionComparator.isValid(serverVersion) &&
@@ -212,9 +216,7 @@ class DataDownloadViewModel(
                         if (alreadyCurrent) {
                             null
                         } else {
-                            withTimeout(300_000) {
-                                RetrofitClient.apiService.getData(langCode)
-                            }
+                            DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getData(langCode) }
                         }
                     val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
@@ -227,16 +229,14 @@ class DataDownloadViewModel(
                     val updateNeeded =
                         response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
                     // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-                    val contractLoader = ContractDataLoader(getApplication())
+                    val contractLoader = ContractDataLoader(getApplication(), retryDelaysMillis)
                     val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
-                    if (response != null && newContract != null) {
-                        val dbHelper = DynamicDbHelper(getApplication(), langCode)
-                        dbHelper.syncDatabase(response)
-                    }
-
                     val contractReady =
                         if (updateNeeded) {
-                            newContract != null && contractLoader.saveContract(langCode, newContract)
+                            newContract != null &&
+                                contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                                    DynamicDbHelper(getApplication(), langCode).syncDatabase(checkNotNull(response))
+                                }
                         } else {
                             contractLoader.loadOrDownloadContract(langCode) != null
                         }
@@ -258,7 +258,9 @@ class DataDownloadViewModel(
                     withContext(Dispatchers.Main) {
                         downloadStates[key] = DownloadState.Completed
                         val msg =
-                            if (updateNeeded) {
+                            if (dataVersion?.hasNewerApiVersion == true) {
+                                getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
+                            } else if (updateNeeded) {
                                 val template =
                                     getApplication<Application>().getString(
                                         R.string.i18n_app_download_menu_ui_download_data_download_success,
@@ -271,6 +273,13 @@ class DataDownloadViewModel(
                             }
                         showToast(msg)
                     }
+                } catch (e: SocketTimeoutException) {
+                    Log.w(TAG, "Download timed out for $langCode", e)
+                    val errorMsg =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_error_timeout,
+                        )
+                    updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: IOException) {
                     val template =
                         getApplication<Application>().getString(
@@ -298,13 +307,6 @@ class DataDownloadViewModel(
                             R.string.i18n_app_download_error_invalid_response,
                         )
                     updateErrorState(key, errorMsg, errorFallbackState)
-                } catch (e: TimeoutCancellationException) {
-                    val errorMsg =
-                        getApplication<Application>().getString(
-                            R.string.i18n_app_download_error_timeout,
-                        )
-                    updateErrorState(key, errorMsg, errorFallbackState)
-                    throw e
                 } finally {
                     // Clean up the job reference when done.
                     downloadSemaphore.release()
@@ -437,6 +439,11 @@ class DataDownloadViewModel(
                     failedUpdateCheckKeys.remove(key)
                     downloadStates[key] =
                         if (hasUpdate) DownloadState.Update else DownloadState.Completed
+                    if (response.hasNewerApiVersion) {
+                        showToast(
+                            getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data),
+                        )
+                    }
                 }
             }
         } catch (e: IOException) {

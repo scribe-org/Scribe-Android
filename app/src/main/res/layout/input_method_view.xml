@@ -881,7 +881,7 @@ GeneralKeyboardIME.kt
     <FrameLayout
         android:id="@+id/conjugate_grid_container"
         android:layout_width="match_parent"
-        android:layout_height="250dp"
+        android:layout_height="212dp"
         android:visibility="gone"
         android:background="@color/conjugate_keyboard_color"
         app:layout_constraintBottom_toTopOf="@+id/keyboard_view"

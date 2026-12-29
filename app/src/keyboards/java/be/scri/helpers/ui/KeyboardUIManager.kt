@@ -68,6 +68,10 @@ private const val SUB_SELECTION_LABEL_TEXT_SIZE_RATIO = 0.8f
 private const val MAX_FORM_COUNT_2X1 = 2
 private const val FORM_COUNT_3X1 = 3
 private const val MAX_FORM_COUNT_2X2 = 4
+private const val NORMAL_KEYBOARD_ROW_COUNT = 4
+private const val CONJUGATE_BTN_PAD_HORIZONTAL_DP = 12
+private const val CONJUGATE_BTN_PAD_VERTICAL_DP = 4
+private const val CONJUGATE_BTN_LINE_SPACING_DP = 2f
 
 /**
  * Manages the UI elements and state transitions for the GeneralKeyboardIME.
@@ -575,6 +579,7 @@ class KeyboardUIManager(
             return null
         }
 
+        syncConjugateGridHeight()
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
 
@@ -772,16 +777,41 @@ class KeyboardUIManager(
         return spannable
     }
 
+    private fun syncConjugateGridHeight() {
+        val targetHeight =
+            keyboardView.height.takeIf { it > 0 }
+                ?: keyboardView.measuredHeight.takeIf { it > 0 }
+                ?: defaultKeyboardHeightPx()
+        binding.conjugateGridContainer.updateLayoutParams {
+            if (height != targetHeight) {
+                height = targetHeight
+            }
+        }
+    }
+
+    private fun defaultKeyboardHeightPx(): Int {
+        val resources = context.resources
+        val keyHeightRes =
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                R.dimen.key_height_landscape
+            } else {
+                R.dimen.key_height
+            }
+        return resources.getDimensionPixelSize(keyHeightRes) * NORMAL_KEYBOARD_ROW_COUNT +
+            resources.getDimensionPixelSize(R.dimen.keyboard_bottom_padding)
+    }
+
     private fun applyButtonLayout(
         btn: Button,
         hasLabel: Boolean,
     ) {
         btn.gravity = if (hasLabel) (Gravity.TOP or Gravity.START) else Gravity.CENTER
         if (hasLabel) {
-            val padHorizontal = (12 * context.resources.displayMetrics.density).toInt()
-            val padVertical = (8 * context.resources.displayMetrics.density).toInt()
+            val density = context.resources.displayMetrics.density
+            val padHorizontal = (CONJUGATE_BTN_PAD_HORIZONTAL_DP * density).toInt()
+            val padVertical = (CONJUGATE_BTN_PAD_VERTICAL_DP * density).toInt()
             btn.setPadding(padHorizontal, padVertical, padHorizontal, padVertical)
-            val lineSpacingExtra = 4 * context.resources.displayMetrics.density
+            val lineSpacingExtra = CONJUGATE_BTN_LINE_SPACING_DP * density
             btn.setLineSpacing(lineSpacingExtra, 1.0f)
         } else {
             btn.setPadding(0, 0, 0, 0)
@@ -1029,6 +1059,8 @@ class KeyboardUIManager(
     fun setupCurrencySymbol(language: String) {
         val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(context, language)
         keyboardView.setKeyLabel(currencySymbol, "", KeyboardBase.CODE_CURRENCY)
+        keyboard?.mKeys?.firstOrNull { it?.code == KeyboardBase.CODE_CURRENCY }?.popupCharacters =
+            getCurrencyPopupSymbols(currencySymbol)
     }
 
     /**
@@ -1876,4 +1908,16 @@ class KeyboardUIManager(
         val nodeToOpen: DeclensionNode? = null,
         val hasLabel: Boolean = false,
     )
+
+    companion object {
+        /** The symbols offered when long-pressing the currency key. */
+        private const val CURRENCY_POPUP_SYMBOLS = "$€£₹¥₩₽¢"
+
+        /**
+         * Returns the long-press symbols for the currency key, leaving out the symbol already on the key.
+         *
+         * @param currentSymbol The symbol shown on the currency key.
+         */
+        internal fun getCurrencyPopupSymbols(currentSymbol: String): String = CURRENCY_POPUP_SYMBOLS.filterNot { it.toString() == currentSymbol }
+    }
 }
