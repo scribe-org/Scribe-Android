@@ -64,7 +64,13 @@ class ConjugationSelectionViewModel
                         _uiState.value = ConjugationSelectionUiState.Error
                         return@launch
                     }
-                    val data = conjugateDataManager.getStructuredConjugations(languageAlias, contract, verb)
+                    val data =
+                        conjugateDataManager.getStructuredConjugations(
+                            languageAlias,
+                            contract,
+                            verb,
+                            keepEmptyForms = true,
+                        )
                     _uiState.value =
                         if (data == null) {
                             ConjugationSelectionUiState.Empty
