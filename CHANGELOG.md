@@ -41,6 +41,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 - The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
+- Long pressing a key now types the number on release without a second tap, and users can slide to choose one of several options before releasing ([#875](https://github.com/scribe-org/Scribe-Android/issues/875)).
 
 ### 🎨 Design
 
