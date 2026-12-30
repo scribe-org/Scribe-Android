@@ -45,14 +45,22 @@ Check out Scribe's [architecture diagram](https://github.com/scribe-org/Organiza
 
 # Preview Images
 
-### Current WIP status
+The following are the images uploaded to app stores for both applications maintained within this repository.
 
-<div align="center">
-  <br>
-    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/android_preview.png">
-      <img width="548" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/android_preview.png" alt="Android Preview">
-    </a>
-  <br>
+### Scribe - Language Keyboards
+
+<div align="left">
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_keyboard_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_keyboard_app_stores_images.png" alt="Scribe - Language Keyboards preview images">
+  </a>
+</div>
+
+### Scribe - Verb Conjugation
+
+<div align="left">
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_conjugate_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_conjugate_app_stores_images.png" alt="Scribe - Verb Conjugation preview images">
+  </a>
 </div>
 
 <sub><a href="#top">Back to top.</a></sub>
