@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
+import be.scri.data.model.requireComplete
 import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
@@ -19,6 +20,7 @@ import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
 import be.scri.helpers.data.ContractDataLoader
 import be.scri.helpers.dataupdate.DataVersionComparator
+import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -174,8 +176,8 @@ abstract class BaseDataDownloadViewModel(
                 dataVersion?.let {
                     val relevantVersions =
                         config.dataTables?.let { tables ->
-                            DataVersionComparator.versionsForTables(it.versions, tables)
-                        } ?: it.versions
+                            DataVersionComparator.versionsForTables(it.versions.orEmpty(), tables)
+                        } ?: it.versions.orEmpty()
                     DataVersionComparator.latestVersion(relevantVersions)
                 }
             val alreadyCurrent =
@@ -186,7 +188,9 @@ abstract class BaseDataDownloadViewModel(
                 if (alreadyCurrent) {
                     null
                 } else {
-                    DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getData(langCode) }
+                    DownloadRetry.withBackoff(retryDelaysMillis) {
+                        RetrofitClient.apiService.getData(langCode).requireComplete(langCode)
+                    }
                 }
             val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
@@ -237,6 +241,10 @@ abstract class BaseDataDownloadViewModel(
             val template = getApplication<Application>().getString(R.string.i18n_app_download_error_server)
             updateErrorState(key, StringUtils.formatStringWithParams(template, e.code().toString()), errorFallbackState)
         } catch (e: DateTimeParseException) {
+            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_invalid_response)
+            updateErrorState(key, errorMsg, errorFallbackState)
+        } catch (e: JsonParseException) {
+            Log.w(config.logTag, "Unusable data response for $langCode", e)
             val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_invalid_response)
             updateErrorState(key, errorMsg, errorFallbackState)
         } finally {
@@ -371,8 +379,8 @@ abstract class BaseDataDownloadViewModel(
             // Restrict to configured tables (e.g. Conjugate only stores the verbs table).
             val versionsToCheck =
                 config.dataTables?.let { tables ->
-                    DataVersionComparator.versionsForTables(response.versions, tables)
-                } ?: response.versions
+                    DataVersionComparator.versionsForTables(response.versions.orEmpty(), tables)
+                } ?: response.versions.orEmpty()
             val hasUpdate =
                 versionsToCheck.values.any { serverDate ->
                     isUpdateAvailable(localLastUpdate, serverDate)
@@ -399,6 +407,9 @@ abstract class BaseDataDownloadViewModel(
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
             Log.w(config.logTag, "Server error while checking updates for $key: ${e.code()}")
+        } catch (e: JsonParseException) {
+            failedUpdateCheckKeys.add(key)
+            Log.w(config.logTag, "Unreadable response while checking updates for $key", e)
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
             Log.w(config.logTag, "Database error while checking updates for $key", e)
@@ -548,6 +559,9 @@ abstract class BaseDataDownloadViewModel(
             null
         } catch (e: HttpException) {
             Log.w(config.logTag, "Data version request failed for $langCode: ${e.code()}")
+            null
+        } catch (e: JsonParseException) {
+            Log.w(config.logTag, "Unreadable data version for $langCode", e)
             null
         }
 

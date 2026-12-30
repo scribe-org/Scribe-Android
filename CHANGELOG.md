@@ -15,6 +15,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+## Scribe-Android v1.4.0
+
 ### ✨ New Features
 
 - Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
@@ -41,6 +43,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 - The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
+- An incomplete or mismatched response from Scribe-Server is now reported as an invalid response instead of crashing the app ([#872](https://github.com/scribe-org/Scribe-Android/issues/872)).
 
 ### 🎨 Design
 
@@ -82,6 +85,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Synced auto-capitalization and autocompletion/suggestion state when the cursor or selection moves inside a text field ([#848](https://github.com/scribe-org/Scribe-Android/issues/848)).
 - Each Scribe keyboard now shows its language in the system keyboard list, like "Scribe - English", so the keyboards can be told apart on Samsung ([#890](https://github.com/scribe-org/Scribe-Android/issues/890)).
 - Stabilized IME window insets and navigation bar updates when switching from floating mode back to normal (docked) mode to prevent transient layout jumps ([#857](https://github.com/scribe-org/Scribe-Android/issues/857)).
 - The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).

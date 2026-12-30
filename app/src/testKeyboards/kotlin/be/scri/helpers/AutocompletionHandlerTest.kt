@@ -179,6 +179,27 @@ class AutocompletionHandlerTest {
     }
 
     @Test
+    fun clearAutocompleteIfActive_whenActive_clearsIme() {
+        every { ime.currentState } returns ScribeState.IDLE
+        autocompletionHandler.processAutocomplete("word")
+
+        autocompletionHandler.clearAutocompleteIfActive()
+
+        verify { ime.clearAutocomplete() }
+    }
+
+    @Test
+    fun clearAutocompleteIfActive_whenMarkedInactive_doesNotClearIme() {
+        every { ime.currentState } returns ScribeState.IDLE
+        autocompletionHandler.processAutocomplete("word")
+        autocompletionHandler.markAutocompleteInactive()
+
+        autocompletionHandler.clearAutocompleteIfActive()
+
+        verify(exactly = 0) { ime.clearAutocomplete() }
+    }
+
+    @Test
     fun processAutocomplete_fieldBecomesSensitiveBeforeRunnableExecutes_abortsLookup() {
         val runnableSlot = slot<Runnable>()
         every { handler.postDelayed(capture(runnableSlot), any()) } returns true
