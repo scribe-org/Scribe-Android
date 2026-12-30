@@ -47,7 +47,7 @@ fun DataResponse.requireComplete(requestedLanguage: String): DataResponse {
         when {
             !requestedLanguage.equals(receivedLanguage, ignoreCase = true) -> "unexpected language"
             fields.isNullOrEmpty() || fields.values.any { it.isNullOrEmpty() } -> "missing contract fields"
-            tables == null || tables.values.any { rows -> rows == null || rows.any { it == null } } -> "missing data"
+            tables.isNullOrEmpty() || tables.values.any { rows -> rows == null || rows.any { it == null } } -> "missing data"
             else -> null
         }
     if (problem != null) throw JsonParseException("Invalid data response: $problem")
