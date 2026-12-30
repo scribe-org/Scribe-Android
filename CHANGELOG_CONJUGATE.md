@@ -15,6 +15,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+## Conjugate-Android v1.4.0
+
 ### ✨ New Features
 
 - Added a delete button to the left of each entry in the Recently conjugated list so individual verbs can be removed immediately without a confirmation dialog ([#932](https://github.com/scribe-org/Scribe-Android/issues/932)).
