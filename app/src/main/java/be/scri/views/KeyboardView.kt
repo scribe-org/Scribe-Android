@@ -1670,7 +1670,7 @@ class KeyboardView
                     }
                 // Release-to-select popup: the digit (or the first key) is preselected, the user can
                 // slide to another key, and lifting the finger types the highlighted key.
-                val isReleaseSelectPopup = !isEmojiPopup && !setHoldForAltCharacters
+                val isReleaseSelectPopup = !isEmojiPopup && setHoldForAltCharacters
                 mPopupTouchStartRawX = me.rawX
                 mPopupSlid = false
 
@@ -1742,7 +1742,7 @@ class KeyboardView
                             it.code == KeyboardBase.KEYCODE_CLIPBOARD ||
                             it.code == KeyboardBase.KEYCODE_FLOAT_TOGGLE
                     } == true
-                val isReleaseSelectPopup = !isEmojiPopup && !setHoldForAltCharacters
+                val isReleaseSelectPopup = !isEmojiPopup && setHoldForAltCharacters
                 when (action) {
                     MotionEvent.ACTION_MOVE -> {
                         if (isReleaseSelectPopup) {
