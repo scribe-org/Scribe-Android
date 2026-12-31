@@ -17,6 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Pressing Space on the symbols keyboard no longer reads the entire draft twice to decide whether to switch back to letters ([#961](https://github.com/scribe-org/Scribe-Android/issues/961)).
 - Currency key now inserts into the active command bar during Translate, Conjugate, and Plural instead of the host text field ([#962](https://github.com/scribe-org/Scribe-Android/issues/962)).
 - Empty email address, web address and password fields no longer start with Shift on, so their first letter is no longer typed as a capital, also after deleting all text with Backspace ([#978](https://github.com/scribe-org/Scribe-Android/issues/978)).
 
