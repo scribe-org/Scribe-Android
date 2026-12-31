@@ -4,8 +4,8 @@ package be.scri.services
 
 import android.text.InputType
 import android.view.inputmethod.EditorInfo.IME_ACTION_NONE
-import android.view.inputmethod.ExtractedText
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.SurroundingText
 import be.scri.R
 import be.scri.helpers.KeyboardBase
 import be.scri.models.ScribeLanguage
@@ -47,38 +47,69 @@ class SymbolSpaceExtractedTextTest {
     @Before
     fun setUp() {
         mockIc = mockk(relaxed = true)
+        every { mockIc.commitText(" ", 1) } returns true
         ime = Robolectric.buildService(TestGeneralKeyboardIME::class.java).create().get()
         ime.testInputConnection = mockIc
         ime.onCreateInputView()
     }
 
-    @Test
-    fun `space in symbol mode does not crash when getExtractedText returns null`() {
-        every { mockIc.getExtractedText(any(), any()) } returns null
-
+    private fun pressSpace() {
         ime.handleElseCondition(
             code = KeyboardBase.KEYCODE_SPACE,
             keyboardMode = ime.keyboardSymbols,
             commandBarState = false,
         )
+        verify(exactly = 1) { mockIc.commitText(" ", 1) }
+        verify(exactly = 0) { mockIc.getExtractedText(any(), any()) }
+    }
 
-        verify { mockIc.commitText(" ", 1) }
+    @Test
+    fun `unavailable context still commits space and stays on symbols`() {
+        every { mockIc.getSurroundingText(any(), any(), any()) } returns null
+        pressSpace()
         assertFalse(ime.switchToLetters)
     }
 
     @Test
-    fun `space in symbol mode sets switchToLetters when extracted text changes`() {
-        val before = ExtractedText().apply { text = "1" }
-        val after = ExtractedText().apply { text = "1 " }
-        every { mockIc.getExtractedText(any(), any()) } returnsMany listOf(before, after)
+    fun `accepted space switches to letters using bounded context`() {
+        val before = SurroundingText("1", 1, 1, 0)
+        val after = SurroundingText("1 ", 2, 2, 0)
+        every { mockIc.getSurroundingText(20, 0, 0) } returnsMany listOf(before, after)
+        pressSpace()
+        assertTrue(ime.switchToLetters)
+    }
 
-        ime.handleElseCondition(
-            code = KeyboardBase.KEYCODE_SPACE,
-            keyboardMode = ime.keyboardSymbols,
-            commandBarState = false,
-        )
+    @Test
+    fun `length filter rejects space despite successful commit call`() {
+        every { mockIc.getSurroundingText(20, 0, 0) } returns SurroundingText("1", 1, 1, 0)
+        pressSpace()
+        assertFalse(ime.switchToLetters)
+    }
 
-        verify { mockIc.commitText(" ", 1) }
+    @Test
+    fun `cursor movement distinguishes identical whitespace windows`() {
+        val spaces = " ".repeat(20)
+        val before = SurroundingText(spaces, 20, 20, 10)
+        val after = SurroundingText(spaces, 20, 20, 11)
+        every { mockIc.getSurroundingText(20, 0, 0) } returnsMany listOf(before, after)
+        pressSpace()
+        assertTrue(ime.switchToLetters)
+    }
+
+    @Test
+    fun `failed commit skips the second editor read`() {
+        every { mockIc.getSurroundingText(20, 0, 0) } returns SurroundingText("1", 1, 1, 0)
+        every { mockIc.commitText(" ", 1) } returns false
+        pressSpace()
+        verify(exactly = 1) { mockIc.getSurroundingText(20, 0, 0) }
+        assertFalse(ime.switchToLetters)
+    }
+
+    @Test
+    @Config(sdk = [30])
+    fun `older editors use bounded prefix reads`() {
+        every { mockIc.getTextBeforeCursor(20, 0) } returnsMany listOf("1", "1 ")
+        pressSpace()
         assertTrue(ime.switchToLetters)
     }
 }
