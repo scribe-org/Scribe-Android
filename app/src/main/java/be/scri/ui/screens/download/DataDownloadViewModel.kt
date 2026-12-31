@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
+import be.scri.data.model.requireComplete
 import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.DynamicDbHelper
 import be.scri.data.remote.RetrofitClient
@@ -22,6 +23,7 @@ import be.scri.helpers.data.ContractDataLoader
 import be.scri.helpers.dataupdate.DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.DataVersionComparator
 import be.scri.helpers.dataupdate.LAST_UPDATE_PREFIX
+import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +134,9 @@ class DataDownloadViewModel(
         } catch (e: HttpException) {
             Log.w(TAG, "Data version request failed for $langCode: ${e.code()}")
             null
+        } catch (e: JsonParseException) {
+            Log.w(TAG, "Unreadable data version for $langCode", e)
+            null
         }
 
     /**
@@ -207,7 +212,7 @@ class DataDownloadViewModel(
                 try {
                     // Fetch API.
                     val dataVersion = fetchDataVersion(langCode)
-                    val serverVersion = dataVersion?.let { DataVersionComparator.latestVersion(it.versions) }
+                    val serverVersion = dataVersion?.let { DataVersionComparator.latestVersion(it.versions.orEmpty()) }
                     val alreadyCurrent =
                         !forceDownload &&
                             DataVersionComparator.isValid(serverVersion) &&
@@ -216,7 +221,9 @@ class DataDownloadViewModel(
                         if (alreadyCurrent) {
                             null
                         } else {
-                            DownloadRetry.withBackoff(retryDelaysMillis) { RetrofitClient.apiService.getData(langCode) }
+                            DownloadRetry.withBackoff(retryDelaysMillis) {
+                                RetrofitClient.apiService.getData(langCode).requireComplete(langCode)
+                            }
                         }
                     val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
 
@@ -302,6 +309,13 @@ class DataDownloadViewModel(
                     val errorMsg = StringUtils.formatStringWithParams(template, e.code().toString())
                     updateErrorState(key, errorMsg, errorFallbackState)
                 } catch (e: DateTimeParseException) {
+                    val errorMsg =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_error_invalid_response,
+                        )
+                    updateErrorState(key, errorMsg, errorFallbackState)
+                } catch (e: JsonParseException) {
+                    Log.w(TAG, "Unusable data response for $langCode", e)
                     val errorMsg =
                         getApplication<Application>().getString(
                             R.string.i18n_app_download_error_invalid_response,
@@ -427,7 +441,7 @@ class DataDownloadViewModel(
             val response = RetrofitClient.apiService.getDataVersion(langCode)
 
             val hasUpdate =
-                response.versions.values.any { serverDate ->
+                response.versions.orEmpty().values.any { serverDate ->
                     isUpdateAvailable(localLastUpdate, serverDate)
                 }
 
@@ -452,6 +466,9 @@ class DataDownloadViewModel(
         } catch (e: HttpException) {
             failedUpdateCheckKeys.add(key)
             Log.w(TAG, "Server error while checking updates for $key: ${e.code()}")
+        } catch (e: JsonParseException) {
+            failedUpdateCheckKeys.add(key)
+            Log.w(TAG, "Unreadable response while checking updates for $key", e)
         } catch (e: SQLiteException) {
             failedUpdateCheckKeys.add(key)
             Log.w(TAG, "Database error while checking updates for $key", e)
