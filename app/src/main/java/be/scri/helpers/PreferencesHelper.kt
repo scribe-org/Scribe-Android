@@ -21,6 +21,7 @@ object PreferencesHelper {
     private const val SOUND_ON_KEYPRESS = "sound_on_keypress"
     private const val SHOW_POPUP_ON_KEYPRESS = "show_popup_on_keypress"
     private const val PERIOD_AND_COMMA = "period_and_comma"
+    private const val SHOW_NUMBER_ROW = "show_number_row"
     private const val TRANSLATION_SOURCE = "translation_source"
     private const val EMOJI_SUGGESTIONS = "emoji_suggestions"
     private const val DISABLE_ACCENT_CHARACTER = "disable_accent_character"
@@ -195,6 +196,39 @@ object PreferencesHelper {
         sharedPref.edit {
             putBoolean(getLanguageSpecificPreferenceKey(PERIOD_AND_COMMA, language), shouldEnablePeriodAndComma)
         }
+    }
+
+    /**
+     * Sets whether a dedicated number row is shown above the letter keys for a language.
+     *
+     * @param context The application context.
+     * @param language The language for which to set the preference.
+     * @param showNumberRow Whether to show the dedicated number row.
+     */
+    fun setShowNumberRowPreference(
+        context: Context,
+        language: String,
+        showNumberRow: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit {
+            putBoolean(getLanguageSpecificPreferenceKey(SHOW_NUMBER_ROW, language), showNumberRow)
+        }
+    }
+
+    /**
+     * Returns whether a dedicated number row is shown above the letter keys for a language.
+     *
+     * @param context The application context.
+     * @param language The language for which to read the preference.
+     * @return `true` if the number row is enabled, `false` otherwise.
+     */
+    fun getIsNumberRowEnabled(
+        context: Context,
+        language: String,
+    ): Boolean {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getBoolean(getLanguageSpecificPreferenceKey(SHOW_NUMBER_ROW, language), false)
     }
 
     /**

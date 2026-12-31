@@ -6,8 +6,12 @@
     <dimen name="toolbar_height">46dp</dimen>
     <dimen name="toolbar_icon_height">32dp</dimen>
     <dimen name="clip_drag_icon_height">40dp</dimen>
-    <dimen name="key_height">52dp</dimen>
+    <dimen name="key_height">47dp</dimen>
     <dimen name="key_height_landscape">40dp</dimen>
+    <dimen name="key_height_with_number_row">44dp</dimen>
+    <dimen name="key_height_with_number_row_landscape">34dp</dimen>
+    <dimen name="number_row_key_height">42dp</dimen>
+    <dimen name="number_row_key_height_landscape">34dp</dimen>
     <dimen name="keyboard_bottom_padding">4dp</dimen>
     <dimen name="conjugate_view_key_height_3x3">73dp</dimen>
     <dimen name="conjugate_view_key_height_2x2">113dp</dimen>

@@ -28,6 +28,23 @@ import be.scri.ui.models.ScribeItem
 import be.scri.ui.models.ScribeItemList
 
 /**
+ * Data class to hold layout settings state and callbacks
+ */
+private data class LayoutSettings(
+    val language: String,
+    val togglePeriodAndCommaState: Boolean,
+    val onTogglePeriodAndComma: (Boolean) -> Unit,
+    val toggleShowNumberRowState: Boolean,
+    val onToggleShowNumberRow: (Boolean) -> Unit,
+    val toggleDisableAccentCharacter: Boolean,
+    val onToggleDisableAccentCharacter: (Boolean) -> Unit,
+    val onCurrencySelect: () -> Unit,
+    val onDefaultLayoutSelect: () -> Unit = {},
+    val defaultLayout: String? = null,
+    val defaultCurrencySymbol: String? = null,
+)
+
+/**
  * Data class to hold functionality settings state and callbacks
  */
 private data class FunctionalitySettings(
@@ -124,6 +141,13 @@ fun LanguageSettingsScreen(
             )
         }
 
+    val showNumberRowState =
+        remember {
+            mutableStateOf(
+                PreferencesHelper.getIsNumberRowEnabled(context, language),
+            )
+        }
+
     val wordByWordDeletionState =
         remember {
             mutableStateOf(
@@ -200,29 +224,40 @@ fun LanguageSettingsScreen(
         ScribeItemList(
             items =
                 getLayoutListData(
-                    language = language,
-                    togglePeriodAndCommaState = periodAndCommaState.value,
-                    onTogglePeriodAndComma = { shouldDisablePeriodAndComma ->
-                        periodAndCommaState.value = shouldDisablePeriodAndComma
-                        PreferencesHelper.setCommaAndPeriodPreference(
-                            context,
-                            language,
-                            shouldDisablePeriodAndComma,
-                        )
-                    },
-                    toggleDisableAccentCharacter = disableAccentCharacterState.value,
-                    onToggleDisableAccentCharacter = { shouldDisableAccentCharacter ->
-                        disableAccentCharacterState.value = shouldDisableAccentCharacter
-                        PreferencesHelper.setAccentCharacterPreference(
-                            context,
-                            language,
-                            shouldDisableAccentCharacter,
-                        )
-                    },
-                    onCurrencySelect = onCurrencySelect,
-                    onDefaultLayoutSelect = onDefaultLayoutSelect,
-                    defaultLayout = defaultLayoutState.value,
-                    defaultCurrencySymbol = defaultCurrencySymbolState.value,
+                    LayoutSettings(
+                        language = language,
+                        togglePeriodAndCommaState = periodAndCommaState.value,
+                        onTogglePeriodAndComma = { shouldDisablePeriodAndComma ->
+                            periodAndCommaState.value = shouldDisablePeriodAndComma
+                            PreferencesHelper.setCommaAndPeriodPreference(
+                                context,
+                                language,
+                                shouldDisablePeriodAndComma,
+                            )
+                        },
+                        toggleShowNumberRowState = showNumberRowState.value,
+                        onToggleShowNumberRow = { shouldShowNumberRow ->
+                            showNumberRowState.value = shouldShowNumberRow
+                            PreferencesHelper.setShowNumberRowPreference(
+                                context,
+                                language,
+                                shouldShowNumberRow,
+                            )
+                        },
+                        toggleDisableAccentCharacter = disableAccentCharacterState.value,
+                        onToggleDisableAccentCharacter = { shouldDisableAccentCharacter ->
+                            disableAccentCharacterState.value = shouldDisableAccentCharacter
+                            PreferencesHelper.setAccentCharacterPreference(
+                                context,
+                                language,
+                                shouldDisableAccentCharacter,
+                            )
+                        },
+                        onCurrencySelect = onCurrencySelect,
+                        onDefaultLayoutSelect = onDefaultLayoutSelect,
+                        defaultLayout = defaultLayoutState.value,
+                        defaultCurrencySymbol = defaultCurrencySymbolState.value,
+                    ),
                 ),
         )
 
@@ -439,26 +474,16 @@ private fun getFunctionalityListData(settings: FunctionalitySettings): List<Scri
  *
  * @return A list of [ScribeItem]s to be displayed in the UI.
  */
-private fun getLayoutListData(
-    language: String,
-    togglePeriodAndCommaState: Boolean,
-    onTogglePeriodAndComma: (Boolean) -> Unit,
-    toggleDisableAccentCharacter: Boolean,
-    onToggleDisableAccentCharacter: (Boolean) -> Unit,
-    onCurrencySelect: () -> Unit,
-    onDefaultLayoutSelect: () -> Unit = {},
-    defaultLayout: String? = null,
-    defaultCurrencySymbol: String? = null,
-): List<ScribeItem> {
+private fun getLayoutListData(settings: LayoutSettings): List<ScribeItem> {
     val list: MutableList<ScribeItem> = mutableListOf()
 
     list.add(
         ScribeItem.ClickableItem(
             title = R.string.i18n_app_settings_keyboard_layout_default_layout,
             desc = R.string.i18n_app_settings_keyboard_layout_default_layout_description,
-            value = defaultLayout,
+            value = settings.defaultLayout,
             action = {
-                onDefaultLayoutSelect()
+                settings.onDefaultLayoutSelect()
             },
         ),
     )
@@ -467,9 +492,9 @@ private fun getLayoutListData(
         ScribeItem.ClickableItem(
             title = R.string.i18n_app_settings_keyboard_layout_default_currency,
             desc = R.string.i18n_app_settings_keyboard_layout_default_currency_description,
-            value = defaultCurrencySymbol,
+            value = settings.defaultCurrencySymbol,
             action = {
-                onCurrencySelect()
+                settings.onCurrencySelect()
             },
         ),
     )
@@ -478,19 +503,28 @@ private fun getLayoutListData(
         ScribeItem.SwitchItem(
             title = R.string.i18n_app_settings_keyboard_layout_period_and_comma,
             desc = R.string.i18n_app_settings_keyboard_layout_period_and_comma_description,
-            state = togglePeriodAndCommaState,
-            onToggle = onTogglePeriodAndComma,
+            state = settings.togglePeriodAndCommaState,
+            onToggle = settings.onTogglePeriodAndComma,
         ),
     )
 
-    when (language) {
+    list.add(
+        ScribeItem.SwitchItem(
+            title = R.string.settings_keyboard_layout_number_row,
+            desc = R.string.settings_keyboard_layout_number_row_description,
+            state = settings.toggleShowNumberRowState,
+            onToggle = settings.onToggleShowNumberRow,
+        ),
+    )
+
+    when (settings.language) {
         "German", "Swedish", "Spanish" -> {
             list.add(
                 ScribeItem.SwitchItem(
                     title = R.string.i18n_app_settings_keyboard_layout_disable_accent_characters,
                     desc = R.string.i18n_app_settings_keyboard_layout_disable_accent_characters_description,
-                    state = toggleDisableAccentCharacter,
-                    onToggle = onToggleDisableAccentCharacter,
+                    state = settings.toggleDisableAccentCharacter,
+                    onToggle = settings.onToggleDisableAccentCharacter,
                 ),
             )
         }

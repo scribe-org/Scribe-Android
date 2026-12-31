@@ -14,5 +14,7 @@
     <string name="drag_keyboard">Drag keyboard</string>
     <string name="clipboard">Clipboard</string>
     <string name="floating_keyboard">Floating keyboard</string>
+    <string name="settings_keyboard_layout_number_row">Show number row</string>
+    <string name="settings_keyboard_layout_number_row_description">Show a dedicated row of number keys above the letters.</string>
 </resources>
 

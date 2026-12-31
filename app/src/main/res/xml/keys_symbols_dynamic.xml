@@ -22,7 +22,7 @@
         <Key app:keyLabel="6" />
         <Key
             app:keyLabel="7"
-            app:popupCharacters="⅚⅝"
+            app:popupCharacters="⅞"
             app:popupKeyboard="@xml/keyboard_popup_template" />
         <Key app:keyLabel="8" />
         <Key app:keyLabel="9" />
@@ -47,7 +47,7 @@
             app:popupCharacters="‰"
             app:popupKeyboard="@xml/keyboard_popup_template" />
         <Key app:keyLabel="&amp;" />
-        <Key app:keyLabel="*" />
+        <Key app:keyLabel="_" />
         <Key
             app:keyLabel="-"
             app:popupCharacters="—_–•"
