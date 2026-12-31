@@ -470,34 +470,57 @@ class KeyboardUIManager(
     ): List<GridItem> {
         val gridItems = mutableListOf<GridItem>()
         val groupData = conjugateOutput?.get(title) ?: return emptyList()
-        val labelColor = conjugationLabelColor(isDarkMode)
 
         if (selectedConjugationSubCategory != null) {
             val pairs = groupData[selectedConjugationSubCategory]
             pairs?.forEach { (label, form) ->
                 val hasLabel = label.isNotEmpty() && label != "all"
-                val text = formatButtonText(label, form, labelColor)
-                gridItems.add(GridItem(label = text, rawForm = form, commitValue = "$form ", hasLabel = hasLabel))
+                gridItems.add(
+                    GridItem(
+                        label = if (hasLabel) label else null,
+                        form = form,
+                        commitValue = "$form ",
+                        hasLabel = hasLabel,
+                    ),
+                )
             }
         } else if (groupData.containsKey(title) && groupData.size == 1) {
             val pairs = groupData[title]
             pairs?.forEach { (label, form) ->
                 val hasLabel = label.isNotEmpty() && label != "all"
-                val text = formatButtonText(label, form, labelColor)
-                gridItems.add(GridItem(label = text, rawForm = form, commitValue = "$form ", hasLabel = hasLabel))
+                gridItems.add(
+                    GridItem(
+                        label = if (hasLabel) label else null,
+                        form = form,
+                        commitValue = "$form ",
+                        hasLabel = hasLabel,
+                    ),
+                )
             }
         } else {
             groupData.forEach { (categoryTitle, pairs) ->
                 if (pairs.size == 1) {
                     val (label, form) = pairs.first()
                     val hasLabel = label.isNotEmpty() && label != "all"
-                    val text = formatButtonText(label, form, labelColor)
-                    gridItems.add(GridItem(label = text, rawForm = form, commitValue = "$form ", hasLabel = hasLabel))
+                    gridItems.add(
+                        GridItem(
+                            label = if (hasLabel) label else null,
+                            form = form,
+                            commitValue = "$form ",
+                            hasLabel = hasLabel,
+                        ),
+                    )
                 } else {
                     val formsPreview = pairs.map { it.second.trim() }.filter { it.isNotBlank() }.joinToString(" / ")
                     val hasLabel = categoryTitle.isNotEmpty()
-                    val text = formatButtonText(categoryTitle, formsPreview, labelColor)
-                    gridItems.add(GridItem(label = text, categoryToOpen = categoryTitle, hasLabel = hasLabel))
+                    gridItems.add(
+                        GridItem(
+                            label = if (hasLabel) categoryTitle else null,
+                            form = formsPreview,
+                            categoryToOpen = categoryTitle,
+                            hasLabel = hasLabel,
+                        ),
+                    )
                 }
             }
         }
@@ -514,7 +537,6 @@ class KeyboardUIManager(
         val gridItems = mutableListOf<GridItem>()
 
         val nodes = subNodes ?: declensionOutput?.get(title) ?: return emptyList()
-        val labelColor = conjugationLabelColor(isDarkMode)
 
         nodes.forEach { node ->
             val hasSubNodes = !node.declensionForms?.values.isNullOrEmpty()
@@ -523,12 +545,11 @@ class KeyboardUIManager(
             val label = node.label ?: ""
             val form = node.value ?: node.displayValue ?: ""
             val hasLabel = label.isNotEmpty() && label != "all"
-            val formattedText = formatButtonText(label, form, labelColor)
 
             gridItems.add(
                 GridItem(
-                    label = formattedText,
-                    rawForm = node.value ?: "",
+                    label = if (hasLabel) label else null,
+                    form = form,
                     commitValue = if (!hasSubNodes && textToCommit != null) "$textToCommit " else null,
                     nodeToOpen = if (hasSubNodes) node else null,
                     hasLabel = hasLabel,
@@ -556,6 +577,8 @@ class KeyboardUIManager(
         syncConjugateGridHeight()
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
+
+        matchKeyboardHeight(binding.conjugateGridContainer)
 
         binding.conjugateGridContainer.setBackgroundColor(
             ContextCompat.getColor(
@@ -593,22 +616,45 @@ class KeyboardUIManager(
 
         buttonIds.forEachIndexed { i, btnId ->
             val item = items.getOrNull(i)
-            val btn = gridContent.findViewById<Button?>(btnId)
-            if (btn != null && item != null) {
-                btn.visibility = View.VISIBLE
-                applyButtonLayout(btn, item.hasLabel)
-                btn.text = item.label
-                btn.backgroundTintList =
+            val container = gridContent.findViewById<View?>(btnId)
+            if (container != null && item != null) {
+                container.visibility = View.VISIBLE
+                container.backgroundTintList =
                     ContextCompat.getColorStateList(
                         context,
                         if (isDarkMode) R.color.dark_key_color else R.color.light_key_color,
                     )
-                btn.setTextColor(if (isDarkMode) Color.WHITE else Color.BLACK)
-                btn.setOnClickListener {
+
+                val labelTvId = context.resources.getIdentifier("btn_label_${i + 1}", "id", context.packageName)
+                val formTvId = context.resources.getIdentifier("btn_form_${i + 1}", "id", context.packageName)
+                val labelTv = if (labelTvId != 0) container.findViewById<TextView?>(labelTvId) else null
+                val formTv = if (formTvId != 0) container.findViewById<TextView?>(formTvId) else null
+
+                val textColor = if (isDarkMode) Color.WHITE else Color.BLACK
+                val labelColor = conjugationLabelColor(isDarkMode)
+
+                if (labelTv != null) {
+                    labelTv.text = item.label ?: ""
+                    labelTv.setTextColor(labelColor)
+                    labelTv.visibility = if (item.hasLabel && !item.label.isNullOrEmpty()) View.VISIBLE else View.GONE
+                }
+
+                if (formTv != null) {
+                    formTv.text = item.form ?: ""
+                    formTv.setTextColor(textColor)
+                } else {
+                    (container as? Button)?.let { btn ->
+                        applyButtonLayout(btn, item.hasLabel)
+                        btn.text = item.label?.toString() ?: ""
+                        btn.setTextColor(textColor)
+                    }
+                }
+
+                container.setOnClickListener {
                     when {
                         item.commitValue != null -> {
                             listener.commitText(item.commitValue)
-                            val formToSuggest = item.rawForm ?: item.label.toString().trim()
+                            val formToSuggest = item.form ?: ""
                             listener.processLinguisticSuggestions(formToSuggest)
                         }
 
@@ -622,8 +668,8 @@ class KeyboardUIManager(
                     }
                 }
             } else {
-                btn?.visibility = View.INVISIBLE
-                btn?.setOnClickListener(null)
+                container?.visibility = View.INVISIBLE
+                container?.setOnClickListener(null)
             }
         }
 
@@ -704,6 +750,37 @@ class KeyboardUIManager(
      */
     @ColorInt
     private fun conjugationLabelColor(isDarkMode: Boolean): Int = context.scribeColorInt(R.color.scribe_caption, dark = isDarkMode)
+
+    private fun matchKeyboardHeight(
+        targetView: View,
+        includeToolbar: Boolean = false,
+    ) {
+        val applyHeight = {
+            val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
+                ?: binding.keyboardView.height.takeIf { it > 0 }
+            if (keyboardHeight != null) {
+                val toolbarHeight =
+                    if (includeToolbar) {
+                        binding.commandOptionsBar.measuredHeight.takeIf { it > 0 }
+                            ?: context.resources.getDimensionPixelSize(R.dimen.toolbar_height)
+                    } else {
+                        0
+                    }
+                targetView.updateLayoutParams {
+                    height = keyboardHeight + toolbarHeight
+                }
+                targetView.requestLayout()
+            }
+        }
+
+        val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
+            ?: binding.keyboardView.height.takeIf { it > 0 }
+        if (keyboardHeight != null) {
+            applyHeight()
+        } else {
+            binding.keyboardView.post { applyHeight() }
+        }
+    }
 
     private fun formatButtonText(
         label: String,
@@ -1195,17 +1272,7 @@ class KeyboardUIManager(
      */
     fun showEmojiPalette(language: String) {
         hideClipboardImageSuggestion()
-        binding.keyboardView.post {
-            val keyboardHeight = binding.keyboardView.measuredHeight
-            val toolbarHeight =
-                binding.commandOptionsBar.measuredHeight.takeIf { it > 0 }
-                    ?: context.resources.getDimensionPixelSize(R.dimen.toolbar_height)
-
-            binding.emojiPaletteHolder.updateLayoutParams {
-                height = keyboardHeight + toolbarHeight
-            }
-            binding.emojiPaletteHolder.requestLayout()
-        }
+        matchKeyboardHeight(binding.emojiPaletteHolder, includeToolbar = true)
 
         binding.emojiPaletteHolder.visibility = View.VISIBLE
 
@@ -1772,8 +1839,8 @@ class KeyboardUIManager(
     }
 
     data class GridItem(
-        val label: CharSequence,
-        val rawForm: String? = null,
+        val label: CharSequence? = null,
+        val form: String? = null,
         val commitValue: String? = null,
         val categoryToOpen: String? = null,
         val nodeToOpen: DeclensionNode? = null,

@@ -81,11 +81,9 @@
     <string name="i18n.app.accessibility.clear">Clear</string>
     <string name="i18n.app.accessibility.copy_conjugation">Copy conjugation</string>
     <string name="i18n.app.accessibility.expand_tenses">Expand tenses</string>
-    <string name="i18n.app.accessibility.globe_icon">globe icon</string>
     <string name="i18n.app.accessibility.go_to_chapter">Go to {title}</string>
-    <string name="i18n.app.accessibility.keyboard_icon">keyboard icon</string>
     <string name="i18n.app.accessibility.leading_icon">Leading icon</string>
-    <string name="i18n.app.accessibility.mic_icon">microphone icon</string>
+    <string name="i18n.app.accessibility.play_button">Play button</string>
     <string name="i18n.app.accessibility.right_arrow">Right Arrow</string>
     <string name="i18n.app.accessibility.search">Search</string>
     <string name="i18n.app.accessibility.trailing_icon">Trailing icon</string>
@@ -94,17 +92,11 @@
     <string name="i18n.app.clipboard.close_clipboard">Close clipboard</string>
     <string name="i18n.app.clipboard.copied_to_clipboard">Copied to clipboard</string>
     <string name="i18n.app.clipboard.copy_to_clipboard">Copy to clipboard</string>
-    <string name="i18n.app.clipboard.image_paste_failed">Could not paste image</string>
-    <string name="i18n.app.clipboard.paste_image">Paste image</string>
-    <string name="i18n.app.clipboard.pin">Pin</string>
     <string name="i18n.app.clipboard.title">Clipboard</string>
-    <string name="i18n.app.clipboard.unpin">Unpin</string>
     <string name="i18n.app.conjugate.app_hint_tooltip">Download verb data with the menu below to start conjugating verbs.</string>
-    <string name="i18n.app.conjugate.capitalize_conjugations">Capitalize conjugations</string>
     <string name="i18n.app.conjugate.choose_conjugation.all_tenses">All tenses</string>
     <string name="i18n.app.conjugate.choose_conjugation.select_tense">Select tense</string>
     <string name="i18n.app.conjugate.choose_conjugation.title">Choose a conjugation below</string>
-    <string name="i18n.app.conjugate.clear_all_confirmation">Are you sure you want to clear all recently conjugated verbs?</string>
     <string name="i18n.app.conjugate.data_not_present_in_wikidata">Data not present in Wikidata</string>
     <string name="i18n.app.conjugate.loading_tables">Loading conjugation tables...</string>
     <string name="i18n.app.conjugate.recently_conjugated.title">Recently conjugated</string>
@@ -180,9 +172,6 @@
     <string name="i18n.app.keyboard.shift">Shift</string>
     <string name="i18n.app.keyboard.suggestion">Suggestion</string>
     <string name="i18n.app.keyboard.tutorial.chapters">Tutorial chapters</string>
-    <string name="i18n.app.keyboard.tutorial.declension">Declension</string>
-    <string name="i18n.app.keyboard.tutorial.declension.instruction">Scribe can show the declensions of pronouns based on the cases of prepositions found on Wikidata.\nWrite the word “with” in a language with pronoun declension and press space. Notice the suggestion of the case that appears on the keyboard\'s top bar. Now try typing the word for “in” and press space.\nTry pressing one of the case suggestions!</string>
-    <string name="i18n.app.keyboard.tutorial.declension.note">If your second language is not German or Russian,  then this functionality won\'t work.</string>
     <string name="i18n.app.keyboard.tutorial.description_android">This quick tutorial will show you how to use Scribe to support writing in your second language.\n\nMake sure you select the desired Scribe keyboard by pressing {globe_icon}/{keyboard_icon} when typing (or long-holding {mic_icon} on some devices).</string>
     <string name="i18n.app.keyboard.tutorial.description_ios">This quick tutorial will show you how to use Scribe to support writing in your second language.\n\nMake sure you select the desired Scribe keyboard by pressing {globe_icon} when typing.</string>
     <string name="i18n.app.keyboard.tutorial.finish_tutorial">Finish tutorial</string>
@@ -274,5 +263,4 @@
     <string name="i18n.app.share.conjugate.share_via">Share Scribe Conjugate via...</string>
     <string name="i18n.app.share.keyboard.check_out">Check out Scribe!</string>
     <string name="i18n.app.share.keyboard.share_via">Share Scribe via...</string>
-    <string name="i18n.app.update_required_for_new_data">A new version of Scribe\'s language data API has been released with even more data! Please update your application to access the new API.</string>
 </resources>
