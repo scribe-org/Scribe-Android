@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -299,11 +300,15 @@ class ConjugateViewModelTest {
 
     @Test
     fun refreshDownloadedLanguages_UpdatesFlowAndClearsSearchWhenEmpty() {
+        val existingFile = mockk<File>(relaxed = true)
+        every { existingFile.exists() } returns true
+        val missingFile = mockk<File>(relaxed = true)
+        every { missingFile.exists() } returns false
+        val hasEnglishDb = AtomicBoolean(true)
+
         every { application.getDatabasePath(any()) } answers {
             val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (dbName == "ENConjugateData.sqlite")
-            file
+            if (hasEnglishDb.get() && dbName == "ENConjugateData.sqlite") existingFile else missingFile
         }
 
         val viewModel = ConjugateViewModel(application)
@@ -312,11 +317,7 @@ class ConjugateViewModelTest {
         viewModel.onSearchQueryChanged("gehen")
         assertEquals("gehen", viewModel.searchQuery.value)
 
-        every { application.getDatabasePath(any()) } answers {
-            val file = mockk<File>()
-            every { file.exists() } returns false
-            file
-        }
+        hasEnglishDb.set(false)
         viewModel.refreshDownloadedLanguages()
 
         assertTrue(viewModel.downloadedLanguages.value.isEmpty())
