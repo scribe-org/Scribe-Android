@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Tapping **Reset app hints** in Conjugate-Android now also resets the persisted `hint_shown_conjugate` preference so the Conjugate tab hint reappears after restarting the app ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
+
 ## Conjugate-Android v1.4.0
 
 ### ✨ New Features

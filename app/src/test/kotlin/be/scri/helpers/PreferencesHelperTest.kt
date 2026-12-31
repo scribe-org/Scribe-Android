@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import be.scri.models.ScribeLanguage
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -131,6 +132,35 @@ class PreferencesHelperTest {
             val currency = PreferencesHelper.getLanguageDefaultCurrencyName(language.displayName)
             assertTrue(PreferencesHelper.CURRENCY_SYMBOLS.containsKey(currency), "$currency is not an option")
         }
+    }
+
+    @Test
+    fun testResetHintsClearsAllAppHintFlags() {
+        val context = mockk<Context>()
+        val sharedPreferences = mockk<SharedPreferences>()
+        val editor = mockk<SharedPreferences.Editor>()
+        val written = mutableMapOf<String, Boolean>()
+
+        every { context.getSharedPreferences("app_preferences", Context.MODE_PRIVATE) } returns sharedPreferences
+        every { sharedPreferences.edit() } returns editor
+        every { editor.putBoolean(any(), any()) } answers {
+            written[firstArg()] = secondArg()
+            editor
+        }
+        every { editor.apply() } returns Unit
+
+        PreferencesHelper.resetHints(context)
+
+        assertEquals(
+            mapOf(
+                "hint_shown_main" to false,
+                "hint_shown_conjugate" to false,
+                "hint_shown_settings" to false,
+                "hint_shown_about" to false,
+            ),
+            written,
+        )
+        verify(exactly = 1) { editor.apply() }
     }
 
     private fun mockCurrencyPreferences(savedCurrency: String?): Context {
