@@ -119,6 +119,7 @@ class KeyboardBase {
         const val CODE_CURRENCY = 1050
         private const val MAX_KEYS_PER_MINI_ROW = 10
         private const val TABLET_SMALLEST_WIDTH_DP = 600
+        private const val STANDARD_ROW_COUNT = 4
 
         // Sets for grouping key codes to reduce complexity in KeyHandler.
         val NAVIGATION_KEYS =
@@ -429,10 +430,12 @@ class KeyboardBase {
         mDefaultHeight = mDefaultWidth
         mKeys = ArrayList()
         mEnterKeyType = enterKeyType
-        val isLetterXml =
-            runCatching { context.resources.getResourceEntryName(xmlLayoutResId).startsWith("keys_letter") }
-                .getOrDefault(false)
-        loadKeyboard(context, context.resources.getXml(xmlLayoutResId), isLetterXml)
+        val xmlEntryName =
+            runCatching { context.resources.getResourceEntryName(xmlLayoutResId) }
+                .getOrDefault("")
+        val isLetterXml = xmlEntryName.startsWith("keys_letter")
+        val isSymbolXml = xmlEntryName.startsWith("keys_symbols")
+        loadKeyboard(context, context.resources.getXml(xmlLayoutResId), isLetterXml, isSymbolXml)
     }
 
     /**
@@ -548,6 +551,7 @@ class KeyboardBase {
         context: Context,
         parser: XmlResourceParser,
         isLetterLayout: Boolean = false,
+        isSymbolLayout: Boolean = false,
     ) {
         var inKey = false
         var inRow = false
@@ -564,19 +568,32 @@ class KeyboardBase {
         val currentKeyboardMode = provider?.keyboardMode
         val keyboardLettersMode = provider?.keyboardLetters
 
-        val showNumberRow =
-            isLetterLayout &&
-                language != null &&
+        val numberRowEnabled =
+            language != null &&
                 PreferencesHelper.getIsNumberRowEnabled(context, language)
+        val showNumberRow = isLetterLayout && numberRowEnabled
         val letterRowHeightOverride =
-            if (showNumberRow) {
-                val dimenRes =
+            if (numberRowEnabled && (isLetterLayout || isSymbolLayout)) {
+                val letterDimenRes =
                     if (isCompactLandscape(res)) {
                         R.dimen.key_height_with_number_row_landscape
                     } else {
                         R.dimen.key_height_with_number_row
                     }
-                res.getDimension(dimenRes).toInt()
+                val letterRowHeight = res.getDimension(letterDimenRes).toInt()
+                if (isLetterLayout) {
+                    letterRowHeight
+                } else {
+                    val numberDimenRes =
+                        if (isCompactLandscape(res)) {
+                            R.dimen.number_row_key_height_landscape
+                        } else {
+                            R.dimen.number_row_key_height
+                        }
+                    val totalHeight =
+                        res.getDimension(numberDimenRes).toInt() + STANDARD_ROW_COUNT * letterRowHeight
+                    totalHeight / STANDARD_ROW_COUNT
+                }
             } else {
                 null
             }

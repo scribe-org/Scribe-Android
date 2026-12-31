@@ -23,8 +23,8 @@ class KeyboardSizeDimensTest {
     }
 
     @Test
-    fun keyHeightOnPhoneIs47dp() {
-        assertEquals(47f, dimenDp(R.dimen.key_height), 0.01f)
+    fun keyHeightOnPhoneIs52dp() {
+        assertEquals(52f, dimenDp(R.dimen.key_height), 0.01f)
     }
 
     @Test
