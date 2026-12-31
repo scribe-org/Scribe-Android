@@ -17,7 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
-- Tapping **Reset app hints** in Conjugate-Android now also resets the persisted `hint_shown_conjugate` preference so the Conjugate tab hint reappears after restarting the app ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
+- Unified the Conjugate tab hint preference key with `hint_shown_main` (removing `hint_shown_conjugate`) so tapping **Reset app hints** in Conjugate-Android persists across app restarts ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
 
 ### ♻️ Code Refactoring
 

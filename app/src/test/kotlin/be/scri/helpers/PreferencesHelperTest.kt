@@ -154,7 +154,6 @@ class PreferencesHelperTest {
         assertEquals(
             mapOf(
                 "hint_shown_main" to false,
-                "hint_shown_conjugate" to false,
                 "hint_shown_settings" to false,
                 "hint_shown_about" to false,
             ),
