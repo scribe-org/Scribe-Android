@@ -389,4 +389,48 @@ class ConjugateDataManagerTest {
             assertEquals(listOf("åka"), ConjugateViewModel.searchVerbsInDatabase(db, "SV", "Åk").map { it.verb })
         }
     }
+
+    @Test
+    fun searchFindsVerbsWhoseBaseFormIsInALaterCandidateColumn() {
+        SQLiteDatabase.create(null).use { db ->
+            db.execSQL("CREATE TABLE verbs (infinitive TEXT, activeInfinitive TEXT, simplePresent TEXT, simplePast TEXT)")
+            db.execSQL("INSERT INTO verbs VALUES (NULL, NULL, 'create', 'created')")
+            db.execSQL("INSERT INTO verbs VALUES ('', NULL, 'go', 'went')")
+            db.execSQL("INSERT INTO verbs VALUES ('be', NULL, NULL, NULL)")
+            db.execSQL("INSERT INTO verbs VALUES (NULL, 'åka', 'åker', 'åkte')")
+
+            assertEquals(listOf("create"), ConjugateViewModel.searchVerbsInDatabase(db, "EN", "creat").map { it.verb })
+            assertEquals(listOf("go"), ConjugateViewModel.searchVerbsInDatabase(db, "EN", "Go").map { it.verb })
+            assertEquals(listOf("be"), ConjugateViewModel.searchVerbsInDatabase(db, "EN", "be").map { it.verb })
+            assertEquals(listOf("åka"), ConjugateViewModel.searchVerbsInDatabase(db, "SV", "åk").map { it.verb })
+            // The simple past of a row is not its base form, so it is not searched.
+            assertTrue(ConjugateViewModel.searchVerbsInDatabase(db, "EN", "went").isEmpty())
+        }
+    }
+
+    @Test
+    fun searchKeepsTheExactMatchWhenMoreThanTenVerbsShareItsPrefix() {
+        val longerVerbs =
+            listOf(
+                "restart",
+                "restore",
+                "restrain",
+                "restrict",
+                "restructure",
+                "restock",
+                "restate",
+                "restyle",
+                "restage",
+                "restring",
+            )
+        SQLiteDatabase.create(null).use { db ->
+            db.execSQL("CREATE TABLE verbs (infinitive TEXT)")
+            (longerVerbs + "rest").forEach { db.execSQL("INSERT INTO verbs VALUES (?)", arrayOf(it)) }
+
+            val results = ConjugateViewModel.searchVerbsInDatabase(db, "EN", "rest").map { it.verb }
+
+            assertEquals(10, results.size)
+            assertEquals("rest", results.first())
+        }
+    }
 }

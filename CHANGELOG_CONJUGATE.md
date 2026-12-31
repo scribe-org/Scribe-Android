@@ -15,6 +15,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- The verb search now finds English and Swedish verbs whose base form is stored in the `simplePresent` or `activeInfinitive` column, so it is no longer limited to a handful of English and Swedish verbs ([#969](https://github.com/scribe-org/Scribe-Android/issues/969)).
+- The verb search now shows the shortest matching verbs first, so an exact match such as `go` or `ver` is always shown even when more than ten longer verbs start with the same letters ([#964](https://github.com/scribe-org/Scribe-Android/issues/964)).
+
 ## Conjugate-Android v1.4.0
 
 ### ✨ New Features

@@ -201,9 +201,7 @@ class ConjugateDataManager(
 
         val normalizedWord = cleanWord.lowercase(ConjugationCase.localeFor(language))
 
-        val candidateColumns =
-            listOf("infinitive", "verb", "activeInfinitive", "simplePresent")
-                .filter { db.columnExists("verbs", it) }
+        val candidateColumns = db.getInfinitiveColumnNames()
 
         // 1. Primary case-insensitive search across candidate infinitive columns
         for (col in candidateColumns) {

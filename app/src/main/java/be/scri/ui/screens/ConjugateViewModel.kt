@@ -9,8 +9,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import be.scri.data.remote.SqlIdentifier
 import be.scri.helpers.DatabaseFileManager
-import be.scri.helpers.data.getInfinitiveColumnName
+import be.scri.helpers.data.getInfinitiveColumnNames
 import be.scri.helpers.data.tableExists
 import be.scri.models.ScribeLanguage
 import kotlinx.coroutines.Dispatchers
@@ -41,6 +42,7 @@ class ConjugateViewModel(
     companion object {
         private const val TAG = "ConjugateViewModel"
         private val SUPPORTED_ALIASES = ScribeLanguage.entries.map { it.isoCode }
+        private const val SEARCH_RESULT_LIMIT = 10
 
         /**
          * Lowercases [query] using [languageAlias]'s locale (so SQLite's ASCII-only `LIKE` matches
@@ -59,28 +61,34 @@ class ConjugateViewModel(
             return "$escaped%"
         }
 
+        /**
+         * Returns up to [SEARCH_RESULT_LIMIT] verbs of [alias] whose base form starts with [query].
+         *
+         * A row's base form is its first non-empty column from [getInfinitiveColumnNames]. The shortest
+         * verbs come first, so an exact match is always among the results even when many longer verbs
+         * share its prefix.
+         */
         internal fun searchVerbsInDatabase(
             db: SQLiteDatabase,
             alias: String,
             query: String,
         ): List<ConjugateSearchResult> {
-            val columnName = db.getInfinitiveColumnName()
-            if (columnName == null || !db.tableExists("verbs")) return emptyList()
+            if (!db.tableExists("verbs")) return emptyList()
+            val columns = db.getInfinitiveColumnNames().map { "NULLIF(${SqlIdentifier.quote(it)}, '')" }
+            if (columns.isEmpty()) return emptyList()
+            val baseForm = if (columns.size == 1) columns.first() else columns.joinToString(", ", "COALESCE(", ")")
 
             val results = mutableListOf<ConjugateSearchResult>()
             db
                 .rawQuery(
-                    "SELECT DISTINCT $columnName FROM verbs " +
-                        "WHERE $columnName LIKE ? ESCAPE '\\' LIMIT 10",
+                    "SELECT DISTINCT verb FROM (SELECT $baseForm AS verb FROM verbs) " +
+                        "WHERE verb LIKE ? ESCAPE '\\' ORDER BY LENGTH(verb), verb LIMIT $SEARCH_RESULT_LIMIT",
                     arrayOf(buildLikePattern(query, alias)),
                 ).use { cursor ->
-                    val colIndex = cursor.getColumnIndex(columnName)
-                    if (colIndex != -1) {
-                        while (cursor.moveToNext()) {
-                            val verb = cursor.getString(colIndex)
-                            if (!verb.isNullOrBlank()) {
-                                results.add(ConjugateSearchResult(verb, alias))
-                            }
+                    while (cursor.moveToNext()) {
+                        val verb = cursor.getString(0)
+                        if (!verb.isNullOrBlank()) {
+                            results.add(ConjugateSearchResult(verb, alias))
                         }
                     }
                 }
