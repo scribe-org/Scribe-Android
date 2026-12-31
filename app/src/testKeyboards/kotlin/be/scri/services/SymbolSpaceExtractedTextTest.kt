@@ -112,4 +112,16 @@ class SymbolSpaceExtractedTextTest {
         pressSpace()
         assertTrue(ime.switchToLetters)
     }
+
+    @Test
+    @Config(sdk = [30])
+    fun `older editors stay on symbols when repeated spaces leave the prefix unchanged`() {
+        val spaces = " ".repeat(20)
+        every { mockIc.getTextBeforeCursor(20, 0) } returns spaces
+
+        pressSpace()
+
+        verify(exactly = 2) { mockIc.getTextBeforeCursor(20, 0) }
+        assertFalse(ime.switchToLetters)
+    }
 }
