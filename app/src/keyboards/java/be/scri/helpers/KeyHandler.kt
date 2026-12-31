@@ -229,15 +229,22 @@ class KeyHandler(
     }
 
     /**
-     * Handles the currency symbol key press. It outputs the user's selected currency symbol for the current language.
+     * Handles the currency symbol key press. It inserts the user's selected currency symbol for the
+     * current language into the active command bar, or into the host input field when idle.
      */
     private fun handleCurrencyKey(language: String) {
         val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, language)
-        ime.getInputConnection()?.commitText(currencySymbol, 1)
+        if (isCommandBarActive()) {
+            ime.uiManager.appendCommandBarText(currencySymbol)
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            autocompletionHandler.clearAutocomplete()
+        } else {
+            ime.getInputConnection()?.commitText(currencySymbol, 1)
 
-        // Process emoji suggestions if in idle state.
-        if (ime.currentState == ScribeState.IDLE) {
-            suggestionHandler.processEmojiSuggestions(ime.getLastWordBeforeCursor())
+            // Process emoji suggestions if in idle state.
+            if (ime.currentState == ScribeState.IDLE) {
+                suggestionHandler.processEmojiSuggestions(ime.getLastWordBeforeCursor())
+            }
         }
     }
 
@@ -363,16 +370,7 @@ class KeyHandler(
         code: Int,
         language: String,
     ) {
-        val isCommandBarActive =
-            when (ime.currentState) {
-                ScribeState.TRANSLATE,
-                ScribeState.CONJUGATE,
-                ScribeState.PLURAL,
-                -> true
-
-                // use command bar for actual commands
-                else -> false // use main input field for IDLE and SELECT_COMMAND
-            }
+        val isCommandBarActive = isCommandBarActive()
 
         val charCode = code.toChar()
         val isPunctuation = charCode in punctuationToCheck
@@ -419,4 +417,15 @@ class KeyHandler(
             autocompletionHandler.clearAutocomplete()
         }
     }
+
+    private fun isCommandBarActive(): Boolean =
+        when (ime.currentState) {
+            ScribeState.TRANSLATE,
+            ScribeState.CONJUGATE,
+            ScribeState.PLURAL,
+            -> true
+
+            // use command bar for actual commands
+            else -> false // use main input field for IDLE and SELECT_COMMAND
+        }
 }
