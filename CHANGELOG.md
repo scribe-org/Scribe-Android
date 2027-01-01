@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Empty email address, web address and password fields no longer start with Shift on, so their first letter is no longer typed as a capital, also after deleting all text with Backspace ([#978](https://github.com/scribe-org/Scribe-Android/issues/978)).
+
 ### ♻️ Code Refactoring
 
 - Unified `DataDownloadViewModel` and `ConjugateDataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
