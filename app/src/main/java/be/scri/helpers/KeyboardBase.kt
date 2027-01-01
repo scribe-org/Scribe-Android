@@ -597,10 +597,14 @@ class KeyboardBase {
             } else {
                 null
             }
-        if (showNumberRow) {
-            y = addNumberRow(res)
-            row++
-        }
+        val numberRow =
+            if (showNumberRow) {
+                y = addNumberRow(res)
+                row++
+                mRows.firstOrNull()
+            } else {
+                null
+            }
 
         val isSearchBar = provider?.isSearchBar() == true
         val periodAndCommaEnabled: Boolean =
@@ -730,7 +734,48 @@ class KeyboardBase {
             }
         }
 
+        if (numberRow != null) {
+            alignNumberRowToFirstLetterRow(numberRow)
+        }
+
         mHeight = y
+    }
+
+    /**
+     * Aligns the number row keys directly over the letter keys in the first XML row so
+     * tablet layouts (which flank `q-p` with Tab and Backspace) keep `1-0` aligned.
+     */
+    private fun alignNumberRowToFirstLetterRow(numberRow: Row) {
+        val firstLetterRow = mRows.getOrNull(1) ?: return
+        val letterKeys =
+            firstLetterRow.mKeys.filter {
+                it.code != KEYCODE_TAB && it.code != KEYCODE_DELETE
+            }
+        val firstLetter = letterKeys.firstOrNull() ?: return
+        val lastLetter = letterKeys.lastOrNull() ?: return
+        val startX = firstLetter.x
+        val endX = lastLetter.x + lastLetter.width
+        val spanWidth = endX - startX
+        val count = numberRow.mKeys.size
+        if (count == 0 || spanWidth <= 0) return
+
+        val keyWidth = spanWidth / count
+        var x = startX
+        numberRow.mKeys.forEachIndexed { index, key ->
+            key.x = x
+            key.width = if (index == count - 1) endX - x else keyWidth
+            key.gap = 0
+            key.edgeFlags =
+                when {
+                    index == 0 && startX == 0 -> EDGE_LEFT
+                    index == count - 1 && endX == mDisplayWidth -> EDGE_RIGHT
+                    else -> 0
+                }
+            x += key.width
+        }
+        if (endX > mMinWidth) {
+            mMinWidth = endX
+        }
     }
 
     /**
