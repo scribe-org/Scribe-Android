@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Added an inline search bar to the emoji palette so users can search for emojis by keyword directly inside the keyboard without losing focus in the host app ([#910](https://github.com/scribe-org/Scribe-Android/issues/910)).
+
 ### 🐛 Bug Fixes
 
 - Empty email address, web address and password fields no longer start with Shift on, so their first letter is no longer typed as a capital, also after deleting all text with Backspace ([#978](https://github.com/scribe-org/Scribe-Android/issues/978)).
@@ -27,7 +31,6 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
-- Added an inline search bar to the emoji palette so users can search for emojis by keyword directly inside the keyboard without losing focus in the host app ([#910](https://github.com/scribe-org/Scribe-Android/issues/910)).
 - Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
 
 ### 🐛 Bug Fixes
