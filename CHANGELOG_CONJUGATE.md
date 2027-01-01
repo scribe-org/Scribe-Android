@@ -15,6 +15,14 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Unified the Conjugate tab hint preference key with `hint_shown_main` (removing `hint_shown_conjugate`) so tapping **Reset app hints** in Conjugate-Android persists across app restarts ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
+
+### ♻️ Code Refactoring
+
+- Unified `DataDownloadViewModel` and `ConjugateDataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
+
 ## Conjugate-Android v1.4.0
 
 ### ✨ New Features
