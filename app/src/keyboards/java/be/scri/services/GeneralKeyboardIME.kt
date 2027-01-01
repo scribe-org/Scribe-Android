@@ -1016,15 +1016,7 @@ abstract class GeneralKeyboardIME(
                 } else {
                     code.toChar()
                 }
-            val currentTextWithoutCursor = uiManager.getCommandBarTextWithoutCursor()
-
-            if (currentTextWithoutCursor == currentCommandBarHint) {
-                uiManager.binding.commandBar.setTextColor(uiManager.commandBarTextColor)
-                uiManager.setCommandBarTextWithCursor(codeChar.toString())
-            } else {
-                val newText = currentTextWithoutCursor + codeChar
-                uiManager.setCommandBarTextWithCursor(newText)
-            }
+            uiManager.appendCommandBarText(codeChar.toString())
         } else {
             val inputConnection = currentInputConnection ?: return
             var codeChar = code.toChar()
