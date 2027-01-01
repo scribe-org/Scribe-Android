@@ -47,15 +47,16 @@ fun SQLiteDatabase.getTableColumns(tableName: String): List<String> {
     }
 }
 
-fun SQLiteDatabase.getInfinitiveColumnName(): String? {
-    val candidates = listOf("infinitive", "verb", "activeInfinitive", "simplePresent")
-    for (candidate in candidates) {
-        if (columnExists("verbs", candidate)) {
-            return candidate
-        }
-    }
-    return null
-}
+/**
+ * Returns the columns of the `verbs` table that can hold a verb's base form, in order of preference.
+ *
+ * Languages fill different columns: English data has the base form in `simplePresent` and Swedish data in
+ * `activeInfinitive`, while `infinitive` is empty for most of their rows. A row's base form is the first of
+ * these columns that is not empty.
+ */
+fun SQLiteDatabase.getInfinitiveColumnNames(): List<String> =
+    listOf("infinitive", "verb", "activeInfinitive", "simplePresent")
+        .filter { columnExists("verbs", it) }
 
 /**
  * Reads the lowercase profane words from the `profanity` table, splitting alternative spellings ("a | b").
