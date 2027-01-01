@@ -78,5 +78,7 @@ class DataDownloadExecutorTest {
         assertEquals("data_download_conjugate_fr", DataDownloadTarget.CONJUGATE.uniqueWorkName("FR"))
         assertEquals("data_download_target_keyboards", DataDownloadTarget.KEYBOARDS.workTag())
         assertEquals("data_download_target_conjugate", DataDownloadTarget.CONJUGATE.workTag())
+        assertEquals("scribe_data_downloads_keyboards", DataDownloadTarget.KEYBOARDS.notificationChannelId())
+        assertEquals("scribe_data_downloads_conjugate", DataDownloadTarget.CONJUGATE.notificationChannelId())
     }
 }

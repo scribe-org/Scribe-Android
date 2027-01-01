@@ -22,7 +22,6 @@ import be.scri.models.ScribeLanguage
  * and posts quiet completion or failure notifications when a download finishes.
  */
 object DataDownloadNotifier {
-    private const val CHANNEL_ID = "scribe_data_downloads"
     private const val FOREGROUND_NOTIFICATION_ID_BASE = 2000
     private const val RESULT_NOTIFICATION_ID_OFFSET = 5000
     private const val TARGET_ID_STRIDE = 10000
@@ -39,7 +38,7 @@ object DataDownloadNotifier {
         val languageName = ScribeLanguage.localizedNameOrCode(langCode, context::getString)
         val notification =
             NotificationCompat
-                .Builder(context, CHANNEL_ID)
+                .Builder(context, target.notificationChannelId())
                 .setSmallIcon(R.drawable.ic_stat_data_update)
                 .setContentTitle(title)
                 .setContentText(languageName)
@@ -73,7 +72,7 @@ object DataDownloadNotifier {
         val title = context.getString(target.channelNameResId)
         val notification =
             NotificationCompat
-                .Builder(context, CHANNEL_ID)
+                .Builder(context, target.notificationChannelId())
                 .setSmallIcon(R.drawable.ic_stat_data_update)
                 .setContentTitle(title)
                 .setContentText(message)
@@ -96,7 +95,7 @@ object DataDownloadNotifier {
         val manager = NotificationManagerCompat.from(context)
         val channel =
             NotificationChannel(
-                CHANNEL_ID,
+                target.notificationChannelId(),
                 context.getString(target.channelNameResId),
                 NotificationManager.IMPORTANCE_LOW,
             )

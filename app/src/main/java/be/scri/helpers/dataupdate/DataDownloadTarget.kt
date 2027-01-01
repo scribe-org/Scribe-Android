@@ -75,6 +75,8 @@ enum class DataDownloadTarget {
 
     fun workTag(): String = "data_download_target_${name.lowercase()}"
 
+    fun notificationChannelId(): String = "scribe_data_downloads_${name.lowercase()}"
+
     companion object {
         fun fromName(name: String?): DataDownloadTarget? = entries.firstOrNull { it.name == name }
     }

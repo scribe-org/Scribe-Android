@@ -16,6 +16,7 @@ import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
+import be.scri.helpers.dataupdate.DataDownloadExecutor
 import be.scri.helpers.dataupdate.DataDownloadRequest
 import be.scri.helpers.dataupdate.DataDownloadWorkClient
 import be.scri.helpers.dataupdate.DataDownloadWorkSnapshot
@@ -434,20 +435,22 @@ abstract class BaseDataDownloadViewModel(
 
         viewModelScope.launch(dispatcher) {
             try {
-                val dbName = "${langCode.uppercase()}${config.primaryDbSuffix}"
-                getApplication<Application>().deleteDatabase(dbName)
+                DataDownloadExecutor.withStorageLock {
+                    val dbName = "${langCode.uppercase()}${config.primaryDbSuffix}"
+                    getApplication<Application>().deleteDatabase(dbName)
 
-                val secondaryDb =
-                    getApplication<Application>().getDatabasePath("${langCode.uppercase()}${config.secondaryDbSuffix}")
-                if (!secondaryDb.exists()) {
-                    val contractDir = File(getApplication<Application>().filesDir, "data-contracts")
-                    val contractFile = File(contractDir, "$langCode.yaml")
-                    if (contractFile.exists()) {
-                        contractFile.delete()
+                    val secondaryDb =
+                        getApplication<Application>().getDatabasePath("${langCode.uppercase()}${config.secondaryDbSuffix}")
+                    if (!secondaryDb.exists()) {
+                        val contractDir = File(getApplication<Application>().filesDir, "data-contracts")
+                        val contractFile = File(contractDir, "$langCode.yaml")
+                        if (contractFile.exists()) {
+                            contractFile.delete()
+                        }
                     }
-                }
 
-                prefs.edit().remove("${config.lastUpdatePrefix}$langCode").apply()
+                    prefs.edit().remove("${config.lastUpdatePrefix}$langCode").apply()
+                }
 
                 withContext(Dispatchers.Main) {
                     downloadStates[key] = DownloadState.Ready

@@ -118,11 +118,19 @@ class DataDownloadExecutor(
         val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
         val contractReady =
             if (updateNeeded) {
-                coroutineContext.ensureActive()
-                newContract != null &&
-                    contractLoader.saveContractThenReplaceData(langCode, newContract) {
-                        target.syncDatabase(application, langCode, checkNotNull(response))
+                storageMutex.withLock {
+                    coroutineContext.ensureActive()
+                    val saved =
+                        newContract != null &&
+                            contractLoader.saveContractThenReplaceData(langCode, newContract) {
+                                target.syncDatabase(application, langCode, checkNotNull(response))
+                            }
+                    if (saved && DataVersionComparator.isValid(serverLastUpdate)) {
+                        coroutineContext.ensureActive()
+                        prefs.edit().putString("${target.lastUpdatePrefix}$langCode", serverLastUpdate).apply()
                     }
+                    saved
+                }
             } else {
                 contractLoader.loadOrDownloadContract(langCode) != null
             }
@@ -131,11 +139,6 @@ class DataDownloadExecutor(
             val template = application.getString(R.string.i18n_app_download_error_server)
             val errorMsg = StringUtils.formatStringWithParams(template, "Contract download failed")
             return DataDownloadOutcome(false, errorMsg)
-        }
-
-        if (updateNeeded && DataVersionComparator.isValid(serverLastUpdate)) {
-            coroutineContext.ensureActive()
-            prefs.edit().putString("${target.lastUpdatePrefix}$langCode", serverLastUpdate).apply()
         }
 
         val message =
@@ -171,5 +174,12 @@ class DataDownloadExecutor(
     companion object {
         private const val DEFAULT_TIMESTAMP = "1970-01-01"
         internal val sharedMutex = Mutex()
+        private val storageMutex = Mutex()
+
+        /**
+         * Serializes local SQLite, contract, and timestamp mutations so deletions cannot race
+         * with an active worker writing data, without stalling deletes on slow network calls.
+         */
+        suspend fun <T> withStorageLock(block: suspend () -> T): T = storageMutex.withLock { block() }
     }
 }
