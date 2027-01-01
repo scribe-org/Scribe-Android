@@ -71,6 +71,22 @@ class SymbolSpaceExtractedTextTest {
     }
 
     @Test
+    fun `negative selection end still commits space and stays on symbols`() {
+        every { mockIc.getSurroundingText(20, 0, 0) } returns SurroundingText("1", 1, -1, 0)
+        pressSpace()
+        assertFalse(ime.switchToLetters)
+    }
+
+    @Test
+    fun `selection beyond the returned text uses the available prefix`() {
+        val before = SurroundingText("1", 5, 5, 0)
+        val after = SurroundingText("1 ", 5, 5, 0)
+        every { mockIc.getSurroundingText(20, 0, 0) } returnsMany listOf(before, after)
+        pressSpace()
+        assertTrue(ime.switchToLetters)
+    }
+
+    @Test
     fun `accepted space switches to letters using bounded context`() {
         val before = SurroundingText("1", 1, 1, 0)
         val after = SurroundingText("1 ", 2, 2, 0)

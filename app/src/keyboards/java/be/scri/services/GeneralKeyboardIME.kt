@@ -1051,7 +1051,8 @@ abstract class GeneralKeyboardIME(
     private fun InputConnection.spaceContext(): SpaceContext? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val context = getSurroundingText(TEXT_LENGTH, 0, 0) ?: return null
-            val start = minOf(context.selectionStart, context.selectionEnd)
+            val start = minOf(context.selectionStart, context.selectionEnd).coerceAtMost(context.text.length)
+            if (start < 0) return null
             val cursor = context.offset.takeIf { it >= 0 }?.plus(start)
             return SpaceContext(context.text.subSequence(0, start).toString(), cursor)
         }
