@@ -1653,6 +1653,12 @@ class KeyboardUIManager(
         binding.commandBar.setSelection(binding.commandBar.text.length)
     }
 
+    /** Returns user input for Enter; a hint is displayed with the cursor before it. */
+    internal fun getCommandInputForSubmission(): String {
+        val renderedHint = GeneralKeyboardIME.CUSTOM_CURSOR + currentCommandBarHint
+        return if (binding.commandBar.text.toString() == renderedHint) "" else getCommandBarTextWithoutCursor()
+    }
+
     /**
      * Gets the current text in the command bar without the cursor.
      *

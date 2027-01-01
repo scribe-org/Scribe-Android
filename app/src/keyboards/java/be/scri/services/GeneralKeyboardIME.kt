@@ -50,6 +50,7 @@ import be.scri.helpers.PreferencesHelper.isShowPopupOnKeypressEnabled
 import be.scri.helpers.SHIFT_OFF
 import be.scri.helpers.SHIFT_ON_ONE_CHAR
 import be.scri.helpers.SHIFT_ON_PERMANENT
+import be.scri.helpers.SearchBarHelper
 import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
 import be.scri.helpers.SuggestionHandler
@@ -63,7 +64,6 @@ import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
-import java.util.Locale
 
 @Suppress("TooManyFunctions", "LargeClass")
 abstract class GeneralKeyboardIME(
@@ -249,6 +249,7 @@ abstract class GeneralKeyboardIME(
     override var checkIfPluralWord: Boolean = false
     private var currentEnterKeyType: Int? = null
     internal var isNumericKeyboardActive: Boolean = false
+    private var skipNextSelectionSuggestionSync: Boolean = false
 
     internal val stateManager = KeyboardStateManager()
     override val themeManager = KeyboardThemeManager()
@@ -546,10 +547,11 @@ abstract class GeneralKeyboardIME(
 
         applyNavBarColor()
 
-        // Set initial shift state for empty text fields.
+        // Set initial shift state for empty text fields, except fields such as email addresses.
         if (keyboardMode == keyboardLetters) {
             val textBefore = currentInputConnection?.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-            if (textBefore.isEmpty()) {
+            val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+            if (textBefore.isEmpty() && ShiftHandler.shouldCapitalizeEmptyField(inputType)) {
                 keyboardView?.mKeyboard?.mShiftState = SHIFT_ON_ONE_CHAR
             }
             keyboardView?.invalidateAllKeys()
@@ -569,6 +571,114 @@ abstract class GeneralKeyboardIME(
         super.onFinishInputView(finishingInput)
         clipboardHandler.stopMonitoring()
         moveToIdleState()
+    }
+
+    /**
+     * Syncs auto-capitalization and suggestion/autocompletion state when the cursor or selection
+     * changes in the target editor.
+     */
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(
+            oldSelStart,
+            oldSelEnd,
+            newSelStart,
+            newSelEnd,
+            candidatesStart,
+            candidatesEnd,
+        )
+        val isFromOwnKeyEdit = skipNextSelectionSuggestionSync
+        skipNextSelectionSuggestionSync = false
+        if (currentState != ScribeState.IDLE || !this::uiManager.isInitialized) return
+
+        val editorInfo = currentInputEditorInfo
+        val inputConnection = currentInputConnection
+        val textBefore = inputConnection?.getTextBeforeCursor(TEXT_LENGTH, 0)?.toString()
+        val textAfter = inputConnection?.getTextAfterCursor(1, 0)?.toString()
+        val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+        val cursorCapsMode =
+            if (inputType != InputType.TYPE_NULL && inputConnection != null) {
+                inputConnection.getCursorCapsMode(inputType)
+            } else {
+                0
+            }
+
+        shiftHandler.syncAutoCapitalization(textBefore, cursorCapsMode, inputType)
+        syncSuggestionsForSelection(
+            selStart = newSelStart,
+            selEnd = newSelEnd,
+            textBefore = textBefore,
+            inputType = inputType,
+            textAfter = textAfter,
+            isCursorMove = !isFromOwnKeyEdit,
+        )
+    }
+
+    /**
+     * Refreshes or clears autocompletions and emoji/linguistic suggestions for the current
+     * selection state.
+     */
+    internal fun syncSuggestionsForSelection(
+        selStart: Int,
+        selEnd: Int,
+        textBefore: String?,
+        inputType: Int,
+        textAfter: String? = null,
+        isCursorMove: Boolean = true,
+    ) {
+        if (!this::autocompletionHandler.isInitialized || !this::suggestionHandler.isInitialized) return
+
+        if (SensitiveInputHelper.isSensitiveInput(inputType) ||
+            selStart != selEnd ||
+            textBefore.isNullOrEmpty()
+        ) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            return
+        }
+
+        if (textBefore.last().isWhitespace()) {
+            val trimmedBefore = textBefore.trim()
+            if (trimmedBefore.isEmpty()) {
+                autocompletionHandler.clearAutocomplete()
+                suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+            } else {
+                autocompletionHandler.clearAutocompleteIfActive()
+                if (isCursorMove) {
+                    val previousWord = trimmedBefore.split("\\s+".toRegex()).lastOrNull().orEmpty()
+                    if (previousWord.lastOrNull()?.isLetterOrDigit() == true) {
+                        suggestionHandler.processLinguisticSuggestions(previousWord)
+                        suggestionHandler.processWordSuggestions(previousWord)
+                        suggestionHandler.processEmojiSuggestions(previousWord)
+                    } else {
+                        suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+                    }
+                }
+            }
+            return
+        }
+
+        val currentWord = textBefore.trim().split("\\s+".toRegex()).lastOrNull()
+        val isCursorInsideWord = textAfter?.firstOrNull()?.isLetter() == true
+        if (currentWord.isNullOrEmpty() || !currentWord.last().isLetterOrDigit()) {
+            autocompletionHandler.clearAutocomplete()
+            suggestionHandler.clearAllSuggestionsAndHideButtonUI()
+        } else {
+            if (isCursorInsideWord) {
+                autocompletionHandler.clearAutocomplete()
+            } else if (isCursorMove) {
+                autocompletionHandler.processAutocomplete(currentWord)
+            }
+            if (isCursorMove) {
+                suggestionHandler.processEmojiSuggestions(currentWord)
+            }
+        }
     }
 
     // MARK: OnKeyboardActionListener
@@ -637,6 +747,12 @@ abstract class GeneralKeyboardIME(
      * Handles key input from the keyboard. Delegates to specific handlers based on the key code.
      */
     override fun onKey(code: Int) {
+        val isTextEditKey =
+            (code > 0 || code == KeyboardBase.KEYCODE_DELETE) &&
+                code !in KeyboardBase.SCRIBE_VIEW_KEYS
+        if (currentState == ScribeState.IDLE && isTextEditKey) {
+            skipNextSelectionSuggestionSync = true
+        }
         keyHandler.handleKey(code, language)
     }
 
@@ -658,25 +774,18 @@ abstract class GeneralKeyboardIME(
     }
 
     /**
-     * This function is updated to reliably detect search bars in various apps,
-     * including browsers like Chrome and Firefox, not just fields with IME_ACTION_SEARCH.
-     * The logic is combined into a single return statement to satisfy the `detekt` ReturnCount rule.
-     * It checks multiple signals:
-     * 1. The explicit IME action for search.
-     * 2. The input type variation for URIs (common in address bars).
-     * 3. The hint text for keywords like "search" or "address".
+     * Detects search bars in various apps, including browser address bars like Chrome and Firefox,
+     * not just fields with IME_ACTION_SEARCH. See [SearchBarHelper.isSearchBar] for the signals used.
      *
      * @return true if the current input field is likely a search or address bar, false otherwise.
      */
     override fun isSearchBar(): Boolean {
         val editorInfo = currentInputEditorInfo
-        val isActionSearch = (enterKeyType == EditorInfo.IME_ACTION_SEARCH)
-        val isUriType = editorInfo?.let { (it.inputType and InputType.TYPE_TEXT_VARIATION_URI) != 0 } == true
-        val hasSearchHint =
-            editorInfo?.hintText?.toString()?.lowercase(Locale.ROOT)?.let {
-                it.contains("search") || it.contains("address")
-            } == true
-        return isActionSearch || isUriType || hasSearchHint
+        return SearchBarHelper.isSearchBar(
+            inputType = editorInfo?.inputType ?: InputType.TYPE_NULL,
+            imeOptions = enterKeyType,
+            hintText = editorInfo?.hintText,
+        )
     }
 
     private fun loadLanguageData() {
@@ -1316,7 +1425,12 @@ abstract class GeneralKeyboardIME(
         isPlural: Boolean,
         caseAnnotationSuggestion: MutableList<String>?,
         wordSuggestions: List<String>?,
-    ) = suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    ) {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        suggestionUIHandler.updateAutoSuggestText(nounTypeSuggestion, isPlural, caseAnnotationSuggestion, wordSuggestions)
+    }
 
     override fun updateTypedWordSuggestion(word: String?) = suggestionUIHandler.updateTypedWordSuggestion(word)
 
@@ -1383,7 +1497,12 @@ abstract class GeneralKeyboardIME(
         emojis: MutableList<String>?,
     ) = uiManager.updateEmojiSuggestion(currentState, enabled, emojis)
 
-    override fun disableAutoSuggest() = uiManager.disableAutoSuggest(language)
+    override fun disableAutoSuggest() {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.markAutocompleteInactive()
+        }
+        uiManager.disableAutoSuggest(language)
+    }
 
     // MARK: Floating Keyboard Integration
 

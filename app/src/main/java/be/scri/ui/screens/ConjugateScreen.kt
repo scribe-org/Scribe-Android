@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import be.scri.R
 import be.scri.ui.common.ScribeBaseScreen
@@ -105,8 +109,24 @@ fun ConjugateScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val displayResults by viewModel.displayResults.collectAsState()
     val recentlyConjugated by viewModel.recentlyConjugated.collectAsState()
+    val downloadedLanguages by viewModel.downloadedLanguages.collectAsState()
+    val hasDownloadedData = downloadedLanguages.isNotEmpty()
+    val lifecycleOwner = LocalLifecycleOwner.current
     // Results are shown, and conjugations opened, in the letter case of the search query.
     val queryCase = ConjugationCase.fromQuery(searchQuery)
+
+    DisposableEffect(lifecycleOwner) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    viewModel.refreshDownloadedLanguages()
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val clearAllStyle = clearAllButtonStyle(context, isDarkTheme)
 
@@ -122,7 +142,7 @@ fun ConjugateScreen(
                     .padding(vertical = Dimensions.PaddingLarge),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (searchQuery.isEmpty()) {
+            if (!hasDownloadedData || searchQuery.isEmpty()) {
                 Spacer(modifier = Modifier.height(dynamicSpacing))
 
                 Image(
@@ -140,198 +160,202 @@ fun ConjugateScreen(
                 Spacer(modifier = Modifier.height(Dimensions.PaddingSmall))
             }
 
-            // Header 1: Conjugate verbs
-            Text(
-                text = stringResource(R.string.i18n_app_conjugate_verbs_search_title),
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineMedium,
-                modifier =
-                    Modifier
-                        .padding(
-                            start = 4.dp,
-                            top = Dimensions.PaddingLarge,
-                            bottom = Dimensions.PaddingSmall,
-                        ).align(Alignment.Start),
-            )
+            if (hasDownloadedData) {
+                // Header 1: Conjugate verbs
+                Text(
+                    text = stringResource(R.string.i18n_app_conjugate_verbs_search_title),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier =
+                        Modifier
+                            .padding(
+                                start = 4.dp,
+                                top = Dimensions.PaddingLarge,
+                                bottom = Dimensions.PaddingSmall,
+                            ).align(Alignment.Start),
+                )
 
-            Card(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = Dimensions.PaddingMedium)
-                        .animateContentSize(),
-                shape = RoundedCornerShape(dimensionResource(id = R.dimen.rounded_corner_radius_standard)),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor =
-                            if (searchQuery.isEmpty()) {
-                                MaterialTheme.colorScheme.surfaceContainer
-                            } else {
-                                MaterialTheme.colorScheme.surface
-                            },
-                    ),
-                border =
-                    if (searchQuery.isEmpty()) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    } else {
-                        null
-                    },
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    // Search Bar Row (Always at the exact same composition tree location!)
-                    Row(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .padding(horizontal = Dimensions.PaddingMedium),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_search_vector),
-                            contentDescription = stringResource(R.string.i18n_app_accessibility_search),
-                            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
-                            modifier = Modifier.size(Dimensions.IconSize),
-                        )
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        BasicTextField(
-                            value = searchQuery,
-                            onValueChange = { viewModel.onSearchQueryChanged(it) },
-                            textStyle =
-                                MaterialTheme.typography.bodyLarge.copy(
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                            decorationBox = { innerTextField ->
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.CenterStart,
-                                ) {
-                                    if (searchQuery.isEmpty()) {
-                                        Text(
-                                            text = stringResource(R.string.i18n_app_conjugate_verbs_search_placeholder),
-                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
-                                            style =
-                                                MaterialTheme.typography.bodyLarge.copy(
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                        )
-                                    }
-                                    innerTextField()
-                                }
-                            },
-                        )
-
-                        if (searchQuery.isNotEmpty()) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier =
-                                    Modifier
-                                        .size(Dimensions.IconSize)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                                        .border(
-                                            ScribeBorderWidth.Default,
-                                            MaterialTheme.colorScheme.outline,
-                                            CircleShape,
-                                        ).clickable { viewModel.clearSearchQuery() },
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.close),
-                                    contentDescription = stringResource(R.string.i18n_app_accessibility_clear),
-                                    colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
-                                    modifier = Modifier.padding(3.dp).fillMaxSize(),
-                                )
-                            }
-                        }
-                    }
-
-                    if (searchQuery.isNotEmpty()) {
-                        // Thin divider between Search Bar and Results
-                        Spacer(
+                Card(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = Dimensions.PaddingMedium)
+                            .animateContentSize(),
+                    shape = RoundedCornerShape(dimensionResource(id = R.dimen.rounded_corner_radius_standard)),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor =
+                                if (searchQuery.isEmpty()) {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surface
+                                },
+                        ),
+                    border =
+                        if (searchQuery.isEmpty()) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        } else {
+                            null
+                        },
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        // Search Bar Row (Always at the exact same composition tree location!)
+                        Row(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
-                        )
+                                    .height(56.dp)
+                                    .padding(horizontal = Dimensions.PaddingMedium),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_search_vector),
+                                contentDescription = stringResource(R.string.i18n_app_accessibility_search),
+                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                                modifier = Modifier.size(Dimensions.IconSize),
+                            )
 
-                        if (displayResults.isNotEmpty()) {
-                            displayResults.forEachIndexed { index, result ->
-                                Row(
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { viewModel.onSearchQueryChanged(it) },
+                                textStyle =
+                                    MaterialTheme.typography.bodyLarge.copy(
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                                decorationBox = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        contentAlignment = Alignment.CenterStart,
+                                    ) {
+                                        if (searchQuery.isEmpty()) {
+                                            Text(
+                                                text = stringResource(R.string.i18n_app_conjugate_verbs_search_placeholder),
+                                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.6f),
+                                                style =
+                                                    MaterialTheme.typography.bodyLarge.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                    ),
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                },
+                            )
+
+                            if (searchQuery.isNotEmpty()) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier =
                                         Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                viewModel.onVerbSelected(result)
-                                                onNavigateToConjugationSelection(result.verb, result.languageAlias, queryCase)
-                                            }.padding(Dimensions.PaddingMedium),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                            .size(Dimensions.IconSize)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                                            .border(
+                                                ScribeBorderWidth.Default,
+                                                MaterialTheme.colorScheme.outline,
+                                                CircleShape,
+                                            ).clickable { viewModel.clearSearchQuery() },
                                 ) {
-                                    Text(
-                                        text =
-                                            "${queryCase.apply(result.verb, ConjugationCase.localeFor(result.languageAlias))} " +
-                                                "(${getLanguageDisplayName(result.languageAlias)})",
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        style = MaterialTheme.typography.labelMedium,
-                                    )
                                     Image(
-                                        painter = painterResource(id = R.drawable.right_arrow),
-                                        contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
-                                        modifier =
-                                            Modifier
-                                                .size(Dimensions.IconSize)
-                                                .alpha(Alpha.HIGH),
-                                    )
-                                }
-                                if (index < displayResults.lastIndex) {
-                                    Spacer(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .height(1.dp)
-                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                                        painter = painterResource(id = R.drawable.close),
+                                        contentDescription = stringResource(R.string.i18n_app_accessibility_clear),
+                                        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimary),
+                                        modifier = Modifier.padding(3.dp).fillMaxSize(),
                                     )
                                 }
                             }
-                        } else {
-                            val downloaded = viewModel.getDownloadedLanguages()
-                            val noResultsMessage =
-                                if (downloaded.isEmpty()) {
-                                    "No results found. Please download verb data first."
-                                } else {
-                                    "No results found in ${viewModel.getDownloadedLanguagesFormatted()}"
-                                }
-                            Column(
+                        }
+
+                        if (searchQuery.isNotEmpty()) {
+                            // Thin divider between Search Bar and Results
+                            Spacer(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
-                                        .padding(Dimensions.PaddingMedium),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Text(
-                                    text = noResultsMessage,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    textAlign = TextAlign.Center,
-                                )
+                                        .height(1.dp)
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                            )
+
+                            if (displayResults.isNotEmpty()) {
+                                displayResults.forEachIndexed { index, result ->
+                                    Row(
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    viewModel.onVerbSelected(result)
+                                                    onNavigateToConjugationSelection(result.verb, result.languageAlias, queryCase)
+                                                }.padding(Dimensions.PaddingMedium),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text =
+                                                "${queryCase.apply(result.verb, ConjugationCase.localeFor(result.languageAlias))} " +
+                                                    "(${getLanguageDisplayName(result.languageAlias)})",
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                        Image(
+                                            painter = painterResource(id = R.drawable.right_arrow),
+                                            contentDescription = stringResource(R.string.i18n_app_accessibility_right_arrow),
+                                            modifier =
+                                                Modifier
+                                                    .size(Dimensions.IconSize)
+                                                    .alpha(Alpha.HIGH),
+                                        )
+                                    }
+                                    if (index < displayResults.lastIndex) {
+                                        Spacer(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .height(1.dp)
+                                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                                        )
+                                    }
+                                }
+                            } else {
+                                val downloaded = viewModel.getDownloadedLanguages()
+                                val noResultsMessage =
+                                    if (downloaded.isEmpty()) {
+                                        "No results found. Please download verb data first."
+                                    } else {
+                                        "No results found in ${viewModel.getDownloadedLanguagesFormatted()}"
+                                    }
+                                Column(
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(Dimensions.PaddingMedium),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Text(
+                                        text = noResultsMessage,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
 
-            if (searchQuery.isEmpty()) {
-                Spacer(modifier = Modifier.height(Dimensions.PaddingMedium))
+            if (!hasDownloadedData || searchQuery.isEmpty()) {
+                if (hasDownloadedData) {
+                    Spacer(modifier = Modifier.height(Dimensions.PaddingMedium))
+                }
                 // normal screen flow when not searching
 
                 // Header 2: Verb data
@@ -374,7 +398,14 @@ fun ConjugateScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = stringResource(R.string.i18n_app_download_menu_option_conjugate_download_data),
+                                text =
+                                    stringResource(
+                                        if (hasDownloadedData) {
+                                            R.string.i18n_app_download_menu_option_conjugate_download_data
+                                        } else {
+                                            R.string.i18n_app_download_menu_option_conjugate_download_data_start
+                                        },
+                                    ),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
@@ -396,8 +427,8 @@ fun ConjugateScreen(
                     }
                 }
 
-                // Header 3: Recently conjugated — only shown when real items exist.
-                if (recentlyConjugated.isNotEmpty()) {
+                // Header 3: Recently conjugated — only shown when verb data and real items exist.
+                if (hasDownloadedData && recentlyConjugated.isNotEmpty()) {
                     Row(
                         modifier =
                             Modifier

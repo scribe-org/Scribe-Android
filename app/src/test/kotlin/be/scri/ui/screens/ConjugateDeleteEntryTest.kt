@@ -50,12 +50,16 @@ class ConjugateDeleteEntryTest {
             .edit()
             .putString("recently_conjugated_list", "essere,IT;parler,FR;gehen,DE")
             .apply()
+        val dbFile = application.getDatabasePath("ENConjugateData.sqlite")
+        dbFile.parentFile?.mkdirs()
+        dbFile.createNewFile()
     }
 
     @After
     fun tearDown() {
         activityController?.destroy()
         activityController = null
+        application.getDatabasePath("ENConjugateData.sqlite").delete()
     }
 
     private fun setContent(content: @Composable () -> Unit) {
