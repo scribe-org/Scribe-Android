@@ -10,55 +10,48 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
 import be.scri.R
-import be.scri.data.model.DataVersionResponse
-import be.scri.data.model.requireComplete
-import be.scri.data.remote.DownloadRetry
 import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.LanguageMappingConstants
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.StringUtils
-import be.scri.helpers.data.ContractDataLoader
+import be.scri.helpers.dataupdate.DataDownloadRequest
+import be.scri.helpers.dataupdate.DataDownloadWorkClient
+import be.scri.helpers.dataupdate.DataDownloadWorkSnapshot
 import be.scri.helpers.dataupdate.DataVersionComparator
+import be.scri.helpers.dataupdate.WorkManagerDataDownloadClient
 import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import java.io.File
 import java.io.IOException
-import java.net.SocketTimeoutException
-import java.time.format.DateTimeParseException
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.coroutineContext
 
 /**
  * Shared base ViewModel managing language data download states, update checks, and deletions.
+ * Actual downloads execute via WorkManager so they survive app switches and process restarts.
  */
 @Suppress("TooManyFunctions")
 abstract class BaseDataDownloadViewModel(
     application: Application,
     private val config: DownloadViewModelConfig,
+    private val workClient: DataDownloadWorkClient = WorkManagerDataDownloadClient(application),
 ) : AndroidViewModel(application) {
     val downloadStates = mutableStateMapOf<String, DownloadState>()
-    private val downloadSemaphore = Semaphore(1)
-
-    @VisibleForTesting
-    internal var retryDelaysMillis = DownloadRetry.DEFAULT_DELAYS_MILLIS
-
-    @VisibleForTesting
-    internal val downloadJobs = ConcurrentHashMap<String, Job>()
 
     @VisibleForTesting
     internal val checkUpdateJobs = ConcurrentHashMap<String, Job>()
@@ -73,9 +66,18 @@ abstract class BaseDataDownloadViewModel(
     private val _toastMessage = MutableStateFlow<String?>(null)
     val toastMessage = _toastMessage.asStateFlow()
 
+    private val deletingKeys = ConcurrentHashMap.newKeySet<String>()
+    private val trackedWorkIds = ConcurrentHashMap.newKeySet<UUID>()
+    private val handledWorkIds = ConcurrentHashMap.newKeySet<UUID>()
+    private val latestWorkIdByKey = ConcurrentHashMap<String, UUID>()
+
     private var checkUpdateJob: Job? = null
     private var updateAllJob: Job? = null
     private var toastJob: Job? = null
+
+    init {
+        observeDownloads()
+    }
 
     /**
      * Initializes the download states for the provided languages.
@@ -106,7 +108,7 @@ abstract class BaseDataDownloadViewModel(
      * Handles the download action based on the current state.
      *
      * @param key The key identifying the download item.
-     * @param forceDownload If true, cancels any existing download and forces a new one.
+     * @param forceDownload If true, replaces any existing download with a new one.
      */
     fun handleDownloadAction(
         key: String,
@@ -119,9 +121,7 @@ abstract class BaseDataDownloadViewModel(
 
         val currentState = downloadStates[key] ?: DownloadState.Ready
         val displayLang = key.replaceFirstChar { it.uppercase() }
-        if (forceDownload) {
-            downloadJobs[key]?.cancel()
-        } else {
+        if (!forceDownload) {
             if (currentState == DownloadState.Downloading) {
                 return
             }
@@ -147,133 +147,70 @@ abstract class BaseDataDownloadViewModel(
 
         downloadStates[key] = DownloadState.Downloading
 
-        val localLastUpdate = prefs.getString("${config.lastUpdatePrefix}$langCode", DEFAULT_TIMESTAMP) ?: DEFAULT_TIMESTAMP
-        downloadJobs[key] =
-            viewModelScope.launch(Dispatchers.IO) {
-                executeDownloadJob(
-                    key = key,
+        if (forceDownload) {
+            latestWorkIdByKey[key]?.let { handledWorkIds.add(it) }
+        }
+        val workId =
+            workClient.enqueue(
+                DataDownloadRequest(
+                    target = config.target,
+                    languageKey = key,
                     langCode = langCode,
-                    displayLang = displayLang,
-                    localLastUpdate = localLastUpdate,
                     forceDownload = forceDownload,
-                    errorFallbackState = errorFallbackState,
-                )
-            }
+                    fallbackState = errorFallbackState,
+                ),
+            )
+        latestWorkIdByKey[key] = workId
+        trackedWorkIds.add(workId)
     }
 
-    private suspend fun executeDownloadJob(
-        key: String,
-        langCode: String,
-        displayLang: String,
-        localLastUpdate: String,
-        forceDownload: Boolean,
-        errorFallbackState: DownloadState,
-    ) {
-        downloadSemaphore.acquire()
-        try {
-            val dataVersion = fetchDataVersion(langCode)
-            val serverVersion =
-                dataVersion?.let {
-                    val relevantVersions =
-                        config.dataTables?.let { tables ->
-                            DataVersionComparator.versionsForTables(it.versions.orEmpty(), tables)
-                        } ?: it.versions.orEmpty()
-                    DataVersionComparator.latestVersion(relevantVersions)
-                }
-            val alreadyCurrent =
-                !forceDownload &&
-                    DataVersionComparator.isValid(serverVersion) &&
-                    !isUpdateAvailable(localLastUpdate, serverVersion)
-            val response =
-                if (alreadyCurrent) {
-                    null
-                } else {
-                    DownloadRetry.withBackoff(retryDelaysMillis) {
-                        RetrofitClient.apiService.getData(langCode).requireComplete(langCode)
-                    }
-                }
-            val serverLastUpdate = serverVersion ?: response?.contract?.updatedAt
-
-            // Comparator treats a bad timestamp as "not newer", which would skip the download.
-            if (!forceDownload && !DataVersionComparator.isValid(serverLastUpdate)) {
-                throw DateTimeParseException("Invalid timestamp", serverLastUpdate.orEmpty(), 0)
+    private fun observeDownloads() {
+        viewModelScope.launch {
+            workClient.observe(config.target).collect { snapshots ->
+                applyWorkSnapshots(snapshots)
             }
-
-            // Always download when forcing, or when update is available.
-            val updateNeeded =
-                response != null && (forceDownload || isUpdateAvailable(localLastUpdate, serverLastUpdate))
-            // Refresh the contract along with new data; otherwise download it only if missing or unreadable.
-            val contractLoader = ContractDataLoader(getApplication(), retryDelaysMillis)
-            val newContract = if (updateNeeded) contractLoader.fetchContract(langCode) else null
-            val contractReady =
-                if (updateNeeded) {
-                    newContract != null &&
-                        contractLoader.saveContractThenReplaceData(langCode, newContract) {
-                            config.syncDatabase(getApplication(), langCode, checkNotNull(response))
-                        }
-                } else {
-                    contractLoader.loadOrDownloadContract(langCode) != null
-                }
-
-            if (!contractReady) {
-                val template = getApplication<Application>().getString(R.string.i18n_app_download_error_server)
-                val errorMsg = StringUtils.formatStringWithParams(template, "Contract download failed")
-                updateErrorState(key, errorMsg, errorFallbackState)
-                return
-            }
-
-            if (updateNeeded && DataVersionComparator.isValid(serverLastUpdate)) {
-                prefs.edit().putString("${config.lastUpdatePrefix}$langCode", serverLastUpdate).apply()
-            }
-
-            onDownloadCompleted(key, displayLang, updateNeeded, dataVersion?.hasNewerApiVersion == true)
-        } catch (e: SocketTimeoutException) {
-            Log.w(config.logTag, "Download timed out for $langCode", e)
-            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_timeout)
-            updateErrorState(key, errorMsg, errorFallbackState)
-        } catch (e: IOException) {
-            val template = getApplication<Application>().getString(R.string.i18n_app_download_error_network)
-            updateErrorState(key, StringUtils.formatStringWithParams(template, e.message ?: ""), errorFallbackState)
-        } catch (e: SQLiteException) {
-            val template = getApplication<Application>().getString(R.string.i18n_app_download_error_database)
-            updateErrorState(key, StringUtils.formatStringWithParams(template, e.message ?: ""), errorFallbackState)
-        } catch (e: HttpException) {
-            val template = getApplication<Application>().getString(R.string.i18n_app_download_error_server)
-            updateErrorState(key, StringUtils.formatStringWithParams(template, e.code().toString()), errorFallbackState)
-        } catch (e: DateTimeParseException) {
-            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_invalid_response)
-            updateErrorState(key, errorMsg, errorFallbackState)
-        } catch (e: JsonParseException) {
-            Log.w(config.logTag, "Unusable data response for $langCode", e)
-            val errorMsg = getApplication<Application>().getString(R.string.i18n_app_download_error_invalid_response)
-            updateErrorState(key, errorMsg, errorFallbackState)
-        } finally {
-            downloadSemaphore.release()
-            coroutineContext[Job]?.let { downloadJobs.remove(key, it) }
         }
     }
 
-    private suspend fun onDownloadCompleted(
-        key: String,
-        displayLang: String,
-        updateNeeded: Boolean,
-        hasNewerApiVersion: Boolean,
-    ) {
-        withContext(Dispatchers.Main) {
-            downloadStates[key] = DownloadState.Completed
-            val msg =
-                if (hasNewerApiVersion) {
-                    getApplication<Application>().getString(R.string.i18n_app_update_required_for_new_data)
-                } else if (updateNeeded) {
-                    val template = getApplication<Application>().getString(config.downloadSuccessResId)
-                    StringUtils.formatStringWithParams(template, displayLang)
-                } else {
-                    getApplication<Application>().getString(
-                        R.string.i18n_app_download_menu_ui_download_data_generic_already_up_to_date,
-                    )
-                }
-            showToast(msg)
+    private fun applyWorkSnapshots(snapshots: List<DataDownloadWorkSnapshot>) {
+        snapshots.groupBy { it.languageKey }.forEach { (key, items) ->
+            if (key !in deletingKeys) {
+                applySnapshotsForKey(key, items)
+            }
         }
+    }
+
+    private fun applySnapshotsForKey(
+        key: String,
+        items: List<DataDownloadWorkSnapshot>,
+    ) {
+        val active = items.filter { it.state.isActive() }
+        if (active.isNotEmpty()) {
+            active.forEach { trackedWorkIds.add(it.id) }
+            downloadStates[key] = DownloadState.Downloading
+            return
+        }
+
+        val latestId = latestWorkIdByKey[key]
+        val terminal =
+            items.firstOrNull { snapshot ->
+                snapshot.id == latestId &&
+                    snapshot.id !in handledWorkIds &&
+                    snapshot.state.isTerminalResult()
+            } ?: items.firstOrNull { snapshot ->
+                snapshot.id in trackedWorkIds &&
+                    snapshot.id !in handledWorkIds &&
+                    snapshot.state.isTerminalResult()
+            } ?: return
+
+        handledWorkIds.add(terminal.id)
+        downloadStates[key] =
+            if (terminal.state == WorkInfo.State.SUCCEEDED) {
+                DownloadState.Completed
+            } else {
+                terminal.fallbackState
+            }
+        terminal.message?.takeIf { it.isNotBlank() }?.let { showToast(it) }
     }
 
     /**
@@ -463,33 +400,19 @@ abstract class BaseDataDownloadViewModel(
         _checkUpdateState.value = CheckUpdateState.Idle
     }
 
-    private suspend fun updateErrorState(
-        key: String,
-        message: String,
-        fallbackState: DownloadState = DownloadState.Ready,
-    ) {
-        withContext(Dispatchers.Main) {
-            // Preserve Update state when an update fails so Update all can retry it.
-            downloadStates[key] = fallbackState
-            showToast(message)
-        }
-    }
-
     /**
-     * Cancels all ongoing downloads.
+     * Cancels in-flight update checks only; WorkManager downloads continue running in the background.
      */
     override fun onCleared() {
         super.onCleared()
-        downloadJobs.values.forEach { it.cancel() }
-        downloadJobs.clear()
         checkUpdateJobs.values.forEach { it.cancel() }
         checkUpdateJobs.clear()
     }
 
     /**
      * Deletes the downloaded data for the given language.
-     * Clears local database, cached contract, and timestamp preference,
-     * then resets state to Ready.
+     * Cancels any queued or running WorkManager download, clears local database,
+     * cached contract, and timestamp preference, then resets state to Ready.
      *
      * @param key The key identifying the download item.
      * @param dispatcher The coroutine dispatcher for file/database I/O operations.
@@ -500,39 +423,44 @@ abstract class BaseDataDownloadViewModel(
     ) {
         // Block new downloads immediately so Update or Update all cannot start a new download in this gap.
         downloadStates[key] = DownloadState.Downloading
+        deletingKeys.add(key)
 
-        // Cancel any in-flight version check for this language.
+        // Cancel any in-flight version check and background download for this language.
         checkUpdateJobs.remove(key)?.cancel()
         failedUpdateCheckKeys.remove(key)
-
         val langCode = resolveLangCode(key)
+        latestWorkIdByKey.remove(key)?.let { handledWorkIds.add(it) }
+        workClient.cancel(config.target, langCode)
+
         viewModelScope.launch(dispatcher) {
-            downloadJobs.remove(key)?.cancelAndJoin()
+            try {
+                val dbName = "${langCode.uppercase()}${config.primaryDbSuffix}"
+                getApplication<Application>().deleteDatabase(dbName)
 
-            val dbName = "${langCode.uppercase()}${config.primaryDbSuffix}"
-            getApplication<Application>().deleteDatabase(dbName)
-
-            val secondaryDb =
-                getApplication<Application>().getDatabasePath("${langCode.uppercase()}${config.secondaryDbSuffix}")
-            if (!secondaryDb.exists()) {
-                val contractDir = File(getApplication<Application>().filesDir, "data-contracts")
-                val contractFile = File(contractDir, "$langCode.yaml")
-                if (contractFile.exists()) {
-                    contractFile.delete()
+                val secondaryDb =
+                    getApplication<Application>().getDatabasePath("${langCode.uppercase()}${config.secondaryDbSuffix}")
+                if (!secondaryDb.exists()) {
+                    val contractDir = File(getApplication<Application>().filesDir, "data-contracts")
+                    val contractFile = File(contractDir, "$langCode.yaml")
+                    if (contractFile.exists()) {
+                        contractFile.delete()
+                    }
                 }
-            }
 
-            prefs.edit().remove("${config.lastUpdatePrefix}$langCode").apply()
+                prefs.edit().remove("${config.lastUpdatePrefix}$langCode").apply()
 
-            withContext(Dispatchers.Main) {
-                downloadStates[key] = DownloadState.Ready
-                val displayLang = key.replaceFirstChar { it.uppercase() }
-                val template =
-                    getApplication<Application>().getString(
-                        R.string.i18n_app_download_menu_ui_download_data_delete_success,
-                    )
-                val msg = StringUtils.formatStringWithParams(template, displayLang)
-                showToast(msg)
+                withContext(Dispatchers.Main) {
+                    downloadStates[key] = DownloadState.Ready
+                    val displayLang = key.replaceFirstChar { it.uppercase() }
+                    val template =
+                        getApplication<Application>().getString(
+                            R.string.i18n_app_download_menu_ui_download_data_delete_success,
+                        )
+                    val msg = StringUtils.formatStringWithParams(template, displayLang)
+                    showToast(msg)
+                }
+            } finally {
+                deletingKeys.remove(key)
             }
         }
     }
@@ -547,24 +475,6 @@ abstract class BaseDataDownloadViewModel(
         serverUpdatedAt: String?,
     ): Boolean = DataVersionComparator.isUpdateAvailable(localUpdatedAt, serverUpdatedAt)
 
-    /**
-     * Returns the response of `data-version/{lang}`, the same source the update check uses.
-     * Returns `null` if that request fails.
-     */
-    private suspend fun fetchDataVersion(langCode: String): DataVersionResponse? =
-        try {
-            RetrofitClient.apiService.getDataVersion(langCode)
-        } catch (e: IOException) {
-            Log.w(config.logTag, "Could not fetch data version for $langCode", e)
-            null
-        } catch (e: HttpException) {
-            Log.w(config.logTag, "Data version request failed for $langCode: ${e.code()}")
-            null
-        } catch (e: JsonParseException) {
-            Log.w(config.logTag, "Unreadable data version for $langCode", e)
-            null
-        }
-
     private fun showToast(msg: String) {
         toastJob?.cancel()
         toastJob =
@@ -574,6 +484,13 @@ abstract class BaseDataDownloadViewModel(
                 _toastMessage.value = null
             }
     }
+
+    private fun WorkInfo.State.isActive(): Boolean =
+        this == WorkInfo.State.ENQUEUED ||
+            this == WorkInfo.State.RUNNING ||
+            this == WorkInfo.State.BLOCKED
+
+    private fun WorkInfo.State.isTerminalResult(): Boolean = this == WorkInfo.State.SUCCEEDED || this == WorkInfo.State.FAILED
 
     private companion object {
         private const val DEFAULT_TIMESTAMP = "1970-01-01"
