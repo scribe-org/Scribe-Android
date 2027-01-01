@@ -149,6 +149,29 @@ class ShiftHandler(
                 InputType.TYPE_TEXT_FLAG_CAP_WORDS or
                 InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
 
+        /** Text fields where a capital first letter is almost always wrong. */
+        private val lowercaseTextVariations =
+            setOf(
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            )
+
+        /**
+         * Returns true if an empty field of [inputType] should start with Shift on.
+         *
+         * Email address, web address and password fields start in lowercase unless they ask for
+         * capitals with a cap flag. All other fields start with Shift on.
+         */
+        internal fun shouldCapitalizeEmptyField(inputType: Int): Boolean {
+            if ((inputType and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return true
+            if ((inputType and CAP_FLAGS_MASK) != 0) return true
+            return (inputType and InputType.TYPE_MASK_VARIATION) !in lowercaseTextVariations
+        }
+
         /**
          * Returns true if auto-capitalization should be enabled given [textBeforeCursor],
          * [cursorCapsMode], and [inputType].

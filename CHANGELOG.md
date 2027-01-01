@@ -17,7 +17,9 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
-- The height and styling of the conjugation and declension grid keyboard was fixed ([#883](https://github.com/scribe-org/Scribe-Android/issues/883)).
+- The height and styling of the conjugation and declension grid keyboard were fixed ([#883](https://github.com/scribe-org/Scribe-Android/issues/883)).
+- Currency key now inserts into the active command bar during Translate, Conjugate, and Plural instead of the host text field ([#962](https://github.com/scribe-org/Scribe-Android/issues/962)).
+- Empty email address, web address and password fields no longer start with Shift on, so their first letter is no longer typed as a capital, also after deleting all text with Backspace ([#978](https://github.com/scribe-org/Scribe-Android/issues/978)).
 
 ### ♻️ Code Refactoring
 

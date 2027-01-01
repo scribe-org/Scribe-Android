@@ -1599,6 +1599,19 @@ class KeyboardUIManager(
     }
 
     /**
+     * Appends [text] to the command bar, replacing the placeholder hint if it is currently displayed.
+     */
+    internal fun appendCommandBarText(text: String) {
+        val currentTextWithoutCursor = getCommandBarTextWithoutCursor()
+        if (currentTextWithoutCursor == currentCommandBarHint) {
+            binding.commandBar.setTextColor(commandBarTextColor)
+            setCommandBarTextWithCursor(text)
+        } else {
+            setCommandBarTextWithCursor(currentTextWithoutCursor + text)
+        }
+    }
+
+    /**
      * Gets the current text in the command bar without the cursor.
      *
      * @return The text content without the trailing cursor character.
