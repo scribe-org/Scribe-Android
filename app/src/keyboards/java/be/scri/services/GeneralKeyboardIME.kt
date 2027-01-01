@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Rect
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.text.InputType
 import android.text.InputType.TYPE_MASK_CLASS
 import android.view.View
@@ -1025,10 +1026,10 @@ abstract class GeneralKeyboardIME(
             }
 
             if (keyboardMode != keyboardLetters && code == KeyboardBase.KEYCODE_SPACE) {
-                val originalText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
-                inputConnection.commitText(codeChar.toString(), 1)
-                val newText = inputConnection.getExtractedText(ExtractedTextRequest(), 0)?.text
-                switchToLetters = originalText != null && newText != null && originalText != newText
+                val before = inputConnection.spaceContext()
+                val committed = inputConnection.commitText(" ", 1)
+                val after = if (committed && before != null) inputConnection.spaceContext() else null
+                switchToLetters = after != null && after != before
             } else {
                 inputConnection.commitText(codeChar.toString(), 1)
             }
@@ -1038,6 +1039,24 @@ abstract class GeneralKeyboardIME(
             keyboardView?.mKeyboard?.mShiftState = SHIFT_OFF
             keyboardView?.invalidateAllKeys()
         }
+    }
+
+    // Editors can acknowledge a commit but filter out the space (e.g. at a length limit).
+    // Include the absolute cursor position when available, even for runs of identical spaces.
+    private data class SpaceContext(
+        val prefix: String,
+        val cursor: Int?,
+    )
+
+    private fun InputConnection.spaceContext(): SpaceContext? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val context = getSurroundingText(TEXT_LENGTH, 0, 0) ?: return null
+            val start = minOf(context.selectionStart, context.selectionEnd).coerceAtMost(context.text.length)
+            if (start < 0) return null
+            val cursor = context.offset.takeIf { it >= 0 }?.plus(start)
+            return SpaceContext(context.text.subSequence(0, start).toString(), cursor)
+        }
+        return getTextBeforeCursor(TEXT_LENGTH, 0)?.let { SpaceContext(it.toString(), null) }
     }
 
     // MARK: Deletion Logic
