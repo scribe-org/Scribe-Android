@@ -545,10 +545,11 @@ abstract class GeneralKeyboardIME(
 
         applyNavBarColor()
 
-        // Set initial shift state for empty text fields.
+        // Set initial shift state for empty text fields, except fields such as email addresses.
         if (keyboardMode == keyboardLetters) {
             val textBefore = currentInputConnection?.getTextBeforeCursor(1, 0)?.toString().orEmpty()
-            if (textBefore.isEmpty()) {
+            val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+            if (textBefore.isEmpty() && ShiftHandler.shouldCapitalizeEmptyField(inputType)) {
                 keyboardView?.mKeyboard?.mShiftState = SHIFT_ON_ONE_CHAR
             }
             keyboardView?.invalidateAllKeys()
