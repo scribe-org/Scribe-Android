@@ -48,6 +48,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 - The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
 - An incomplete or mismatched response from Scribe-Server is now reported as an invalid response instead of crashing the app ([#872](https://github.com/scribe-org/Scribe-Android/issues/872)).
+- Fixed the height and styling of the conjugation/declension grid keyboard.
 
 ### 🎨 Design
 
