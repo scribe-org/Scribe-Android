@@ -35,9 +35,15 @@ data class ConjugateSearchResult(
 /**
  * ViewModel to manage verb search and recently conjugated items on the Conjugate screen.
  */
-class ConjugateViewModel(
+class ConjugateViewModel internal constructor(
     application: Application,
+    private val hasConjugateDatabase: (String) -> Boolean,
 ) : AndroidViewModel(application) {
+    constructor(application: Application) : this(
+        application = application,
+        hasConjugateDatabase = { alias -> DatabaseFileManager(application).hasConjugateDatabase(alias) },
+    )
+
     companion object {
         private const val TAG = "ConjugateViewModel"
         private val SUPPORTED_ALIASES = ScribeLanguage.entries.map { it.isoCode }
@@ -121,13 +127,9 @@ class ConjugateViewModel(
         )
 
     /**
-     * Returns a list of language aliases that have been downloaded (i.e. conjugate database exists).
+     * Returns a list of language aliases that have been downloaded (i.e. valid conjugate database exists).
      */
-    fun getDownloadedLanguages(): List<String> =
-        SUPPORTED_ALIASES.filter { alias ->
-            val dbName = "${alias}ConjugateData.sqlite"
-            getApplication<Application>().getDatabasePath(dbName)?.exists() == true
-        }
+    fun getDownloadedLanguages(): List<String> = SUPPORTED_ALIASES.filter { alias -> hasConjugateDatabase(alias) }
 
     /**
      * Refreshes [downloadedLanguages] from disk and clears any active search query

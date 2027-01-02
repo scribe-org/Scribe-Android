@@ -38,7 +38,7 @@ class ConjugationSelectionViewModel
         private val conjugateDataManager: ConjugateDataManager = ConjugateDataManager(DatabaseFileManager(application)),
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
         private val databaseExists: (String) -> Boolean = { alias ->
-            application.getDatabasePath("${alias.uppercase()}ConjugateData.sqlite").exists()
+            DatabaseFileManager(application).hasConjugateDatabase(alias)
         },
     ) : AndroidViewModel(application) {
         private val _uiState = MutableStateFlow<ConjugationSelectionUiState>(ConjugationSelectionUiState.Loading)

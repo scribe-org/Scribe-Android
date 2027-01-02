@@ -4,6 +4,7 @@ package be.scri.ui.screens
 
 import android.app.Application
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -69,14 +70,16 @@ class ConjugateScreenTest {
 
     private fun clearConjugateDatabases() {
         ScribeLanguage.entries.forEach { language ->
-            context.getDatabasePath("${language.isoCode}ConjugateData.sqlite").delete()
+            context.deleteDatabase("${language.isoCode}ConjugateData.sqlite")
         }
     }
 
     private fun createConjugateDatabase(alias: String) {
         val dbFile = context.getDatabasePath("${alias}ConjugateData.sqlite")
         dbFile.parentFile?.mkdirs()
-        dbFile.createNewFile()
+        SQLiteDatabase.openOrCreateDatabase(dbFile, null).use {
+            it.execSQL("CREATE TABLE verbs (infinitive TEXT)")
+        }
     }
 
     private fun setContent(content: @Composable () -> Unit) {
@@ -189,6 +192,17 @@ class ConjugateScreenTest {
             .assertHasClickAction()
             .performClick()
         assertTrue(navigatedToDownload)
+
+        // A tableless leftover .sqlite file from a failed sync must not be treated as downloaded data.
+        val emptyDbFile = context.getDatabasePath("DEConjugateData.sqlite")
+        emptyDbFile.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(emptyDbFile, null).close()
+        composeTestRule.runOnUiThread {
+            initialViewModel.refreshDownloadedLanguages()
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(searchTitle).assertDoesNotExist()
+        composeTestRule.onNodeWithText(startDownloadText).assertIsDisplayed()
 
         createConjugateDatabase("EN")
         composeTestRule.runOnUiThread {

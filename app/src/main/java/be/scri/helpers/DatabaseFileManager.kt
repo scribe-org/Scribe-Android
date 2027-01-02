@@ -42,12 +42,53 @@ class DatabaseFileManager(
      * @return An open, read-only [SQLiteDatabase] instance, or `null` on failure.
      */
     fun getLanguageDatabase(language: String): SQLiteDatabase? {
-        val normalizedLang = language.uppercase()
-        val dbName = "${normalizedLang}LanguageData.sqlite"
+        val dbName = "${language.uppercase()}LanguageData.sqlite"
+        return openValidatedDatabase(
+            dbName = dbName,
+            missingMessage = "Database $dbName not found. User needs to download data first",
+        )
+    }
+
+    /**
+     * Retrieves a read-only [SQLiteDatabase] instance for the translation data.
+     * It handles copying the database from assets if it doesn't exist locally.
+     *
+     * @return An open, read-only [SQLiteDatabase] instance, or `null` on failure.
+     */
+    fun getTranslationDatabase(): SQLiteDatabase? {
+        val dbName = "TranslationData.sqlite"
+        return getDatabase(dbName, "data/$dbName")
+    }
+
+    /**
+     * Retrieves a read-only [SQLiteDatabase] instance for conjugate data (verbs only).
+     * This database is created specifically for the Conjugate app and contains only verb data.
+     *
+     * @param language The language code (e.g., "DE", "FR") used to determine the database filename.
+     *
+     * @return An open, read-only [SQLiteDatabase] instance, or `null` on failure.
+     */
+    fun getConjugateDatabase(language: String): SQLiteDatabase? {
+        val dbName = "${language.uppercase()}ConjugateData.sqlite"
+        return openValidatedDatabase(
+            dbName = dbName,
+            missingMessage = "Conjugate database $dbName not found. User needs to download conjugate data first",
+        )
+    }
+
+    /**
+     * Returns whether a valid, non-empty conjugate database exists for [language].
+     */
+    fun hasConjugateDatabase(language: String): Boolean = getConjugateDatabase(language)?.use { true } ?: false
+
+    private fun openValidatedDatabase(
+        dbName: String,
+        missingMessage: String,
+    ): SQLiteDatabase? {
         val dbFile = context.getDatabasePath(dbName)
 
         if (!dbFile.exists()) {
-            Log.w(TAG, "Database $dbName not found. User needs to download data first")
+            Log.w(TAG, missingMessage)
             return null
         }
 
@@ -78,43 +119,6 @@ class DatabaseFileManager(
         } catch (e: SQLiteException) {
             db.close()
             Log.e(TAG, "Failed to read schema for $dbName", e)
-            null
-        }
-    }
-
-    /**
-     * Retrieves a read-only [SQLiteDatabase] instance for the translation data.
-     * It handles copying the database from assets if it doesn't exist locally.
-     *
-     * @return An open, read-only [SQLiteDatabase] instance, or `null` on failure.
-     */
-    fun getTranslationDatabase(): SQLiteDatabase? {
-        val dbName = "TranslationData.sqlite"
-        return getDatabase(dbName, "data/$dbName")
-    }
-
-    /**
-     * Retrieves a read-only [SQLiteDatabase] instance for conjugate data (verbs only).
-     * This database is created specifically for the Conjugate app and contains only verb data.
-     *
-     * @param language The language code (e.g., "DE", "FR") used to determine the database filename.
-     *
-     * @return An open, read-only [SQLiteDatabase] instance, or `null` on failure.
-     */
-    fun getConjugateDatabase(language: String): SQLiteDatabase? {
-        val normalizedLang = language.uppercase()
-        val dbName = "${normalizedLang}ConjugateData.sqlite"
-        val dbFile = context.getDatabasePath(dbName)
-
-        if (!dbFile.exists()) {
-            Log.w(TAG, "Conjugate database $dbName not found. User needs to download conjugate data first")
-            return null
-        }
-
-        return try {
-            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
-        } catch (e: SQLiteException) {
-            Log.e(TAG, "Failed to open conjugate database $dbName", e)
             null
         }
     }

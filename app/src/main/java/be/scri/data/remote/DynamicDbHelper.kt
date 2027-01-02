@@ -18,6 +18,9 @@ class DynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}LanguageData.sqlite", null, 1) {
+    private val appContext = context.applicationContext ?: context
+    private val dbFileName = "${language.uppercase()}LanguageData.sqlite"
+
     private companion object {
         private const val TAG = "SCRIBE_DB"
     }
@@ -39,6 +42,8 @@ class DynamicDbHelper(
      * @param response The data response containing the contract and data to be inserted.
      */
     fun syncDatabase(response: DataResponse) {
+        val existedBeforeSync = appContext.getDatabasePath(dbFileName).exists()
+        var syncSucceeded = false
         val db = writableDatabase
         try {
             db.beginTransaction()
@@ -70,12 +75,18 @@ class DynamicDbHelper(
                 requireStored(storedRows > 0, "No rows were stored for table $tableName")
             }
             db.setTransactionSuccessful()
+            syncSucceeded = true
         } catch (e: SQLiteException) {
             Log.e(TAG, "Error during insert", e)
             throw e
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
             db.close()
+            if (!syncSucceeded && !existedBeforeSync) {
+                appContext.deleteDatabase(dbFileName)
+            }
         }
     }
 

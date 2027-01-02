@@ -4,6 +4,7 @@ package be.scri.ui.screens
 
 import android.app.Application
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
@@ -53,14 +54,16 @@ class ConjugateClearAllTest {
             .apply()
         val dbFile = application.getDatabasePath("ENConjugateData.sqlite")
         dbFile.parentFile?.mkdirs()
-        dbFile.createNewFile()
+        SQLiteDatabase.openOrCreateDatabase(dbFile, null).use {
+            it.execSQL("CREATE TABLE verbs (infinitive TEXT)")
+        }
     }
 
     @After
     fun tearDown() {
         activityController?.destroy()
         activityController = null
-        application.getDatabasePath("ENConjugateData.sqlite").delete()
+        application.deleteDatabase("ENConjugateData.sqlite")
     }
 
     private fun setContent(content: @Composable () -> Unit) {
