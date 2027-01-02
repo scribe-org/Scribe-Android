@@ -21,6 +21,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ♻️ Code Refactoring
 
+- Split `App.kt` by extracting the navigation graph (`ScribeNavGraph`), bottom-bar pager tabs (`ScribePagerContent`), download/update action wiring (`DownloadActionWiring`), and shell models (`ScribeShellModels`) into `be.scri.navigation` without changing app behavior ([#887](https://github.com/scribe-org/Scribe-Android/issues/887)).
 - Unified `DataDownloadViewModel` and `ConjugateDataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
 
 ## Conjugate-Android v1.4.0
