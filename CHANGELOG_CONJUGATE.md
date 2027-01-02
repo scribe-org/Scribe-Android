@@ -15,6 +15,16 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Unified the Conjugate tab hint preference key with `hint_shown_main` (removing `hint_shown_conjugate`) so tapping **Reset app hints** in Conjugate-Android persists across app restarts ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
+
+### ♻️ Code Refactoring
+
+- Unified `DataDownloadViewModel` and `ConjugateDataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
+
+## Conjugate-Android v1.4.0
+
 ### ✨ New Features
 
 - Added a delete button to the left of each entry in the Recently conjugated list so individual verbs can be removed immediately without a confirmation dialog ([#932](https://github.com/scribe-org/Scribe-Android/issues/932)).
@@ -22,12 +32,14 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🎨 Design
 
+- Show the initial no-data Conjugate screen ("Download data to start conjugating!") without the verb search or recently conjugated sections until at least one language pack is downloaded ([#929](https://github.com/scribe-org/Scribe-Android/issues/929)).
 - Removed the play button icon from the Conjugate verb search bar and styled the clear button as an orange circular CTA button ([#930](https://github.com/scribe-org/Scribe-Android/issues/930)).
 - The tense dropdown and the Capitalize Conjugations Button on the conjugation screen now use the same orange as the other buttons, and the button uses the design colors when it is active. In dark mode the tense dropdown and its options use the same CTA style as the other buttons, with a see-through orange, orange text and an orange border. The tense dropdown now uses an up and down chevron icon, and its options open a little below the selector with the same color, width and rounded corners, in the same text style as the table headers. The first conjugation table sits closer to the dropdown, and the tables no longer have an orange outline ([#937](https://github.com/scribe-org/Scribe-Android/issues/937)).
 - Styled the Conjugate `Clear all` button in red with a trashcan icon matching the download screen's delete button, and added a confirmation dialog before clearing recently conjugated verbs ([#931](https://github.com/scribe-org/Scribe-Android/issues/931)).
 
 ### 🐛 Bug Fixes
 
+- Capitalized and uppercase Cyrillic and accented verbs (such as Russian `Быть` or French `Être`) now match stored verbs during Conjugate search and lookup ([#950](https://github.com/scribe-org/Scribe-Android/issues/950)).
 - A language update now downloads and checks the new data contract before replacing any installed data, so a failed contract download no longer leaves new data paired with an outdated contract ([#866](https://github.com/scribe-org/Scribe-Android/issues/866)).
 - The Conjugate app no longer ships the keyboard translation database and dictionaries, making it about 124 MB smaller before compression ([#864](https://github.com/scribe-org/Scribe-Android/issues/864)).
 - Backups and device transfers now copy only your settings, leaving out downloaded verb data, so they stay within the Auto Backup size limit ([#863](https://github.com/scribe-org/Scribe-Android/issues/863)).
@@ -38,6 +50,11 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 - The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
+- An incomplete or mismatched response from Scribe-Server is now reported as an invalid response instead of crashing the app ([#872](https://github.com/scribe-org/Scribe-Android/issues/872)).
+
+### ✅ Tests
+
+- CI caches Gradle with the official `setup-gradle` action so that each job keeps its own dependencies, which avoids the 429 responses from Maven Central ([#939](https://github.com/scribe-org/Scribe-Android/issues/939)).
 
 ### ♻️ Code Refactoring
 

@@ -5,6 +5,7 @@ package be.scri.ui.screens
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +41,51 @@ class ConjugateViewModel(
     companion object {
         private const val TAG = "ConjugateViewModel"
         private val SUPPORTED_ALIASES = ScribeLanguage.entries.map { it.isoCode }
+
+        /**
+         * Lowercases [query] using [languageAlias]'s locale (so SQLite's ASCII-only `LIKE` matches
+         * stored lowercase Cyrillic and accented verbs) and escapes `LIKE` wildcards.
+         */
+        internal fun buildLikePattern(
+            query: String,
+            languageAlias: String,
+        ): String {
+            val normalized = query.lowercase(ConjugationCase.localeFor(languageAlias))
+            val escaped =
+                normalized
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+            return "$escaped%"
+        }
+
+        internal fun searchVerbsInDatabase(
+            db: SQLiteDatabase,
+            alias: String,
+            query: String,
+        ): List<ConjugateSearchResult> {
+            val columnName = db.getInfinitiveColumnName()
+            if (columnName == null || !db.tableExists("verbs")) return emptyList()
+
+            val results = mutableListOf<ConjugateSearchResult>()
+            db
+                .rawQuery(
+                    "SELECT DISTINCT $columnName FROM verbs " +
+                        "WHERE $columnName LIKE ? ESCAPE '\\' LIMIT 10",
+                    arrayOf(buildLikePattern(query, alias)),
+                ).use { cursor ->
+                    val colIndex = cursor.getColumnIndex(columnName)
+                    if (colIndex != -1) {
+                        while (cursor.moveToNext()) {
+                            val verb = cursor.getString(colIndex)
+                            if (!verb.isNullOrBlank()) {
+                                results.add(ConjugateSearchResult(verb, alias))
+                            }
+                        }
+                    }
+                }
+            return results
+        }
     }
 
     private val prefs = application.getSharedPreferences("scribe_conjugate_search_prefs", Context.MODE_PRIVATE)
@@ -52,6 +98,9 @@ class ConjugateViewModel(
 
     private val _recentlyConjugated = MutableStateFlow<List<ConjugateSearchResult>>(emptyList())
     val recentlyConjugated = _recentlyConjugated.asStateFlow()
+
+    private val _downloadedLanguages = MutableStateFlow<List<String>>(emptyList())
+    val downloadedLanguages = _downloadedLanguages.asStateFlow()
 
     /**
      * Results shown in the search dropdown.
@@ -77,8 +126,20 @@ class ConjugateViewModel(
     fun getDownloadedLanguages(): List<String> =
         SUPPORTED_ALIASES.filter { alias ->
             val dbName = "${alias}ConjugateData.sqlite"
-            getApplication<Application>().getDatabasePath(dbName).exists()
+            getApplication<Application>().getDatabasePath(dbName)?.exists() == true
         }
+
+    /**
+     * Refreshes [downloadedLanguages] from disk and clears any active search query
+     * if no verb data remains downloaded.
+     */
+    fun refreshDownloadedLanguages() {
+        val downloaded = getDownloadedLanguages()
+        _downloadedLanguages.value = downloaded
+        if (downloaded.isEmpty() && _searchQuery.value.isNotEmpty()) {
+            clearSearchQuery()
+        }
+    }
 
     /**
      * Formats the list of downloaded languages into a user-friendly display string.
@@ -94,7 +155,8 @@ class ConjugateViewModel(
     }
 
     init {
-        loadRecentlyConjugated()
+        refreshDownloadedLanguages()
+        _recentlyConjugated.value = parseRecentlyConjugated(prefs.getString("recently_conjugated_list", null))
     }
 
     /**
@@ -120,35 +182,12 @@ class ConjugateViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             val results = mutableListOf<ConjugateSearchResult>()
             val fileManager = DatabaseFileManager(getApplication())
-            val escapedQuery =
-                query
-                    .replace("\\", "\\\\")
-                    .replace("%", "\\%")
-                    .replace("_", "\\_")
 
             for (alias in SUPPORTED_ALIASES) {
                 val db = fileManager.getConjugateDatabase(alias) ?: continue
 
                 try {
-                    val columnName = db.getInfinitiveColumnName()
-                    if (columnName != null && db.tableExists("verbs")) {
-                        db
-                            .rawQuery(
-                                "SELECT DISTINCT $columnName FROM verbs " +
-                                    "WHERE $columnName LIKE ? ESCAPE '\\' LIMIT 10",
-                                arrayOf("$escapedQuery%"),
-                            ).use { cursor ->
-                                val colIndex = cursor.getColumnIndex(columnName)
-                                if (colIndex != -1) {
-                                    while (cursor.moveToNext()) {
-                                        val verb = cursor.getString(colIndex)
-                                        if (!verb.isNullOrBlank()) {
-                                            results.add(ConjugateSearchResult(verb, alias))
-                                        }
-                                    }
-                                }
-                            }
-                    }
+                    results.addAll(searchVerbsInDatabase(db, alias, query))
                 } catch (e: android.database.sqlite.SQLiteException) {
                     Log.e(TAG, "Error searching db for $alias", e)
                 } catch (e: IllegalStateException) {
@@ -226,21 +265,17 @@ class ConjugateViewModel(
         _recentlyConjugated.value = emptyList()
         prefs.edit().remove("recently_conjugated_list").apply()
     }
+}
 
-    private fun loadRecentlyConjugated() {
-        val serialized = prefs.getString("recently_conjugated_list", null) ?: return
-        if (serialized.isBlank()) return
-
-        val list =
-            serialized.split(";").mapNotNull { part ->
-                val tokens = part.split(",")
-                if (tokens.size == 2) {
-                    ConjugateSearchResult(tokens[0], tokens[1])
-                } else {
-                    null
-                }
-            }
-        _recentlyConjugated.value = list
+private fun parseRecentlyConjugated(serialized: String?): List<ConjugateSearchResult> {
+    if (serialized.isNullOrBlank()) return emptyList()
+    return serialized.split(";").mapNotNull { part ->
+        val tokens = part.split(",")
+        if (tokens.size == 2) {
+            ConjugateSearchResult(tokens[0], tokens[1])
+        } else {
+            null
+        }
     }
 }
 

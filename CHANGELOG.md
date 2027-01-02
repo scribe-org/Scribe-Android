@@ -15,6 +15,17 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### 🐛 Bug Fixes
+
+- Currency key now inserts into the active command bar during Translate, Conjugate, and Plural instead of the host text field ([#962](https://github.com/scribe-org/Scribe-Android/issues/962)).
+- Empty email address, web address and password fields no longer start with Shift on, so their first letter is no longer typed as a capital, also after deleting all text with Backspace ([#978](https://github.com/scribe-org/Scribe-Android/issues/978)).
+
+### ♻️ Code Refactoring
+
+- Unified `DataDownloadViewModel` and `ConjugateDataDownloadViewModel` under a shared `BaseDataDownloadViewModel` and `DownloadViewModelConfig` to eliminate duplicated download, update-check, and deletion logic without changing app behavior ([#851](https://github.com/scribe-org/Scribe-Android/issues/851)).
+
+## Scribe-Android v1.4.0
+
 ### ✨ New Features
 
 - Added skin-tone picker support to the emoji palette with a corner triangle indicator on emojis that have variants, a long-press popup to pick a tone, and per-emoji persistence (including Recents matching) ([#942](https://github.com/scribe-org/Scribe-Android/issues/942)).
@@ -22,6 +33,8 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Fixed an issue where pressing Enter in an empty keyboard command could submit the hint as input ([#954](https://github.com/scribe-org/Scribe-Android/issues/954)).
+- Email subject, long message, postal address and "Email address" fields are no longer treated as search bars, so they get the normal period and comma keys ([#896](https://github.com/scribe-org/Scribe-Android/issues/896)).
 - Matched the conjugation and declension grid container height to the active keyboard height so the keyboard no longer jumps upward when opening those views, and tightened vertical padding inside option buttons so 3-row grids stay readable without clipping ([#923](https://github.com/scribe-org/Scribe-Android/issues/923)).
 - Scribe no longer adds or removes spaces around punctuation or turns double-space into a period in password fields ([#945](https://github.com/scribe-org/Scribe-Android/issues/945)).
 - The currency key uses each keyboard's own currency until the user picks one, instead of `$` for every language (e.g. `€` for German, `₽` for Russian, `kr` for Swedish, `R$` for Portuguese), and Swedish krona and Brazilian real were added to the default currency options. Long-pressing the currency key shows the other common symbols, including `$` ([#895](https://github.com/scribe-org/Scribe-Android/issues/895)).
@@ -40,6 +53,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 - A language update saves the new data contract before replacing data and restores the old one if the update fails, so data and contract stay matched ([#867](https://github.com/scribe-org/Scribe-Android/issues/867)).
 - Language data downloads are no longer cut off after five minutes while data is still arriving, and failed requests are retried with a short backoff ([#873](https://github.com/scribe-org/Scribe-Android/issues/873)).
 - The app hint call to action button was adjusted to have appropriate width on tablets ([#956](https://github.com/scribe-org/Scribe-Android/issues/956)).
+- An incomplete or mismatched response from Scribe-Server is now reported as an invalid response instead of crashing the app ([#872](https://github.com/scribe-org/Scribe-Android/issues/872)).
 
 ### 🎨 Design
 
@@ -77,6 +91,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Synced auto-capitalization and autocompletion/suggestion state when the cursor or selection moves inside a text field ([#848](https://github.com/scribe-org/Scribe-Android/issues/848)).
 - Each Scribe keyboard now shows its language in the system keyboard list, like "Scribe - English", so the keyboards can be told apart on Samsung ([#890](https://github.com/scribe-org/Scribe-Android/issues/890)).
 - Stabilized IME window insets and navigation bar updates when switching from floating mode back to normal (docked) mode to prevent transient layout jumps ([#857](https://github.com/scribe-org/Scribe-Android/issues/857)).
 - The keyboard reloads language data only when the language or its data files change, instead of every time a text field is focused `AutoSuggestionDataManager` now closes its database, and the unused placeholder conjugation lookups on load were removed ([#840](https://github.com/scribe-org/Scribe-Android/issues/840)).

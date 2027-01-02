@@ -2,6 +2,7 @@
 
 package be.scri.helpers
 
+import android.text.InputType
 import android.view.inputmethod.InputConnection
 import be.scri.helpers.KeyboardIMEContext.Companion.MAX_TEXT_LENGTH
 import be.scri.helpers.PreferencesHelper.getIsWordByWordDeletionEnabled
@@ -72,8 +73,11 @@ class BackspaceHandler(
                 inputConnection.commitText("", 1)
             }
 
-            // Auto-shift if text is empty
-            if (inputConnection.getTextBeforeCursor(1, 0)?.isEmpty() != false) {
+            // Auto-shift if text is empty, except in fields such as email addresses.
+            val inputType = ime.getEditorInfo()?.inputType ?: InputType.TYPE_NULL
+            if (inputConnection.getTextBeforeCursor(1, 0)?.isEmpty() != false &&
+                ShiftHandler.shouldCapitalizeEmptyField(inputType)
+            ) {
                 keyboard.mShiftState = SHIFT_ON_ONE_CHAR
                 keyboardView.invalidateAllKeys()
             }

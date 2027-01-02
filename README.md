@@ -45,14 +45,22 @@ Check out Scribe's [architecture diagram](https://github.com/scribe-org/Organiza
 
 # Preview Images
 
-### Current WIP status
+The following are the images uploaded to app stores for both applications maintained within this repository.
 
-<div align="center">
-  <br>
-    <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/android_preview.png">
-      <img width="548" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/android_preview.png" alt="Android Preview">
-    </a>
-  <br>
+### Scribe - Language Keyboards
+
+<div align="left">
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_keyboard_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_keyboard_app_stores_images.png" alt="Scribe - Language Keyboards preview images">
+  </a>
+</div>
+
+### Scribe - Verb Conjugation
+
+<div align="left">
+  <a href="https://github.com/scribe-org/Scribe-Android/blob/main/.github/resources/images/scribe_conjugate_app_stores_images.png">
+    <img width="1024" height="auto" src="https://raw.githubusercontent.com/scribe-org/Scribe-Android/main/.github/resources/images/scribe_conjugate_app_stores_images.png" alt="Scribe - Verb Conjugation preview images">
+  </a>
 </div>
 
 <sub><a href="#top">Back to top.</a></sub>
@@ -144,7 +152,7 @@ Scribe-Android is developed using the [Kotlin](https://kotlinlang.org/) coding l
 > </details>
 
 > [!NOTE]
-> Cloning this repository with `--recurse-submodules` also clones a copy of [Scribe-i18n](https://github.com/scribe-org/Scribe-i18n) where the texts for Scribe projects are localized. When pulling changes from `main`, you should also run the following command: `git submodule update --init --recursive` to get the copy of the localization files currently on main (you can also run [update_project_and_submodule.sh](./update_project_and_submodule.sh)). To get the most up to date version of Scribe-i18n, change to its directory in `app/src/main/assets/i18n` and run `git pull origin main`.
+> Cloning this repository with `--recurse-submodules` also clones a copy of [Scribe-i18n](https://github.com/scribe-org/Scribe-i18n) where the texts for Scribe projects are localized. When pulling changes from `main`, you should also run the following command: `git submodule update --init --recursive` to get the copy of the localization files currently on main (you can also run [update_project_and_submodules.sh](./update_project_and_submodules.sh)). To get the most up to date version of Scribe-i18n, change to its directory in `app/src/main/assets/i18n` and run `git pull origin main`.
 
 ```bash
 # Clone your fork of the repo into the current directory (including submodules).

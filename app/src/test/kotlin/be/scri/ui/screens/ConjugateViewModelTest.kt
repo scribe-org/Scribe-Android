@@ -9,6 +9,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -295,5 +296,41 @@ class ConjugateViewModelTest {
         assertEquals(ConjugateSearchResult("parler", "XYZ"), list[0])
         assertEquals(ConjugateSearchResult("mangiare", "INVALID_ALIAS"), list[1])
         assertEquals(ConjugateSearchResult("speak", "EN"), list[2])
+    }
+
+    @Test
+    fun refreshDownloadedLanguages_UpdatesFlowAndClearsSearchWhenEmpty() {
+        val existingFile = mockk<File>(relaxed = true)
+        every { existingFile.exists() } returns true
+        val missingFile = mockk<File>(relaxed = true)
+        every { missingFile.exists() } returns false
+        val hasEnglishDb = AtomicBoolean(true)
+
+        every { application.getDatabasePath(any()) } answers {
+            val dbName = firstArg<String>()
+            if (hasEnglishDb.get() && dbName == "ENConjugateData.sqlite") existingFile else missingFile
+        }
+
+        val viewModel = ConjugateViewModel(application)
+        assertEquals(listOf("EN"), viewModel.downloadedLanguages.value)
+
+        viewModel.onSearchQueryChanged("gehen")
+        assertEquals("gehen", viewModel.searchQuery.value)
+
+        hasEnglishDb.set(false)
+        viewModel.refreshDownloadedLanguages()
+
+        assertTrue(viewModel.downloadedLanguages.value.isEmpty())
+        assertEquals("", viewModel.searchQuery.value)
+    }
+
+    @Test
+    fun buildLikePattern_foldsNonAsciiCaseAndEscapesWildcards() {
+        assertEquals("быть%", ConjugateViewModel.buildLikePattern("Быть", "RU"))
+        assertEquals("быть%", ConjugateViewModel.buildLikePattern("БЫТЬ", "RU"))
+        assertEquals("être%", ConjugateViewModel.buildLikePattern("Être", "FR"))
+        assertEquals("öffnen%", ConjugateViewModel.buildLikePattern("Öffnen", "DE"))
+        assertEquals("åka%", ConjugateViewModel.buildLikePattern("Åka", "SV"))
+        assertEquals("a\\%b\\_c\\\\%", ConjugateViewModel.buildLikePattern("A%B_C\\", "EN"))
     }
 }
