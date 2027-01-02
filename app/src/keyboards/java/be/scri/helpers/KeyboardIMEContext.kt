@@ -229,6 +229,17 @@ interface KeyboardIMEContext {
 
     fun getActiveLetterKeyboardLayoutXML(): Int = getKeyboardLayoutXML()
 
+    /**
+     * Returns the language whose layout and currency symbol are currently active.
+     * During [ScribeState.TRANSLATE], this is the configured translation source language.
+     */
+    fun getActiveLayoutLanguage(): String =
+        if (currentState == ScribeState.TRANSLATE) {
+            PreferencesHelper.getTranslationSourceLanguage(imeContext, language)
+        } else {
+            language
+        }
+
     fun setBackDisposition(disposition: Int)
 
     fun applyNavBarColor()

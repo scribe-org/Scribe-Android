@@ -129,7 +129,7 @@ class KeyHandler(
             }
 
             KeyboardBase.CODE_CURRENCY -> {
-                handleCurrencyKey(language)
+                handleCurrencyKey()
                 true
             }
 
@@ -229,10 +229,11 @@ class KeyHandler(
     }
 
     /**
-     * Handles the currency symbol key press. It outputs the user's selected currency symbol for the current language.
+     * Handles the currency symbol key press. It outputs the user's selected currency symbol for the
+     * active layout language (translation source language while translating, otherwise target language).
      */
-    private fun handleCurrencyKey(language: String) {
-        val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, language)
+    private fun handleCurrencyKey() {
+        val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, ime.getActiveLayoutLanguage())
         ime.getInputConnection()?.commitText(currencySymbol, 1)
 
         // Process emoji suggestions if in idle state.

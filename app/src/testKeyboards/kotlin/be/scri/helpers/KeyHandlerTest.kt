@@ -29,6 +29,7 @@ class KeyHandlerTest {
         every { ime.getInputConnection() } returns inputConnection
         every { ime.currentState } returns ScribeState.IDLE
         every { ime.language } returns "English"
+        every { ime.getActiveLayoutLanguage() } answers { callOriginal() }
         keyHandler = KeyHandler(ime)
     }
 
@@ -128,5 +129,20 @@ class KeyHandlerTest {
         keyHandler.handleKey(KeyboardBase.KEYCODE_ENTER, "English")
 
         verify { ime.handleKeycodeEnter() }
+    }
+
+    @Test
+    fun handleKey_currencyKeyInTranslate_commitsSourceLanguageCurrency() {
+        mockkObject(PreferencesHelper)
+        every { ime.currentState } returns ScribeState.TRANSLATE
+        every { ime.language } returns "German"
+        every { PreferencesHelper.getTranslationSourceLanguage(any(), "German") } returns "English"
+        every { PreferencesHelper.getDefaultCurrencySymbol(any(), "English") } returns "$"
+        every { PreferencesHelper.getDefaultCurrencySymbol(any(), "German") } returns "€"
+
+        keyHandler.handleKey(KeyboardBase.CODE_CURRENCY, "German")
+
+        verify { inputConnection.commitText("$", 1) }
+        verify(exactly = 0) { inputConnection.commitText("€", 1) }
     }
 }

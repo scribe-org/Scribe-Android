@@ -70,7 +70,7 @@ class ShiftHandler(
 
             // Handle switching back to the primary number and symbols layout when on secondary.
             if (keyboardXml == R.xml.keys_symbols) {
-                ime.uiManager.setupCurrencySymbol(ime.language)
+                ime.uiManager.setupCurrencySymbol(ime.getActiveLayoutLanguage())
             }
         }
     }
@@ -113,7 +113,7 @@ class ShiftHandler(
         }
         keyboardView?.invalidateAllKeys()
         if (keyboardXml == R.xml.keys_symbols) {
-            ime.uiManager.setupCurrencySymbol(ime.language)
+            ime.uiManager.setupCurrencySymbol(ime.getActiveLayoutLanguage())
         }
     }
 }

@@ -9,6 +9,7 @@ import android.text.InputType.TYPE_MASK_CLASS
 import be.scri.BuildConfig
 import be.scri.R
 import be.scri.models.ScribeState
+import be.scri.services.GeneralKeyboardIME
 
 private const val DATA_SIZE_2 = 2
 private const val DATA_SIZE_3 = 3
@@ -54,7 +55,7 @@ class KeyboardLayoutHandler(
             return ime.getKeyboardLayoutXML()
         }
         val smallestWidthDp = ime.getImeResources().configuration.smallestScreenWidthDp
-        val isTablet = smallestWidthDp >= TABLET_SMALLEST_WIDTH_DP
+        val isTablet = smallestWidthDp >= GeneralKeyboardIME.SMALLEST_SCREEN_WIDTH_TABLET
         val isPeriodAndCommaEnabled =
             PreferencesHelper.getEnablePeriodAndCommaABC(ime.imeContext, sourceLanguage) ||
                 ime.isSearchBar()
@@ -148,20 +149,12 @@ class KeyboardLayoutHandler(
         }
 
         if (xmlId == R.xml.keys_symbols) {
-            val currencyLanguage =
-                if (ime.currentState == ScribeState.TRANSLATE) {
-                    PreferencesHelper.getTranslationSourceLanguage(ime.imeContext, ime.language)
-                } else {
-                    ime.language
-                }
-            ime.uiManager.setupCurrencySymbol(currencyLanguage)
+            ime.uiManager.setupCurrencySymbol(ime.getActiveLayoutLanguage())
         }
         ime.keyboardView?.invalidateAllKeys()
     }
 
     companion object {
-        private const val TABLET_SMALLEST_WIDTH_DP = 600
-
         /**
          * Resolves the letter keyboard layout XML resource ID for [language], respecting
          * tablet, period/comma, and accent character preferences.
