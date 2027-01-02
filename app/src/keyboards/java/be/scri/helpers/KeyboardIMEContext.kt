@@ -125,6 +125,16 @@ interface KeyboardIMEContext {
 
     fun tryInsertHighlightedAutocompleteSuggestion(): Boolean
 
+    fun decideAutocompleteStrip(word: String): StripDecision? = null
+
+    fun recordAutoReplace(
+        originalWord: String,
+        replacement: String,
+        trailingText: String,
+    ) {}
+
+    fun suppressAutocorrectWord(word: String) {}
+
     fun isValidWord(word: String): Boolean
 
     fun getPreviousWordBeforeCursor(): String?

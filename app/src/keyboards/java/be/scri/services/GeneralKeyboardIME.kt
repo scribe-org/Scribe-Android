@@ -26,6 +26,8 @@ import be.scri.activities.MainActivity
 import be.scri.databinding.InputMethodViewBinding
 import be.scri.helpers.AnnotationTextUtils
 import be.scri.helpers.AutocompletionHandler
+import be.scri.helpers.AutocorrectPolicy
+import be.scri.helpers.AutocorrectUndoTracker
 import be.scri.helpers.BackspaceHandler
 import be.scri.helpers.CommandHandler
 import be.scri.helpers.ConjugationHandler
@@ -41,6 +43,7 @@ import be.scri.helpers.KeyboardLayoutHandler
 import be.scri.helpers.KeyboardStateManager
 import be.scri.helpers.LanguageMappingConstants.getLanguageAlias
 import be.scri.helpers.NativeSuggestionEngine
+import be.scri.helpers.NgramContextExtractor
 import be.scri.helpers.PreferencesHelper
 import be.scri.helpers.PreferencesHelper.getHoldKeyStyle
 import be.scri.helpers.PreferencesHelper.getIsEmojiSuggestionsEnabled
@@ -53,7 +56,9 @@ import be.scri.helpers.SHIFT_ON_PERMANENT
 import be.scri.helpers.SearchBarHelper
 import be.scri.helpers.SensitiveInputHelper
 import be.scri.helpers.ShiftHandler
+import be.scri.helpers.StripDecision
 import be.scri.helpers.SuggestionHandler
+import be.scri.helpers.TouchPointTracker
 import be.scri.helpers.clipboard.ClipboardHandler
 import be.scri.helpers.data.AutocompletionDataManager
 import be.scri.helpers.recordRecentEmoji
@@ -64,6 +69,7 @@ import be.scri.latin.utils.Log
 import be.scri.models.ScribeLanguage
 import be.scri.models.ScribeState
 import be.scri.views.KeyboardView
+import java.util.Locale
 
 @Suppress("TooManyFunctions", "LargeClass")
 abstract class GeneralKeyboardIME(
@@ -167,6 +173,8 @@ abstract class GeneralKeyboardIME(
         get() = dataHandler.autocompletionManager
 
     private lateinit var nativeSuggestionEngine: NativeSuggestionEngine
+    private val touchPointTracker = TouchPointTracker()
+    private val autocorrectUndoTracker = AutocorrectUndoTracker()
     override lateinit var suggestionHandler: SuggestionHandler
     override lateinit var autocompletionHandler: AutocompletionHandler
     internal lateinit var keyHandler: KeyHandler
@@ -292,6 +300,7 @@ abstract class GeneralKeyboardIME(
         const val COMMIT_TEXT_CURSOR_POSITION = 1
         internal const val CUSTOM_CURSOR = "│" // special tall cursor character
         const val TAG = "GeneralKeyboardIME"
+        private val COMMITTING_PUNCTUATION = setOf('.', ',', '!', '?', ';', ':')
     }
 
     // MARK: Lifecycle Methods
@@ -303,6 +312,7 @@ abstract class GeneralKeyboardIME(
         super.onCreate()
         dataHandler.initialize(this)
         nativeSuggestionEngine = NativeSuggestionEngine(this)
+        nativeSuggestionEngine.preloadDictionary(language)
         suggestionHandler = SuggestionHandler(this)
         autocompletionHandler = AutocompletionHandler(this)
         keyHandler = KeyHandler(this)
@@ -310,6 +320,9 @@ abstract class GeneralKeyboardIME(
     }
 
     override fun onDestroy() {
+        if (this::autocompletionHandler.isInitialized) {
+            autocompletionHandler.close()
+        }
         if (this::nativeSuggestionEngine.isInitialized) {
             nativeSuggestionEngine.close()
         }
@@ -327,6 +340,11 @@ abstract class GeneralKeyboardIME(
         val viewBinding = InputMethodViewBinding.inflate(layoutInflater)
         uiManager = KeyboardUIManager(viewBinding, this, this)
         keyboardView = uiManager.keyboardView
+        keyboardView?.onKeyboardLayoutChanged = { keyboard ->
+            if (this::nativeSuggestionEngine.isInitialized) {
+                nativeSuggestionEngine.updateKeyboardLayout(keyboard)
+            }
+        }
 
         // Initial keyboard setup.
         keyboard = KeyboardBase(this, getKeyboardLayoutXML(), enterKeyType, getKeyboardWidth())
@@ -507,6 +525,11 @@ abstract class GeneralKeyboardIME(
         suggestionHandler.clearAllSuggestionsAndHideButtonUI()
         // Cancel autocomplete lookups queued in the previous field.
         autocompletionHandler.clearAutocomplete()
+        touchPointTracker.clear()
+        autocorrectUndoTracker.resetField()
+        if (this::nativeSuggestionEngine.isInitialized) {
+            nativeSuggestionEngine.updateKeyboardLayout(keyboardView?.mKeyboard)
+        }
 
         moveToIdleState()
 
@@ -593,6 +616,10 @@ abstract class GeneralKeyboardIME(
         )
         val isFromOwnKeyEdit = skipNextSelectionSuggestionSync
         skipNextSelectionSuggestionSync = false
+        if (!isFromOwnKeyEdit) {
+            touchPointTracker.clear()
+            autocorrectUndoTracker.clearPendingUndo()
+        }
         if (currentState != ScribeState.IDLE || !this::uiManager.isInitialized) return
 
         val editorInfo = currentInputEditorInfo
@@ -750,6 +777,46 @@ abstract class GeneralKeyboardIME(
                 code !in KeyboardBase.SCRIBE_VIEW_KEYS
         if (currentState == ScribeState.IDLE && isTextEditKey) {
             skipNextSelectionSuggestionSync = true
+            when {
+                code == KeyboardBase.KEYCODE_DELETE -> {
+                    if (tryUndoLastAutoReplace()) {
+                        return
+                    }
+                    touchPointTracker.backspace()
+                }
+
+                code == KeyboardBase.KEYCODE_SPACE -> {
+                    autocorrectUndoTracker.clearPendingUndo()
+                    touchPointTracker.clear()
+                }
+
+                code == KeyboardBase.KEYCODE_ENTER -> {
+                    autocorrectUndoTracker.clearPendingUndo()
+                    touchPointTracker.clear()
+                }
+
+                code > 0 && code.toChar() in COMMITTING_PUNCTUATION -> {
+                    autocorrectUndoTracker.clearPendingUndo()
+                    touchPointTracker.clear()
+                    val trailing = code.toChar().toString()
+                    if (this::uiManager.isInitialized && suggestionUIHandler.tryApplyHighlightedForTrailing(trailing)) {
+                        return
+                    }
+                }
+
+                code > 0 && (code.toChar().isLetterOrDigit() || code.toChar() == '\'') -> {
+                    autocorrectUndoTracker.clearPendingUndo()
+                    touchPointTracker.record(
+                        keyboardView?.lastTouchX ?: -1,
+                        keyboardView?.lastTouchY ?: -1,
+                    )
+                }
+
+                code > 0 -> {
+                    autocorrectUndoTracker.clearPendingUndo()
+                    touchPointTracker.clear()
+                }
+            }
         }
         keyHandler.handleKey(code, language)
     }
@@ -1103,14 +1170,74 @@ abstract class GeneralKeyboardIME(
         // The native engine is preferred, but its suggestions can drift on longer words, so only
         // those that start with the typed word are kept. The lexicon is the fallback.
         if (this::nativeSuggestionEngine.isInitialized) {
+            val touchCoords = touchPointTracker.snapshotForWord(word) { cp -> nativeSuggestionEngine.getKeyCenter(cp) }
             val nativeCompletions =
                 nativeSuggestionEngine
-                    .getAutocompletions(language, word, previousWord, limit, dataHandler.profanity)
+                    .getAutocompletions(language, word, previousWord, limit, dataHandler.profanity, touchCoords)
                     .map { it.substringBefore("-") }
                     .filter { it.startsWith(word, ignoreCase = true) }
+                    .distinctBy { it.lowercase(Locale.ROOT) }
             if (nativeCompletions.isNotEmpty()) return nativeCompletions
         }
         return dataHandler.getAutocompletions(word, limit)
+    }
+
+    override fun decideAutocompleteStrip(word: String): StripDecision? {
+        if (!this::nativeSuggestionEngine.isInitialized || word.isBlank()) return null
+        val editorInfo = currentInputEditorInfo
+        val inputType = editorInfo?.inputType ?: InputType.TYPE_NULL
+        val imeOptions = editorInfo?.imeOptions ?: 0
+        val isSensitiveOrNoLearning =
+            isSensitiveInput ||
+                SensitiveInputHelper.isNoLearning(imeOptions) ||
+                SensitiveInputHelper.isNonProseInput(inputType)
+        if (isSensitiveOrNoLearning) return null
+
+        val ngramContext = NgramContextExtractor.extract(getText(), includeCurrentTokenAsPrevious = false)
+        val touchCoords = touchPointTracker.snapshotForWord(word) { cp -> nativeSuggestionEngine.getKeyCenter(cp) }
+        val candidates =
+            nativeSuggestionEngine.getRankedCandidates(
+                language = language,
+                prefix = word,
+                ngramContext = ngramContext,
+                touchCoordinates = touchCoords,
+                limit = 8,
+                profanity = dataHandler.profanity,
+            )
+        val isValid = nativeSuggestionEngine.isValidWord(language, word)
+        val enabled = PreferencesHelper.getEnableAutocorrect(applicationContext, language)
+
+        return AutocorrectPolicy.decideStrip(
+            language = language,
+            typedWord = word,
+            candidates = candidates,
+            isTypedValidWord = isValid,
+            isAutocorrectEnabled = enabled,
+            isSensitiveOrNoLearning = false,
+            restoredWords = autocorrectUndoTracker.suppressedWords(),
+        )
+    }
+
+    override fun recordAutoReplace(
+        originalWord: String,
+        replacement: String,
+        trailingText: String,
+    ) {
+        autocorrectUndoTracker.recordAutoReplace(originalWord, replacement, trailingText)
+    }
+
+    override fun suppressAutocorrectWord(word: String) {
+        autocorrectUndoTracker.suppressWord(word)
+    }
+
+    private fun tryUndoLastAutoReplace(): Boolean {
+        val entry = autocorrectUndoTracker.consumeUndoAndSuppress() ?: return false
+        val expected = entry.committedReplacement + entry.trailingText
+        val ic = currentInputConnection ?: return false
+        if (ic.getTextBeforeCursor(expected.length, 0)?.toString() != expected) return false
+        ic.deleteSurroundingText(expected.length, 0)
+        ic.commitText(entry.originalWord + entry.trailingText, 1)
+        return true
     }
 
     override fun isValidWord(word: String): Boolean {
@@ -1293,7 +1420,9 @@ abstract class GeneralKeyboardIME(
         if (this::nativeSuggestionEngine.isInitialized) {
             val nativeSuggestions = nativeSuggestionEngine.getNextWordSuggestions(language, lastWord, profanity = dataHandler.profanity)
             if (nativeSuggestions.isNotEmpty()) {
-                return nativeSuggestions.map { it.substringBefore("-") }
+                return nativeSuggestions
+                    .map { it.substringBefore("-") }
+                    .distinctBy { it.lowercase(Locale.ROOT) }
             }
         }
         return wordSuggestions[lastWord.lowercase()]?.map { it.substringBefore("-") }

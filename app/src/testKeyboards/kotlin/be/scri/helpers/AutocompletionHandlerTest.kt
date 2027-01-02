@@ -12,6 +12,7 @@ import io.mockk.verify
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.util.concurrent.Executor
 
 class AutocompletionHandlerTest {
     private lateinit var handler: Handler
@@ -24,7 +25,17 @@ class AutocompletionHandlerTest {
     fun setUp() {
         MockKAnnotations.init(this)
         handler = mockk<Handler>(relaxed = true)
-        autocompletionHandler = AutocompletionHandler(ime, handler)
+        every { handler.post(any()) } answers {
+            firstArg<Runnable>().run()
+            true
+        }
+        every { ime.decideAutocompleteStrip(any()) } returns null
+        autocompletionHandler =
+            AutocompletionHandler(
+                ime = ime,
+                handler = handler,
+                lookupExecutor = Executor { it.run() },
+            )
     }
 
     @Test
@@ -129,6 +140,30 @@ class AutocompletionHandlerTest {
         autocompletionHandler.processAutocomplete("second")
 
         verify(exactly = 1) { handler.removeCallbacks(any<Runnable>()) }
+    }
+
+    @Test
+    fun processAutocomplete_staleLookup_isDiscardedBySequenceNumber() {
+        val queued = mutableListOf<Runnable>()
+        val manualExecutor = Executor { queued.add(it) }
+        val delayedSlots = mutableListOf<Runnable>()
+        every { handler.postDelayed(capture(delayedSlots), any()) } returns true
+        every { ime.currentState } returns ScribeState.IDLE
+        every { ime.getAutocompletions("first", any(), any()) } returns listOf("firstly")
+        every { ime.getAutocompletions("second", any(), any()) } returns listOf("secondly")
+
+        val asyncHandler = AutocompletionHandler(ime, handler, lookupExecutor = manualExecutor)
+        asyncHandler.processAutocomplete("first")
+        delayedSlots[0].run() // enqueues "first" lookup on background executor
+
+        asyncHandler.processAutocomplete("second") // increments sequence number
+        delayedSlots[1].run() // enqueues "second" lookup on background executor
+
+        queued[0].run() // stale "first" lookup must be discarded
+        verify(exactly = 0) { ime.updateAutocompleteCompletions(listOf("firstly"), any()) }
+
+        queued[1].run() // current "second" lookup must apply
+        verify(exactly = 1) { ime.updateAutocompleteCompletions(listOf("secondly"), any()) }
     }
 
     @Test

@@ -555,6 +555,7 @@ class SuggestionUIHandler(
         setSuggestionButton(button, "\"$word\"")
         button.background = buildSuggestionBackground(word, isHighlighted = false)
         button.setOnClickListener {
+            ime.suppressAutocorrectWord(word)
             ime.getInputConnection()?.commitText(" ", 1)
             ime.suggestionHandler.processLinguisticSuggestions(word)
             ime.suggestionHandler.processWordSuggestions(word)
@@ -603,17 +604,26 @@ class SuggestionUIHandler(
      * space, and returns true. Otherwise (cursor moved, trailing space, stale state) does nothing
      * and returns false so the space key behaves normally.
      */
-    fun tryInsertHighlightedAutocompleteSuggestion(): Boolean {
+    fun tryInsertHighlightedAutocompleteSuggestion(): Boolean = tryApplyHighlightedForTrailing(" ")
+
+    /**
+     * If a different suggestion is highlighted and the text right before the cursor is still
+     * exactly the word it was computed for, replaces that word with the suggestion, appends
+     * [trailingText], records an undo entry, and returns true. Otherwise does nothing and
+     * returns false so normal key handling proceeds.
+     */
+    fun tryApplyHighlightedForTrailing(trailingText: String): Boolean {
         val suggestion = highlightedAutocompleteSuggestion ?: return false
         val typedWord = typedWordForHighlight
         highlightedAutocompleteSuggestion = null
-        if (typedWord.isEmpty()) return false
+        if (typedWord.isEmpty() || suggestion == typedWord) return false
 
         val ic = ime.getInputConnection() ?: return false
         if (ic.getTextBeforeCursor(typedWord.length, 0)?.toString() != typedWord) return false
 
         ic.deleteSurroundingText(typedWord.length, 0)
-        ic.commitText("$suggestion ", 1)
+        ic.commitText("$suggestion$trailingText", 1)
+        ime.recordAutoReplace(typedWord, suggestion, trailingText)
         ime.moveToIdleState()
         return true
     }

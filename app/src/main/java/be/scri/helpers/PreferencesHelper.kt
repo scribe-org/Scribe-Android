@@ -31,6 +31,7 @@ object PreferencesHelper {
     private const val INCREASE_TEXT_SIZE = "increase_text_size"
     private const val REGULARLY_CHECK_FOR_DATA_UPDATES = "regularly_check_for_data_updates"
     private const val LAST_NOTIFIED_DATA_UPDATE_PREFIX = "last_notified_data_update_"
+    private const val ENABLE_AUTOCORRECT = "enable_autocorrect"
     const val CLIPBOARD_ENABLED = "clipboard_enabled"
     const val CLIPBOARD_DEFAULTS_SEEDED = "clipboard_defaults_seeded"
 
@@ -872,6 +873,29 @@ object PreferencesHelper {
         val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
         val defaultScale = getFloatingScale(context, language)
         return sharedPref.getFloat(getLanguageSpecificPreferenceKey(FLOATING_SCALE_Y, language), defaultScale)
+    }
+
+    /**
+     * Enables or disables automatic spacebar/punctuation correction for [language].
+     */
+    fun setEnableAutocorrect(
+        context: Context,
+        language: String,
+        enabled: Boolean,
+    ) {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        sharedPref.edit { putBoolean(getLanguageSpecificPreferenceKey(ENABLE_AUTOCORRECT, language), enabled) }
+    }
+
+    /**
+     * Returns whether automatic spacebar/punctuation correction is enabled for [language].
+     */
+    fun getEnableAutocorrect(
+        context: Context,
+        language: String,
+    ): Boolean {
+        val sharedPref = context.getSharedPreferences(SCRIBE_PREFS, Context.MODE_PRIVATE)
+        return sharedPref.getBoolean(getLanguageSpecificPreferenceKey(ENABLE_AUTOCORRECT, language), true)
     }
 
     fun updateKeyboardIndex(
