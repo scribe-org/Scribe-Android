@@ -138,6 +138,42 @@ class ShiftHandlerTest {
     }
 
     @Test
+    fun shouldCapitalizeEmptyField_plainTextOrSentenceField_returnsTrue() {
+        assertTrue(ShiftHandler.shouldCapitalizeEmptyField(InputType.TYPE_CLASS_TEXT))
+        assertTrue(
+            ShiftHandler.shouldCapitalizeEmptyField(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES),
+        )
+        assertTrue(
+            ShiftHandler.shouldCapitalizeEmptyField(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PERSON_NAME),
+        )
+        assertTrue(ShiftHandler.shouldCapitalizeEmptyField(InputType.TYPE_NULL))
+    }
+
+    @Test
+    fun shouldCapitalizeEmptyField_emailUrlOrPasswordField_returnsFalse() {
+        val lowercaseVariations =
+            listOf(
+                InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+                InputType.TYPE_TEXT_VARIATION_URI,
+                InputType.TYPE_TEXT_VARIATION_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+                InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            )
+
+        lowercaseVariations.forEach { variation ->
+            assertFalse(ShiftHandler.shouldCapitalizeEmptyField(InputType.TYPE_CLASS_TEXT or variation))
+        }
+    }
+
+    @Test
+    fun shouldCapitalizeEmptyField_emailFieldWithCapFlag_returnsTrue() {
+        val emailType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+
+        assertTrue(ShiftHandler.shouldCapitalizeEmptyField(emailType or InputType.TYPE_TEXT_FLAG_CAP_WORDS))
+    }
+
+    @Test
     fun syncAutoCapitalization_afterSentenceEnd_setsShiftOnOneChar() {
         every { ime.keyboardMode } returns 0
         every { ime.keyboard } returns keyboard
