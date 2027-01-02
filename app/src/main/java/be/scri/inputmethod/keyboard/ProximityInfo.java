@@ -52,17 +52,40 @@ public class ProximityInfo {
         );
     }
 
-    public long getNativeProximityInfo() {
+    public ProximityInfo(int displayWidth, int displayHeight,
+            int gridWidth, int gridHeight, int mostCommonKeyWidth, int mostCommonKeyHeight,
+            int[] proximityCharsArray, int keyCount, int[] keyXCoordinates, int[] keyYCoordinates,
+            int[] keyWidths, int[] keyHeights, int[] keyCharCodes, float[] sweetSpotCenterXs,
+            float[] sweetSpotCenterYs, float[] sweetSpotRadii) {
+        mNativeProximityInfo = setProximityInfoNative(
+                displayWidth, displayHeight,
+                gridWidth, gridHeight,
+                mostCommonKeyWidth, mostCommonKeyHeight,
+                proximityCharsArray,
+                keyCount,
+                keyXCoordinates, keyYCoordinates,
+                keyWidths, keyHeights,
+                keyCharCodes,
+                sweetSpotCenterXs, sweetSpotCenterYs,
+                sweetSpotRadii
+        );
+    }
+
+    public synchronized long getNativeProximityInfo() {
         return mNativeProximityInfo;
+    }
+
+    public synchronized void release() {
+        if (mNativeProximityInfo != 0) {
+            releaseProximityInfoNative(mNativeProximityInfo);
+            mNativeProximityInfo = 0;
+        }
     }
 
     @Override
     protected void finalize() throws Throwable {
         try {
-            if (mNativeProximityInfo != 0) {
-                releaseProximityInfoNative(mNativeProximityInfo);
-                mNativeProximityInfo = 0;
-            }
+            release();
         } finally {
             super.finalize();
         }

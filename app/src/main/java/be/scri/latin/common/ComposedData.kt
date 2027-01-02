@@ -44,7 +44,12 @@ class ComposedData(
     }
 
     companion object {
-        fun createForWord(word: String): ComposedData {
+        fun createForWord(word: String): ComposedData = createForWord(word, null)
+
+        fun createForWord(
+            word: String,
+            touchCoordinates: List<Pair<Int, Int>>?,
+        ): ComposedData {
             val codePoints = StringUtils.toCodePointArray(word)
             val coordinates =
                 CoordinateUtils.newCoordinateArray(
@@ -54,7 +59,10 @@ class ComposedData(
                 )
             val pointers = InputPointers(codePoints.size).apply {
                 for (i in codePoints.indices) {
-                    addPointer(CoordinateUtils.xFromArray(coordinates, i), CoordinateUtils.yFromArray(coordinates, i), 0, 0)
+                    val point = touchCoordinates?.getOrNull(i)
+                    val x = point?.first ?: CoordinateUtils.xFromArray(coordinates, i)
+                    val y = point?.second ?: CoordinateUtils.yFromArray(coordinates, i)
+                    addPointer(x, y, 0, 0)
                 }
             }
             return ComposedData(pointers, false, word)

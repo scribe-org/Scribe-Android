@@ -152,6 +152,11 @@ class KeyboardView
         }
 
         var mKeyboard: KeyboardBase? = null
+        var onKeyboardLayoutChanged: ((KeyboardBase) -> Unit)? = null
+
+        @Volatile var lastTouchX: Int = -1
+
+        @Volatile var lastTouchY: Int = -1
         private var mCurrentKeyIndex: Int = NOT_A_KEY
 
         private var mLabelTextSize = 0
@@ -721,6 +726,7 @@ class KeyboardView
             // Switching to a different keyboard should abort any pending keys so that the key up
             // doesn't get delivered to the old or new keyboard.
             mAbortKey = true // until the next ACTION_DOWN
+            onKeyboardLayoutChanged?.invoke(keyboard)
         }
 
         /** Sets the top row above the keyboard containing Scribe command buttons **/
@@ -1286,6 +1292,8 @@ class KeyboardView
         ) {
             if (index != NOT_A_KEY && index < mKeys.size) {
                 val key = mKeys[index]
+                lastTouchX = x
+                lastTouchY = y
                 getPressedKeyIndex(x, y)
                 mOnKeyboardActionListener?.onKey(key.code)
                 mLastTapTime = eventTime
