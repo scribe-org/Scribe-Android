@@ -510,8 +510,8 @@ private fun getLayoutListData(settings: LayoutSettings): List<ScribeItem> {
 
     list.add(
         ScribeItem.SwitchItem(
-            title = R.string.settings_keyboard_layout_number_row,
-            desc = R.string.settings_keyboard_layout_number_row_description,
+            title = R.string.i18n_app_settings_keyboard_layout_number_keys_on_abc,
+            desc = R.string.i18n_app_settings_keyboard_layout_number_keys_on_abc_caption,
             state = settings.toggleShowNumberRowState,
             onToggle = settings.onToggleShowNumberRow,
         ),

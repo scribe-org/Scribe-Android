@@ -239,6 +239,8 @@
     <string name="i18n.app.settings.keyboard.layout.default_layout_description">Select a keyboard layout that suits your typing preference and language needs.</string>
     <string name="i18n.app.settings.keyboard.layout.disable_accent_characters">Disable accent characters</string>
     <string name="i18n.app.settings.keyboard.layout.disable_accent_characters_description">Remove accented letter keys on the primary keyboard layout.</string>
+    <string name="i18n.app.settings.keyboard.layout.number_keys_on_abc">Include number keys on ABC</string>
+    <string name="i18n.app.settings.keyboard.layout.number_keys_on_abc.caption">Include a dedicated row of number keys above the main keyboard.</string>
     <string name="i18n.app.settings.keyboard.layout.period_and_comma">Period and comma on ABC</string>
     <string name="i18n.app.settings.keyboard.layout.period_and_comma_description">Include period and comma keys on the main keyboard for convenient typing.</string>
     <string name="i18n.app.settings.keyboard.layout.title">Layout</string>
