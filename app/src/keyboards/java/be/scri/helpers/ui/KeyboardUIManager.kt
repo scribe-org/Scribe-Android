@@ -1263,7 +1263,10 @@ class KeyboardUIManager(
         language: String,
     ) {
         val recentEmojiChars = getRecentEmojis(context)
-        val recentEmojiData = recentEmojiChars.mapNotNull { char -> emojis.find { it.emoji == char } }
+        val recentEmojiData =
+            recentEmojiChars
+                .mapNotNull { char -> emojis.find { it.emoji == char || char in it.variants } }
+                .distinctBy { it.emoji }
 
         val emojiCategories = prepareEmojiCategories(emojis)
         val categoriesWithRecents =
@@ -1291,8 +1294,13 @@ class KeyboardUIManager(
 
         binding.emojisList.layoutManager = emojiLayoutManager
         binding.emojisList.adapter =
-            EmojiAdapter(context, emojiItems, categoryHeaders) { emojiData ->
-                listener.onEmojiSelected(emojiData.emoji, replaceKeyword = false)
+            EmojiAdapter(
+                context = context,
+                items = emojiItems,
+                categoryHeaders = categoryHeaders,
+                isDarkMode = getIsDarkModeOrNot(context),
+            ) { _, selectedEmoji ->
+                listener.onEmojiSelected(selectedEmoji, replaceKeyword = false)
             }
 
         setupEmojiCategoryStrip(categoriesWithRecents, emojiItems, emojiLayoutManager)

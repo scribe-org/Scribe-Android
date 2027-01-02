@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/emoji_value"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="@dimen/emoji_item_size"
-    android:layout_height="@dimen/emoji_item_size"
-    android:gravity="center"
-    android:textSize="24sp"
-    android:padding="4dp" />
+    android:layout_height="@dimen/emoji_item_size">
+
+    <TextView
+        android:id="@+id/emoji_value"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:padding="4dp"
+        android:textSize="24sp" />
+
+    <ImageView
+        android:id="@+id/emoji_variant_indicator"
+        android:layout_width="6dp"
+        android:layout_height="6dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="4dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_emoji_variant_indicator"
+        android:visibility="gone" />
+</FrameLayout>
