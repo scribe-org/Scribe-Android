@@ -235,7 +235,7 @@ fun ScribeApp(
                                         HintDialog(
                                             pagerState = pagerState,
                                             currentPageIndex = page,
-                                            sharedPrefsKey = "hint_shown_conjugate",
+                                            sharedPrefsKey = "hint_shown_main",
                                             hintMessageResId = R.string.i18n_app_conjugate_app_hint_tooltip,
                                             isHintChanged = isHintChanged[page] == true,
                                             onDismiss = { onDismiss(it) },
