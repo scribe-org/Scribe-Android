@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    tools:layout_height="220dp"
     android:orientation="horizontal"
     android:background="@android:color/transparent"
     android:padding="8dp">
@@ -23,53 +25,29 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <Button
+        <include
             android:id="@+id/conjugate_btn_1"
+            layout="@layout/conjugate_grid_button"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/rounded_all_corners"
-            android:layout_margin="4dp"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="8sp"
-            app:autoSizeMaxTextSize="18sp"
-            app:autoSizeStepGranularity="1sp"
-            android:maxLines="3"
-            android:ellipsize="end" />
+            android:layout_margin="4dp" />
 
-        <Button
+        <include
             android:id="@+id/conjugate_btn_2"
+            layout="@layout/conjugate_grid_button"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/rounded_all_corners"
-            android:layout_margin="4dp"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="8sp"
-            app:autoSizeMaxTextSize="18sp"
-            app:autoSizeStepGranularity="1sp"
-            android:maxLines="3"
-            android:ellipsize="end" />
+            android:layout_margin="4dp" />
 
-        <Button
+        <include
             android:id="@+id/conjugate_btn_3"
+            layout="@layout/conjugate_grid_button"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="@drawable/rounded_all_corners"
-            android:layout_margin="4dp"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="8sp"
-            app:autoSizeMaxTextSize="18sp"
-            app:autoSizeStepGranularity="1sp"
-            android:maxLines="3"
-            android:ellipsize="end" />
+            android:layout_margin="4dp" />
 
     </LinearLayout>
 
@@ -84,4 +62,3 @@
         android:textStyle="bold" />
 
 </LinearLayout>
-

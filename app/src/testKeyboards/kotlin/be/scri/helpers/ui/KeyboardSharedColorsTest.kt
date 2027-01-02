@@ -4,12 +4,10 @@ package be.scri.helpers.ui
 
 import android.content.Context
 import android.graphics.drawable.ColorDrawable
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import be.scri.R
 import be.scri.databinding.InputMethodViewBinding
@@ -303,18 +301,25 @@ class KeyboardSharedColorsTest {
     private fun View.backgroundColor(): Int = (background as ColorDrawable).color
 
     private fun View.labelColor(label: String): Int {
-        val button = findButtonStartingWith(label)
-        assertNotNull("No conjugation button starts with $label", button)
-        val text = button!!.text as Spanned
-        val span = text.getSpans(0, label.length, ForegroundColorSpan::class.java).single()
-        return span.foregroundColor
+        val container = findContainerStartingWith(label)
+        assertNotNull("No conjugation button starts with $label", container)
+        val labelTv = container!!.findViewById<TextView>(R.id.btn_label)
+        assertNotNull("No label TextView found", labelTv)
+        return labelTv!!.currentTextColor
     }
 
-    private fun View.findButtonStartingWith(label: String): Button? {
-        if (this is Button && text is Spanned && text.startsWith(label)) return this
+    private fun View.findContainerStartingWith(label: String): View? {
+        val btnIds = listOf(R.id.conjugate_btn_1, R.id.conjugate_btn_2, R.id.conjugate_btn_3, R.id.conjugate_btn_4, R.id.conjugate_btn_5, R.id.conjugate_btn_6)
+        for (id in btnIds) {
+            val container = findViewById<View>(id)
+            val labelTv = container?.findViewById<TextView>(R.id.btn_label)
+            if (labelTv != null && labelTv.text.toString().startsWith(label)) {
+                return container
+            }
+        }
         if (this is ViewGroup) {
             for (i in 0 until childCount) {
-                getChildAt(i).findButtonStartingWith(label)?.let { return it }
+                getChildAt(i).findContainerStartingWith(label)?.let { return it }
             }
         }
         return null
