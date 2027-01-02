@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupWindow
@@ -136,6 +137,12 @@ class EmojiAdapter(
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 setPadding(paddingPx, paddingPx, paddingPx, paddingPx)
+            }
+
+        val scrollView =
+            HorizontalScrollView(context).apply {
+                isHorizontalScrollBarEnabled = true
+                clipToOutline = true
                 background =
                     GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
@@ -143,12 +150,19 @@ class EmojiAdapter(
                         setColor(bgColor)
                     }
                 elevation = POPUP_ELEVATION_DP * density
+                addView(
+                    container,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
             }
 
         val allVariants = listOf(emojiData.emoji) + emojiData.variants
         val popup =
             PopupWindow(
-                container,
+                scrollView,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 true,
@@ -192,13 +206,20 @@ class EmojiAdapter(
         // Use window coordinates: inside an InputMethodService, PopupWindow positions relative
         // to the IME window rather than the full screen.
         anchor.getLocationInWindow(location)
-        val screenWidth = context.resources.displayMetrics.widthPixels
+        val availableWindowWidth =
+            anchor.rootView?.width?.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
         val edgeMarginPx = (POPUP_EDGE_MARGIN_DP * density).toInt()
-        val popupWidth = container.measuredWidth
+        val maxAvailableWidth = (availableWindowWidth - 2 * edgeMarginPx).coerceAtLeast(cellSizePx + 2 * paddingPx)
+        val popupWidth = container.measuredWidth.coerceAtMost(maxAvailableWidth)
         val popupHeight = container.measuredHeight
+        popup.width = popupWidth
 
         val desiredX = location[0] + (anchor.width - popupWidth) / 2
-        val clampedX = desiredX.coerceIn(edgeMarginPx, (screenWidth - popupWidth - edgeMarginPx).coerceAtLeast(edgeMarginPx))
+        val clampedX =
+            desiredX.coerceIn(
+                edgeMarginPx,
+                (availableWindowWidth - popupWidth - edgeMarginPx).coerceAtLeast(edgeMarginPx),
+            )
         val desiredY = location[1] - popupHeight - (POPUP_VERTICAL_OFFSET_DP * density).toInt()
 
         activeVariantPopup = popup
