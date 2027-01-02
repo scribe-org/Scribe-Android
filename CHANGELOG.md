@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Scribe-Android v1.X.Y
 
+### ✨ New Features
+
+- Language data downloads now run in the background via WorkManager with a `dataSync` foreground notification and quiet completion/failure notifications, so downloads continue across app switches and process restarts ([#844](https://github.com/scribe-org/Scribe-Android/issues/844)).
+
 ### 🐛 Bug Fixes
 
 - Currency key now inserts into the active command bar during Translate, Conjugate, and Plural instead of the host text field ([#962](https://github.com/scribe-org/Scribe-Android/issues/962)).

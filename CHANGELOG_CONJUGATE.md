@@ -15,6 +15,10 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ## [Upcoming] Conjugate-Android v1.X.Y
 
+### ✨ New Features
+
+- Verb data downloads now run in the background via WorkManager with a `dataSync` foreground notification and quiet completion/failure notifications, so downloads continue across app switches and process restarts ([#844](https://github.com/scribe-org/Scribe-Android/issues/844)).
+
 ### 🐛 Bug Fixes
 
 - Unified the Conjugate tab hint preference key with `hint_shown_main` (removing `hint_shown_conjugate`) so tapping **Reset app hints** in Conjugate-Android persists across app restarts ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).

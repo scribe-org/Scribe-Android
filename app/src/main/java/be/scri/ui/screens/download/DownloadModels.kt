@@ -2,27 +2,26 @@
 
 package be.scri.ui.screens.download
 
-import android.app.Application
 import androidx.annotation.StringRes
-import be.scri.data.model.DataResponse
+import be.scri.helpers.dataupdate.DataDownloadTarget
 
 /**
  * Configuration describing a specific language data download target (general or conjugate).
  */
 data class DownloadViewModelConfig(
-    val prefsName: String,
-    val lastUpdatePrefix: String,
+    val target: DataDownloadTarget,
+    val prefsName: String = target.prefsName,
+    val lastUpdatePrefix: String = target.lastUpdatePrefix,
     @StringRes
-    val alreadyUpToDateResId: Int,
+    val alreadyUpToDateResId: Int = target.alreadyUpToDateResId,
     @StringRes
-    val downloadSuccessResId: Int,
-    val primaryDbSuffix: String,
+    val downloadSuccessResId: Int = target.downloadSuccessResId,
+    val primaryDbSuffix: String = target.primaryDbSuffix,
     /** Suffix of the companion database; only checked to decide whether the shared contract file can be deleted. */
-    val secondaryDbSuffix: String,
-    val logTag: String,
+    val secondaryDbSuffix: String = target.secondaryDbSuffix,
+    val logTag: String = target.logTag,
     /** Table names to consider when checking for updates; `null` means every table counts towards updates. */
-    val dataTables: Set<String>? = null,
-    val syncDatabase: (Application, String, DataResponse) -> Unit,
+    val dataTables: Set<String>? = target.dataTables,
 )
 
 /**

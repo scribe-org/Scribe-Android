@@ -5,6 +5,7 @@ package be.scri.ui.screens.download
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.work.WorkInfo
 import be.scri.R
 import be.scri.data.model.DataVersionResponse
 import be.scri.data.remote.ApiService
@@ -12,6 +13,8 @@ import be.scri.data.remote.RetrofitClient
 import be.scri.helpers.NetworkMonitor
 import be.scri.helpers.dataupdate.CONJUGATE_DOWNLOAD_PREFS_NAME
 import be.scri.helpers.dataupdate.CONJUGATE_LAST_UPDATE_PREFIX
+import be.scri.helpers.dataupdate.DataDownloadTarget
+import be.scri.helpers.dataupdate.DataDownloadWorkSnapshot
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -22,8 +25,6 @@ import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -43,7 +44,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -53,8 +54,9 @@ class ConjugateDataDownloadViewModelTest {
     private lateinit var application: Application
     private lateinit var sharedPreferences: SharedPreferences
     private lateinit var sharedPreferencesEditor: SharedPreferences.Editor
+    private lateinit var workClient: FakeDataDownloadWorkClient
 
-    private fun createViewModel() = ConjugateDataDownloadViewModel(application).apply { retryDelaysMillis = emptyList() }
+    private fun createViewModel() = ConjugateDataDownloadViewModel(application, workClient)
 
     @Before
     fun setUp() {
@@ -62,6 +64,7 @@ class ConjugateDataDownloadViewModelTest {
         application = mockk(relaxed = true)
         sharedPreferences = mockk(relaxed = true)
         sharedPreferencesEditor = mockk(relaxed = true)
+        workClient = FakeDataDownloadWorkClient()
 
         every {
             application.getSharedPreferences(CONJUGATE_DOWNLOAD_PREFS_NAME, Context.MODE_PRIVATE)
@@ -75,6 +78,12 @@ class ConjugateDataDownloadViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun hasSingleArgApplicationConstructorForViewModelFactory() {
+        val constructor = ConjugateDataDownloadViewModel::class.java.getConstructor(Application::class.java)
+        assertEquals(1, constructor.parameterCount)
     }
 
     @Test
@@ -117,29 +126,17 @@ class ConjugateDataDownloadViewModelTest {
         }
 
     @Test
-    fun deleteLanguageData_whenDownloadIsRunning_cancelsDownloadAndDeletesData() =
+    fun deleteLanguageData_whenDownloadIsRunning_cancelsUniqueWorkAndDeletesData() =
         runTest(testDispatcher) {
             every { sharedPreferences.getString("last_conjugate_update_de", null) } returns "2026-01-01"
 
             val viewModel = createViewModel()
             viewModel.initializeStates(listOf("german"))
 
-            var downloadFinallyExecuted = false
-            val runningJob =
-                launch {
-                    try {
-                        kotlinx.coroutines.awaitCancellation()
-                    } finally {
-                        downloadFinallyExecuted = true
-                    }
-                }
-            viewModel.downloadJobs["german"] = runningJob
-
             viewModel.deleteLanguageData("german", testDispatcher)
             advanceUntilIdle()
 
-            assertTrue(runningJob.isCancelled)
-            assertTrue(downloadFinallyExecuted)
+            assertEquals(listOf(DataDownloadTarget.CONJUGATE to "de"), workClient.cancelledTargets)
             verify { application.deleteDatabase("DEConjugateData.sqlite") }
             verify { sharedPreferencesEditor.remove("last_conjugate_update_de") }
             assertEquals(DownloadState.Ready, viewModel.downloadStates["german"])
@@ -193,7 +190,7 @@ class ConjugateDataDownloadViewModelTest {
                 assertEquals(DownloadState.Downloading, viewModel.downloadStates["french"])
                 assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
                 assertEquals(DownloadState.Ready, viewModel.downloadStates["english"])
-                viewModel.downloadJobs["french"]?.cancel()
+                assertEquals(listOf("french"), workClient.enqueuedRequests.map { it.languageKey })
             } finally {
                 unmockkObject(NetworkMonitor)
             }
@@ -259,7 +256,7 @@ class ConjugateDataDownloadViewModelTest {
 
                 assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
                 assertEquals(CheckUpdateState.Idle, viewModel.checkUpdateState.value)
-                viewModel.downloadJobs["german"]?.cancel()
+                assertEquals(listOf("german"), workClient.enqueuedRequests.map { it.languageKey })
             } finally {
                 unmockkObject(NetworkMonitor)
             }
@@ -269,17 +266,9 @@ class ConjugateDataDownloadViewModelTest {
     fun handleDownloadAction_whenUpdateFails_keepsUpdateStateSoUpdateAllRetries() =
         runTest(testDispatcher) {
             mockkObject(NetworkMonitor)
-            mockkObject(RetrofitClient)
             try {
-                val apiService = mockk<ApiService>()
                 every { NetworkMonitor.isOnline(any()) } returns true
-                every { RetrofitClient.apiService } returns apiService
                 every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null) } returns "2026-01-01"
-                every {
-                    application.getString(R.string.i18n_app_download_error_network)
-                } returns "Network error: {error}"
-                coEvery { apiService.getDataVersion("de") } throws IOException("No version")
-                coEvery { apiService.getData("de") } throws IOException("Network down")
 
                 val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Update
@@ -290,20 +279,37 @@ class ConjugateDataDownloadViewModelTest {
                     }
 
                 viewModel.handleDownloadAllLanguages()
-                viewModel.downloadJobs["german"]?.join()
+                runCurrent()
+                val workId = UUID.randomUUID()
+                workClient.emit(
+                    listOf(
+                        DataDownloadWorkSnapshot(
+                            id = workId,
+                            languageKey = "german",
+                            state = WorkInfo.State.RUNNING,
+                            message = null,
+                            fallbackState = DownloadState.Update,
+                        ),
+                    ),
+                )
+                runCurrent()
+                workClient.emitResult(
+                    id = workId,
+                    languageKey = "german",
+                    succeeded = false,
+                    message = "Network error: Network down",
+                    fallbackState = DownloadState.Update,
+                )
                 runCurrent()
                 toastCollector.cancel()
 
                 assertEquals(DownloadState.Update, viewModel.downloadStates["german"])
                 assertTrue(toasts.contains("Network error: Network down"))
 
-                val downloadGate = CompletableDeferred<be.scri.data.model.DataResponse>()
-                coEvery { apiService.getData("de") } coAnswers { downloadGate.await() }
                 viewModel.handleDownloadAllLanguages()
                 assertEquals(DownloadState.Downloading, viewModel.downloadStates["german"])
-                viewModel.downloadJobs["german"]?.cancelAndJoin()
+                assertEquals(2, workClient.enqueuedRequests.size)
             } finally {
-                unmockkObject(RetrofitClient)
                 unmockkObject(NetworkMonitor)
             }
         }
@@ -328,7 +334,6 @@ class ConjugateDataDownloadViewModelTest {
                 coEvery { apiService.getDataVersion("de") } returns
                     DataVersionResponse("de", mapOf("verbs_last_modified" to "2026-01-01"))
                 coEvery { apiService.getDataVersion("fr") } coAnswers { manualCheckGate.await() }
-                coEvery { apiService.getData("fr") } coAnswers { awaitCancellation() }
 
                 val viewModel = createViewModel()
                 viewModel.downloadStates["german"] = DownloadState.Completed
@@ -352,7 +357,7 @@ class ConjugateDataDownloadViewModelTest {
                 assertEquals(CheckUpdateState.Done, viewModel.checkUpdateState.value)
                 assertEquals(DownloadState.Downloading, viewModel.downloadStates["french"])
                 assertEquals(DownloadState.Completed, viewModel.downloadStates["german"])
-                viewModel.downloadJobs["french"]?.cancelAndJoin()
+                assertEquals(listOf("french"), workClient.enqueuedRequests.map { it.languageKey })
             } finally {
                 unmockkObject(RetrofitClient)
                 unmockkObject(NetworkMonitor)
@@ -445,51 +450,47 @@ class ConjugateDataDownloadViewModelTest {
         timestamp: String?,
         retryState: DownloadState,
     ) = runTest(testDispatcher) {
-        val api = mockk<ApiService>()
-        val requests = AtomicInteger()
-        val firstRequestStarted = CompletableDeferred<Unit>()
-        val failReplacement = CompletableDeferred<Unit>()
-        mockkObject(NetworkMonitor, RetrofitClient)
+        mockkObject(NetworkMonitor)
         try {
             every { NetworkMonitor.isOnline(application) } returns true
-            every { RetrofitClient.apiService } returns api
             every { sharedPreferences.getString("${CONJUGATE_LAST_UPDATE_PREFIX}de", null) } returns timestamp
-            every { application.getString(R.string.i18n_app_download_error_network) } returns "Network error: {error}"
-            coEvery { api.getDataVersion("de") } throws IOException("No version")
-            coEvery { api.getData("de") } coAnswers {
-                when (requests.incrementAndGet()) {
-                    1 -> {
-                        firstRequestStarted.complete(Unit)
-                        awaitCancellation()
-                    }
-
-                    2 -> {
-                        failReplacement.await()
-                        throw IOException("Replacement failed")
-                    }
-
-                    else -> {
-                        throw IOException("Retry reached API")
-                    }
-                }
-            }
             val vm = createViewModel()
             vm.downloadStates["german"] = retryState
             vm.handleDownloadAction("german")
-            firstRequestStarted.await()
             assertEquals(DownloadState.Downloading, vm.downloadStates["german"])
 
             vm.handleDownloadAction("german", forceDownload = true)
-            val replacement = checkNotNull(vm.downloadJobs["german"])
-            failReplacement.complete(Unit)
-            replacement.join()
+            val replacementRequest = workClient.enqueuedRequests.last()
+            assertTrue(replacementRequest.forceDownload)
+            assertEquals(retryState, replacementRequest.fallbackState)
+
+            val replacementId = UUID.randomUUID()
+            workClient.emit(
+                listOf(
+                    DataDownloadWorkSnapshot(
+                        id = replacementId,
+                        languageKey = "german",
+                        state = WorkInfo.State.RUNNING,
+                        message = null,
+                        fallbackState = retryState,
+                    ),
+                ),
+            )
+            runCurrent()
+            workClient.emitResult(
+                id = replacementId,
+                languageKey = "german",
+                succeeded = false,
+                message = "Replacement failed",
+                fallbackState = retryState,
+            )
+            runCurrent()
             assertEquals(retryState, vm.downloadStates["german"])
 
             vm.handleDownloadAction("german")
-            vm.downloadJobs["german"]?.join()
-            coVerify(exactly = 3) { api.getData("de") }
+            assertEquals(3, workClient.enqueuedRequests.size)
         } finally {
-            unmockkObject(RetrofitClient, NetworkMonitor)
+            unmockkObject(NetworkMonitor)
         }
     }
 }
