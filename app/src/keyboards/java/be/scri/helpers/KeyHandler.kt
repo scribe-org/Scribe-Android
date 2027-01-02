@@ -230,10 +230,17 @@ class KeyHandler(
 
     /**
      * Handles the currency symbol key press. It inserts the user's selected currency symbol for the
-     * current language into the active command bar, or into the host input field when idle.
+     * active layout language (translation source language while translating, otherwise target language)
+     * into the active command bar, or into the host input field when idle.
      */
     private fun handleCurrencyKey(language: String) {
-        val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, language)
+        val currencyLanguage =
+            if (ime.currentState == ScribeState.TRANSLATE) {
+                PreferencesHelper.getTranslationSourceLanguage(ime.imeContext, language)
+            } else {
+                language
+            }
+        val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, currencyLanguage)
         if (isCommandBarActive()) {
             ime.uiManager.appendCommandBarText(currencySymbol)
             suggestionHandler.clearAllSuggestionsAndHideButtonUI()

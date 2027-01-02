@@ -29,6 +29,7 @@ class KeyHandlerTest {
         every { ime.getInputConnection() } returns inputConnection
         every { ime.currentState } returns ScribeState.IDLE
         every { ime.language } returns "English"
+        every { ime.getActiveLayoutLanguage() } answers { callOriginal() }
         keyHandler = KeyHandler(ime)
     }
 
@@ -128,5 +129,22 @@ class KeyHandlerTest {
         keyHandler.handleKey(KeyboardBase.KEYCODE_ENTER, "English")
 
         verify { ime.handleKeycodeEnter() }
+    }
+
+    @Test
+    fun handleKey_currencyKeyInTranslate_appendsSourceLanguageCurrencyToCommandBar() {
+        val uiManager = mockk<be.scri.helpers.ui.KeyboardUIManager>(relaxed = true)
+        mockkObject(PreferencesHelper)
+        every { ime.currentState } returns ScribeState.TRANSLATE
+        every { ime.language } returns "German"
+        every { ime.uiManager } returns uiManager
+        every { PreferencesHelper.getTranslationSourceLanguage(any(), "German") } returns "English"
+        every { PreferencesHelper.getDefaultCurrencySymbol(any(), "English") } returns "$"
+        every { PreferencesHelper.getDefaultCurrencySymbol(any(), "German") } returns "€"
+
+        keyHandler.handleKey(KeyboardBase.CODE_CURRENCY, "German")
+
+        verify { uiManager.appendCommandBarText("$") }
+        verify(exactly = 0) { uiManager.appendCommandBarText("€") }
     }
 }

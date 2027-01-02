@@ -71,7 +71,7 @@ class ShiftHandler(
 
             // Handle switching back to the primary number and symbols layout when on secondary.
             if (keyboardXml == R.xml.keys_symbols) {
-                ime.uiManager.setupCurrencySymbol(ime.language)
+                ime.uiManager.setupCurrencySymbol(ime.getActiveLayoutLanguage())
             }
         }
     }
@@ -94,7 +94,7 @@ class ShiftHandler(
                 ime.getPrimarySymbolKeyboardLayoutXML()
             } else {
                 ime.keyboardMode = ime.keyboardLetters
-                ime.getKeyboardLayoutXML()
+                ime.getActiveLetterKeyboardLayoutXML()
             }
         ime.keyboard =
             keyboardFactory(context, keyboardXml, ime.enterKeyType, ime.getKeyboardWidth())
@@ -114,7 +114,7 @@ class ShiftHandler(
         }
         keyboardView?.invalidateAllKeys()
         if (keyboardXml == R.xml.keys_symbols) {
-            ime.uiManager.setupCurrencySymbol(ime.language)
+            ime.uiManager.setupCurrencySymbol(ime.getActiveLayoutLanguage())
         }
     }
 

@@ -717,7 +717,7 @@ abstract class GeneralKeyboardIME(
     override fun onActionUp() {
         if (switchToLetters) {
             keyboardMode = keyboardLetters
-            keyboard = KeyboardBase(this, getKeyboardLayoutXML(), enterKeyType, getKeyboardWidth())
+            keyboard = KeyboardBase(this, getActiveLetterKeyboardLayoutXML(), enterKeyType, getKeyboardWidth())
             val editorInfo = currentInputEditorInfo
             val inputConnection = currentInputConnection
             if (editorInfo != null && editorInfo.inputType != InputType.TYPE_NULL && keyboard?.mShiftState != SHIFT_ON_PERMANENT) {
@@ -836,6 +836,7 @@ abstract class GeneralKeyboardIME(
      * Transitions the keyboard to the `IDLE` state and updates the UI.
      */
     override fun moveToIdleState() {
+        val wasTranslating = currentState == ScribeState.TRANSLATE
         clearSuggestionData()
         stateManager.moveToIdle()
         saveConjugateModeType("none")
@@ -844,7 +845,13 @@ abstract class GeneralKeyboardIME(
         declensionOutput = null
         currentDeclensionSubNodes = null
         declensionStack.clear()
-        if (this::uiManager.isInitialized) refreshUI()
+        if (this::uiManager.isInitialized) {
+            refreshUI()
+            if (wasTranslating) {
+                keyboardMode = keyboardLetters
+                recreateKeyboard()
+            }
+        }
     }
 
     /**
@@ -878,7 +885,9 @@ abstract class GeneralKeyboardIME(
     override fun onTranslateClicked() {
         stateManager.moveToState(ScribeState.TRANSLATE)
         saveConjugateModeType("none")
+        keyboardMode = keyboardLetters
         refreshUI()
+        recreateKeyboard()
     }
 
     override fun onConjugateClicked() {
@@ -935,6 +944,8 @@ abstract class GeneralKeyboardIME(
      * Delegated to [KeyboardLayoutHandler].
      */
     override fun getCurrentKeyboardLayoutXML(): Int = layoutHandler.getCurrentKeyboardLayoutXML()
+
+    override fun getActiveLetterKeyboardLayoutXML(): Int = layoutHandler.getActiveLetterKeyboardLayoutXML()
 
     /**
      * Resolves the primary symbol or numeric layout XML resource ID.

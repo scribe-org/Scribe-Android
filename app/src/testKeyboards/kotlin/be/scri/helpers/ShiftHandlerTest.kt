@@ -3,6 +3,8 @@
 package be.scri.helpers
 
 import android.text.InputType
+import be.scri.R
+import be.scri.helpers.ui.KeyboardUIManager
 import be.scri.services.GeneralKeyboardIME
 import be.scri.views.KeyboardView
 import io.mockk.every
@@ -108,6 +110,34 @@ class ShiftHandlerTest {
 
         verify { keyboardView.setShifted(SHIFT_OFF) }
         verify { ime.lastShiftPressTS = 2000L }
+    }
+
+    @Test
+    fun handleModeChange_toSymbols_setsUpCurrencyForActiveLayoutLanguage() {
+        val uiManager = mockk<KeyboardUIManager>(relaxed = true)
+        every { ime.keyboard } returns keyboard
+        every { ime.uiManager } returns uiManager
+        every { ime.getPrimarySymbolKeyboardLayoutXML() } returns R.xml.keys_symbols
+        every { ime.getActiveLayoutLanguage() } returns "English"
+
+        val handler = ShiftHandler(ime, keyboardFactory = { _, _, _, _ -> keyboard })
+        handler.handleModeChange(keyboardMode = 0, keyboardView = keyboardView)
+
+        verify { uiManager.setupCurrencySymbol("English") }
+    }
+
+    @Test
+    fun handleKeyboardLetters_fromSymbolShiftToSymbols_setsUpCurrencyForActiveLayoutLanguage() {
+        val uiManager = mockk<KeyboardUIManager>(relaxed = true)
+        every { ime.keyboard } returns keyboard
+        every { ime.uiManager } returns uiManager
+        every { ime.getPrimarySymbolKeyboardLayoutXML() } returns R.xml.keys_symbols
+        every { ime.getActiveLayoutLanguage() } returns "English"
+
+        val handler = ShiftHandler(ime, keyboardFactory = { _, _, _, _ -> keyboard })
+        handler.handleKeyboardLetters(keyboardMode = 2, keyboardView = keyboardView)
+
+        verify { uiManager.setupCurrencySymbol("English") }
     }
 
     @Test
