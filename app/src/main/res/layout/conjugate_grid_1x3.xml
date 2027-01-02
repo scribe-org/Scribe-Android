@@ -24,43 +24,13 @@
             android:drawableStart="@drawable/ic_left_arrow"
             android:textSize="24sp"
             android:textStyle="bold" />
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <include
             android:id="@+id/conjugate_btn_1"
+            layout="@layout/conjugate_grid_button"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/rounded_all_corners"
-            android:layout_margin="4dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:padding="6dp">
-            <TextView
-                android:id="@+id/btn_label_1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="11sp"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                tools:text="" />
-            <TextView
-                android:id="@+id/btn_form_1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:textSize="18sp"
-                android:textStyle="bold"
-                app:autoSizeTextType="uniform"
-                app:autoSizeMinTextSize="8sp"
-                app:autoSizeMaxTextSize="18sp"
-                app:autoSizeStepGranularity="1sp"
-                android:maxLines="2"
-                android:ellipsize="end"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                tools:text="habe" />
-        </androidx.constraintlayout.widget.ConstraintLayout>
+            android:layout_margin="4dp" />
         <Button
             android:id="@+id/conjugate_arrow_right"
             android:layout_width="wrap_content"
@@ -72,79 +42,19 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <include
         android:id="@+id/conjugate_btn_2"
+        layout="@layout/conjugate_grid_button"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/rounded_all_corners"
-        android:layout_margin="4dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="6dp">
-        <TextView
-            android:id="@+id/btn_label_2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="11sp"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            tools:text="" />
-        <TextView
-            android:id="@+id/btn_form_2"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="8sp"
-            app:autoSizeMaxTextSize="18sp"
-            app:autoSizeStepGranularity="1sp"
-            android:maxLines="2"
-            android:ellipsize="end"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:text="hast" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_margin="4dp" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <include
         android:id="@+id/conjugate_btn_3"
+        layout="@layout/conjugate_grid_button"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@drawable/rounded_all_corners"
-        android:layout_margin="4dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:padding="6dp">
-        <TextView
-            android:id="@+id/btn_label_3"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textSize="11sp"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            tools:text="" />
-        <TextView
-            android:id="@+id/btn_form_3"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="8sp"
-            app:autoSizeMaxTextSize="18sp"
-            app:autoSizeStepGranularity="1sp"
-            android:maxLines="2"
-            android:ellipsize="end"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            tools:text="hat" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_margin="4dp" />
 </LinearLayout>

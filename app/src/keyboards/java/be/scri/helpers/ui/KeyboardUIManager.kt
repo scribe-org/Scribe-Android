@@ -583,8 +583,6 @@ class KeyboardUIManager(
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
 
-        matchKeyboardHeight(binding.conjugateGridContainer)
-
         binding.conjugateGridContainer.setBackgroundColor(
             ContextCompat.getColor(
                 context,
@@ -630,29 +628,26 @@ class KeyboardUIManager(
                         if (isDarkMode) R.color.dark_key_color else R.color.light_key_color,
                     )
 
-                val labelTvId = context.resources.getIdentifier("btn_label_${i + 1}", "id", context.packageName)
-                val formTvId = context.resources.getIdentifier("btn_form_${i + 1}", "id", context.packageName)
-                val labelTv = if (labelTvId != 0) container.findViewById<TextView?>(labelTvId) else null
-                val formTv = if (formTvId != 0) container.findViewById<TextView?>(formTvId) else null
+                val labelView = container.findViewById<TextView?>(R.id.btn_label)
+                val formView = container.findViewById<TextView?>(R.id.btn_form)
 
-                val textColor = if (isDarkMode) Color.WHITE else Color.BLACK
+                val textColor =
+                    if (isDarkMode) {
+                        Color.WHITE
+                    } else {
+                        Color.BLACK
+                    }
                 val labelColor = conjugationLabelColor(isDarkMode)
 
-                if (labelTv != null) {
-                    labelTv.text = item.label ?: ""
-                    labelTv.setTextColor(labelColor)
-                    labelTv.visibility = if (item.hasLabel && !item.label.isNullOrEmpty()) View.VISIBLE else View.GONE
+                if (labelView != null) {
+                    labelView.text = item.label ?: ""
+                    labelView.setTextColor(labelColor)
+                    labelView.visibility = if (item.hasLabel && !item.label.isNullOrEmpty()) View.VISIBLE else View.GONE
                 }
 
-                if (formTv != null) {
-                    formTv.text = item.form ?: ""
-                    formTv.setTextColor(textColor)
-                } else {
-                    (container as? Button)?.let { btn ->
-                        applyButtonLayout(btn, item.hasLabel)
-                        btn.text = item.label?.toString() ?: ""
-                        btn.setTextColor(textColor)
-                    }
+                if (formView != null) {
+                    formView.text = item.form ?: ""
+                    formView.setTextColor(textColor)
                 }
 
                 container.setOnClickListener {

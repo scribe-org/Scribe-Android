@@ -303,20 +303,20 @@ class KeyboardSharedColorsTest {
     private fun View.labelColor(label: String): Int {
         val container = findContainerStartingWith(label)
         assertNotNull("No conjugation button starts with $label", container)
-        val labelTv =
-            listOf(R.id.btn_label_1, R.id.btn_label_2, R.id.btn_label_3, R.id.btn_label_4, R.id.btn_label_5, R.id.btn_label_6)
-                .mapNotNull { container!!.findViewById<TextView>(it) }
-                .firstOrNull { it.text.toString().startsWith(label) }
-        assertNotNull("No label TextView starts with $label", labelTv)
+        val labelTv = container!!.findViewById<TextView>(R.id.btn_label)
+        assertNotNull("No label TextView found", labelTv)
         return labelTv!!.currentTextColor
     }
 
     private fun View.findContainerStartingWith(label: String): View? {
-        val labelTv =
-            listOf(R.id.btn_label_1, R.id.btn_label_2, R.id.btn_label_3, R.id.btn_label_4, R.id.btn_label_5, R.id.btn_label_6)
-                .mapNotNull { findViewById<TextView>(it) }
-                .firstOrNull { it.text.toString().startsWith(label) }
-        if (labelTv != null) return this
+        val btnIds = listOf(R.id.conjugate_btn_1, R.id.conjugate_btn_2, R.id.conjugate_btn_3, R.id.conjugate_btn_4, R.id.conjugate_btn_5, R.id.conjugate_btn_6)
+        for (id in btnIds) {
+            val container = findViewById<View>(id)
+            val labelTv = container?.findViewById<TextView>(R.id.btn_label)
+            if (labelTv != null && labelTv.text.toString().startsWith(label)) {
+                return container
+            }
+        }
         if (this is ViewGroup) {
             for (i in 0 until childCount) {
                 getChildAt(i).findContainerStartingWith(label)?.let { return it }
