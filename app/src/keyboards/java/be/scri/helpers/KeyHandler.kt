@@ -81,7 +81,9 @@ class KeyHandler(
     ): Boolean =
         when (code) {
             KeyboardBase.KEYCODE_TAB -> {
-                commitTab(inputConnection)
+                if (ime.currentState != ScribeState.EMOJI_SEARCH) {
+                    commitTab(inputConnection)
+                }
                 true
             }
 
@@ -233,6 +235,7 @@ class KeyHandler(
      * current language into the active command bar, or into the host input field when idle.
      */
     private fun handleCurrencyKey(language: String) {
+        if (ime.currentState == ScribeState.EMOJI_SEARCH) return
         val currencySymbol = PreferencesHelper.getDefaultCurrencySymbol(ime.imeContext, language)
         if (isCommandBarActive()) {
             ime.uiManager.appendCommandBarText(currencySymbol)
@@ -423,6 +426,7 @@ class KeyHandler(
             ScribeState.TRANSLATE,
             ScribeState.CONJUGATE,
             ScribeState.PLURAL,
+            ScribeState.EMOJI_SEARCH,
             -> true
 
             // use command bar for actual commands

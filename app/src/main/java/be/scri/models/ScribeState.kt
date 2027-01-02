@@ -14,4 +14,5 @@ enum class ScribeState {
     INVALID,
     ALREADY_PLURAL,
     SELECT_DECLENSION,
+    EMOJI_SEARCH,
 }
