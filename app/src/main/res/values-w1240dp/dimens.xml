@@ -8,6 +8,10 @@
     <dimen name="clip_drag_icon_height">48dp</dimen>
     <dimen name="key_height">80dp</dimen>
     <dimen name="key_height_landscape">56dp</dimen>
+    <dimen name="key_height_with_number_row">66dp</dimen>
+    <dimen name="key_height_with_number_row_landscape">48dp</dimen>
+    <dimen name="number_row_key_height">62dp</dimen>
+    <dimen name="number_row_key_height_landscape">44dp</dimen>
     <dimen name="vertical_correction">-12dp</dimen>
     <dimen name="clip_pin_size">32dp</dimen>
 

@@ -323,6 +323,8 @@ class KeyboardView
             private const val MSG_LONGPRESS = 3
             private const val DELAY_AFTER_PREVIEW = 100
             private const val DEBOUNCE_TIME = 70
+            private const val MAX_KEY_TEXT_HEIGHT_RATIO = 0.62f
+            private const val MAX_LABEL_TEXT_HEIGHT_RATIO = 0.56f
             const val DEFAULT_REPEAT_INTERVAL = 50L // ~20 keys per second
             const val REPEAT_START_DELAY = 400
             const val WORD_DELETION_REPEAT_INTERVAL = 500L // 1 word every half second
@@ -1089,12 +1091,13 @@ class KeyboardView
 
                     translate(key.x.toFloat(), key.y.toFloat())
                     if (label?.isNotEmpty() == true) {
+                        val pillHeight = keyRect.height()
                         // For characters, use large font. For labels like "Done", use small font.
                         if (label.length > 1) {
-                            paint.textSize = mLabelTextSize.toFloat()
+                            paint.textSize = minOf(mLabelTextSize.toFloat(), pillHeight * MAX_LABEL_TEXT_HEIGHT_RATIO)
                             paint.typeface = Typeface.DEFAULT_BOLD
                         } else {
-                            paint.textSize = mKeyTextSize.toFloat()
+                            paint.textSize = minOf(mKeyTextSize.toFloat(), pillHeight * MAX_KEY_TEXT_HEIGHT_RATIO)
                             paint.typeface = Typeface.DEFAULT
                         }
 
@@ -1106,10 +1109,12 @@ class KeyboardView
                                 else -> mTextColor
                             }
 
+                        val centerX = keyRect.centerX() - key.x
+                        val centerY = keyRect.centerY() - key.y
                         drawText(
                             label,
-                            (key.width / 2).toFloat(),
-                            key.height / 2 + (paint.textSize - paint.descent()) / 2,
+                            centerX,
+                            centerY - (paint.ascent() + paint.descent()) / 2f,
                             paint,
                         )
 

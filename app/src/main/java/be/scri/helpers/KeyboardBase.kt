@@ -118,6 +118,8 @@ class KeyboardBase {
         const val CODE_2X1_BOTTOM = 1032
         const val CODE_CURRENCY = 1050
         private const val MAX_KEYS_PER_MINI_ROW = 10
+        private const val TABLET_SMALLEST_WIDTH_DP = 600
+        private const val STANDARD_ROW_COUNT = 4
 
         // Sets for grouping key codes to reduce complexity in KeyHandler.
         val NAVIGATION_KEYS =
@@ -306,7 +308,7 @@ class KeyboardBase {
          * that are just out of the boundary of the key.
          * This is a bit mask of [KeyboardBase.EDGE_LEFT], [KeyboardBase.EDGE_RIGHT].
          */
-        private var edgeFlags = 0
+        internal var edgeFlags = 0
 
         /** The keyboard that this key belongs to  */
         private val keyboard = parent.parent
@@ -428,7 +430,12 @@ class KeyboardBase {
         mDefaultHeight = mDefaultWidth
         mKeys = ArrayList()
         mEnterKeyType = enterKeyType
-        loadKeyboard(context, context.resources.getXml(xmlLayoutResId))
+        val xmlEntryName =
+            runCatching { context.resources.getResourceEntryName(xmlLayoutResId) }
+                .getOrDefault("")
+        val isLetterXml = xmlEntryName.startsWith("keys_letter")
+        val isSymbolXml = xmlEntryName.startsWith("keys_symbols")
+        loadKeyboard(context, context.resources.getXml(xmlLayoutResId), isLetterXml, isSymbolXml)
     }
 
     /**
@@ -543,6 +550,8 @@ class KeyboardBase {
     private fun loadKeyboard(
         context: Context,
         parser: XmlResourceParser,
+        isLetterLayout: Boolean = false,
+        isSymbolLayout: Boolean = false,
     ) {
         var inKey = false
         var inRow = false
@@ -558,6 +567,44 @@ class KeyboardBase {
         val language = provider?.language
         val currentKeyboardMode = provider?.keyboardMode
         val keyboardLettersMode = provider?.keyboardLetters
+
+        val numberRowEnabled =
+            language != null &&
+                PreferencesHelper.getIsNumberRowEnabled(context, language)
+        val showNumberRow = isLetterLayout && numberRowEnabled
+        val letterRowHeightOverride =
+            if (numberRowEnabled && (isLetterLayout || isSymbolLayout)) {
+                val letterDimenRes =
+                    if (isCompactLandscape(res)) {
+                        R.dimen.key_height_with_number_row_landscape
+                    } else {
+                        R.dimen.key_height_with_number_row
+                    }
+                val letterRowHeight = res.getDimension(letterDimenRes).toInt()
+                if (isLetterLayout) {
+                    letterRowHeight
+                } else {
+                    val numberDimenRes =
+                        if (isCompactLandscape(res)) {
+                            R.dimen.number_row_key_height_landscape
+                        } else {
+                            R.dimen.number_row_key_height
+                        }
+                    val totalHeight =
+                        res.getDimension(numberDimenRes).toInt() + STANDARD_ROW_COUNT * letterRowHeight
+                    totalHeight / STANDARD_ROW_COUNT
+                }
+            } else {
+                null
+            }
+        val numberRow =
+            if (showNumberRow) {
+                y = addNumberRow(res)
+                row++
+                mRows.firstOrNull()
+            } else {
+                null
+            }
 
         val isSearchBar = provider?.isSearchBar() == true
         val periodAndCommaEnabled: Boolean =
@@ -585,6 +632,9 @@ class KeyboardBase {
                             inRow = true
                             x = 0
                             currentRow = createRowFromXml(res, parser, context)
+                            if (letterRowHeightOverride != null) {
+                                currentRow.defaultHeight = letterRowHeightOverride
+                            }
                             mRows.add(currentRow)
                         }
 
@@ -595,6 +645,9 @@ class KeyboardBase {
                             }
                             inKey = true
                             key = createKeyFromXml(res, currentRow, x, y, parser)
+                            if (showNumberRow) {
+                                key.topSmallNumber = ""
+                            }
 
                             if (hideComma && key.code == ','.code) {
                                 widthToRedistribute = key.width + key.gap
@@ -681,7 +734,103 @@ class KeyboardBase {
             }
         }
 
+        if (numberRow != null) {
+            alignNumberRowToFirstLetterRow(numberRow)
+        }
+
         mHeight = y
+    }
+
+    /**
+     * Aligns the number row keys directly over the letter keys in the first XML row so
+     * tablet layouts (which flank `q-p` with Tab and Backspace) keep `1-0` aligned.
+     */
+    private fun alignNumberRowToFirstLetterRow(numberRow: Row) {
+        val firstLetterRow = mRows.getOrNull(1) ?: return
+        val letterKeys =
+            firstLetterRow.mKeys.filter {
+                it.code != KEYCODE_TAB && it.code != KEYCODE_DELETE
+            }
+        val firstLetter = letterKeys.firstOrNull() ?: return
+        val lastLetter = letterKeys.lastOrNull() ?: return
+        val startX = firstLetter.x
+        val endX = lastLetter.x + lastLetter.width
+        val spanWidth = endX - startX
+        val count = numberRow.mKeys.size
+        if (count == 0 || spanWidth <= 0) return
+
+        val keyWidth = spanWidth / count
+        var x = startX
+        numberRow.mKeys.forEachIndexed { index, key ->
+            key.x = x
+            key.width = if (index == count - 1) endX - x else keyWidth
+            key.gap = 0
+            key.edgeFlags =
+                when {
+                    index == 0 && startX == 0 -> EDGE_LEFT
+                    index == count - 1 && endX == mDisplayWidth -> EDGE_RIGHT
+                    else -> 0
+                }
+            x += key.width
+        }
+        if (endX > mMinWidth) {
+            mMinWidth = endX
+        }
+    }
+
+    /**
+     * Returns true only for phone-sized landscape windows where compact row heights are needed.
+     * Tablets keep standard row heights even in landscape.
+     */
+    private fun isCompactLandscape(res: Resources): Boolean =
+        res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            res.configuration.smallestScreenWidthDp < TABLET_SMALLEST_WIDTH_DP
+
+    /**
+     * Prepends a dedicated `1-9, 0` number row at the top of a letter keyboard.
+     *
+     * @return The y-offset where the first XML row should start.
+     */
+    private fun addNumberRow(res: Resources): Int {
+        val numberRow = Row(this)
+        val rowHeightDimen =
+            if (isCompactLandscape(res)) {
+                R.dimen.number_row_key_height_landscape
+            } else {
+                R.dimen.number_row_key_height
+            }
+        val rowHeight = res.getDimension(rowHeightDimen).toInt()
+        val keyWidth = mDisplayWidth / WIDTH_DIVIDER
+        numberRow.defaultHeight = rowHeight
+        numberRow.defaultWidth = keyWidth
+        numberRow.defaultHorizontalGap = 0
+
+        val digits = "1234567890"
+        var x = 0
+        digits.forEachIndexed { index, digit ->
+            val key = Key(numberRow)
+            key.x = x
+            key.y = 0
+            key.height = rowHeight
+            key.width = if (index == digits.lastIndex) mDisplayWidth - x else keyWidth
+            key.gap = 0
+            key.label = digit.toString()
+            key.code = digit.code
+            key.edgeFlags =
+                when (index) {
+                    0 -> EDGE_LEFT
+                    digits.lastIndex -> EDGE_RIGHT
+                    else -> 0
+                }
+            mKeys?.add(key)
+            numberRow.mKeys.add(key)
+            x += key.width
+        }
+        mRows.add(numberRow)
+        if (x > mMinWidth) {
+            mMinWidth = x
+        }
+        return rowHeight
     }
 
     /**

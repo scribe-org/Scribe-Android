@@ -3,6 +3,10 @@
     <dimen name="popup_max_move_distance">68dp</dimen>
     <dimen name="key_height">72dp</dimen>
     <dimen name="key_height_landscape">54dp</dimen>
+    <dimen name="key_height_with_number_row">60dp</dimen>
+    <dimen name="key_height_with_number_row_landscape">46dp</dimen>
+    <dimen name="number_row_key_height">56dp</dimen>
+    <dimen name="number_row_key_height_landscape">42dp</dimen>
 
     <dimen name="keyboard_text_size">26sp</dimen>
     <dimen name="preview_text_size">30sp</dimen>

@@ -1216,7 +1216,7 @@ abstract class GeneralKeyboardIME(
         keyboardMode: Int,
         keyboardView: KeyboardView?,
         context: Context,
-    ) = shiftHandler.handleModeChange(keyboardMode, keyboardView, context)
+    ) = shiftHandler.handleModeChange(keyboardMode, keyboardView, this)
 
     /**
      * Moves the cursor in the input field.

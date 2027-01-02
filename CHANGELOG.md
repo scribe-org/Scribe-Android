@@ -28,10 +28,12 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### ✨ New Features
 
+- Added a per-language **Show number row** toggle under Language Settings → Layout to display a dedicated `1–0` row above letter keys, hiding the redundant superscript hints beneath it and scaling row heights slightly ([#968](https://github.com/scribe-org/Scribe-Android/issues/968)).
 - Copied images appear as a thumbnail in the keyboard's suggestion bar and can be inserted into apps that support the image format ([#876](https://github.com/scribe-org/Scribe-Android/issues/876)).
 
 ### 🐛 Bug Fixes
 
+- Replaced the duplicate `*` on row 2 with `_` and fixed key `7`'s popup characters (`⅚⅝` → `⅞`) in the `?123` symbols layouts, centered key labels using the visible key pill and font metrics, capped label text size on compact rows, and kept the number row visible when switching between `?123` and `ABC` ([#968](https://github.com/scribe-org/Scribe-Android/issues/968)).
 - Fixed an issue where pressing Enter in an empty keyboard command could submit the hint as input ([#954](https://github.com/scribe-org/Scribe-Android/issues/954)).
 - Email subject, long message, postal address and "Email address" fields are no longer treated as search bars, so they get the normal period and comma keys ([#896](https://github.com/scribe-org/Scribe-Android/issues/896)).
 - Matched the conjugation and declension grid container height to the active keyboard height so the keyboard no longer jumps upward when opening those views, and tightened vertical padding inside option buttons so 3-row grids stay readable without clipping ([#923](https://github.com/scribe-org/Scribe-Android/issues/923)).

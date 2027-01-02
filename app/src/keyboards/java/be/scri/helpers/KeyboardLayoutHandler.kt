@@ -2,6 +2,7 @@
 
 package be.scri.helpers
 
+import android.content.Context
 import android.text.InputType.TYPE_CLASS_DATETIME
 import android.text.InputType.TYPE_CLASS_NUMBER
 import android.text.InputType.TYPE_CLASS_PHONE
@@ -100,7 +101,7 @@ class KeyboardLayoutHandler(
         val xmlId = getCurrentKeyboardLayoutXML()
         val currentShiftState = ime.keyboard?.mShiftState ?: SHIFT_OFF
         ime.keyboard =
-            KeyboardBase(ime.imeContext, xmlId, ime.enterKeyType, getKeyboardWidth())
+            KeyboardBase(ime as? Context ?: ime.imeContext, xmlId, ime.enterKeyType, getKeyboardWidth())
                 .also {
                     it.setShifted(currentShiftState)
                     ime.keyboardView?.setKeyboard(it)

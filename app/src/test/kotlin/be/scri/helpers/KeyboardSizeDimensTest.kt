@@ -28,6 +28,12 @@ class KeyboardSizeDimensTest {
     }
 
     @Test
+    fun numberRowHeightsMatchCompactSpec() {
+        assertEquals(42f, dimenDp(R.dimen.number_row_key_height), 0.01f)
+        assertEquals(44f, dimenDp(R.dimen.key_height_with_number_row), 0.01f)
+    }
+
+    @Test
     fun keyboardBottomPaddingIs4dp() {
         assertEquals(4f, dimenDp(R.dimen.keyboard_bottom_padding), 0.01f)
     }
