@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +61,23 @@ class DatabaseFileManagerTest {
         assertNull(manager.getTranslationDatabase())
         assertFalse(dbFile.exists())
         assertFalse(File("${dbFile.path}.tmp").exists())
+    }
+
+    @Test
+    fun conjugateDatabaseRejectsEmptyTablelessFileAndAcceptsPopulatedSchema() {
+        val conjugateFile = context.getDatabasePath("DEConjugateData.sqlite")
+        conjugateFile.parentFile?.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(conjugateFile, null).close()
+
+        assertNull(manager.getConjugateDatabase("de"))
+        assertFalse(manager.hasConjugateDatabase("de"))
+
+        SQLiteDatabase.openOrCreateDatabase(conjugateFile, null).use {
+            it.execSQL("CREATE TABLE verbs (infinitive TEXT)")
+        }
+
+        manager.getConjugateDatabase("de").use { assertNotNull(it) }
+        assertTrue(manager.hasConjugateDatabase("de"))
     }
 
     private fun validDatabase(): ByteArray {

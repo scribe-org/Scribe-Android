@@ -17,6 +17,7 @@ Emojis for the following are chosen based on [gitmoji](https://gitmoji.dev/).
 
 ### 🐛 Bug Fixes
 
+- Failed first-time verb data downloads now remove the empty SQLite file instead of leaving a tableless database that Conjugate-Android treats as downloaded data ([#981](https://github.com/scribe-org/Scribe-Android/issues/981)).
 - Unified the Conjugate tab hint preference key with `hint_shown_main` (removing `hint_shown_conjugate`) so tapping **Reset app hints** in Conjugate-Android persists across app restarts ([#972](https://github.com/scribe-org/Scribe-Android/issues/972)).
 
 ### ♻️ Code Refactoring

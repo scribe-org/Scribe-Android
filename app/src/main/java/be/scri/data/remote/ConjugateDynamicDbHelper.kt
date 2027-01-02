@@ -18,6 +18,9 @@ class ConjugateDynamicDbHelper(
     context: Context,
     language: String,
 ) : SQLiteOpenHelper(context, "${language.uppercase()}ConjugateData.sqlite", null, 1) {
+    private val appContext = context.applicationContext ?: context
+    private val dbFileName = "${language.uppercase()}ConjugateData.sqlite"
+
     private companion object {
         private const val TAG = "CONJUGATE_DB"
     }
@@ -40,6 +43,8 @@ class ConjugateDynamicDbHelper(
      * @param response The data response containing the contract and data to be inserted.
      */
     fun syncConjugateDatabase(response: DataResponse) {
+        val existedBeforeSync = appContext.getDatabasePath(dbFileName).exists()
+        var syncSucceeded = false
         val db = writableDatabase
         try {
             db.beginTransaction()
@@ -75,12 +80,18 @@ class ConjugateDynamicDbHelper(
             Log.i(TAG, "Successfully synced $storedRows verb records for ${response.language}")
 
             db.setTransactionSuccessful()
+            syncSucceeded = true
         } catch (e: SQLiteException) {
             Log.e(TAG, "Error during conjugate database sync", e)
             throw e
         } finally {
-            db.endTransaction()
+            if (db.inTransaction()) {
+                db.endTransaction()
+            }
             db.close()
+            if (!syncSucceeded && !existedBeforeSync) {
+                appContext.deleteDatabase(dbFileName)
+            }
         }
     }
 }

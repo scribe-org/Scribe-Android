@@ -8,7 +8,6 @@ import android.content.SharedPreferences
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -167,122 +166,61 @@ class ConjugateViewModelTest {
 
     @Test
     fun getDownloadedLanguages_AllDatabasesExist_ReturnsAllEightAliasesInExpectedOrder() {
-        // Arrange
         val expectedAliases = listOf("EN", "FR", "DE", "IT", "PT", "RU", "ES", "SV")
-        every { application.getDatabasePath(any()) } answers {
-            val file = mockk<File>()
-            every { file.exists() } returns true
-            file
-        }
-        val viewModel = ConjugateViewModel(application)
+        val viewModel = ConjugateViewModel(application) { true }
 
-        // Act
         val actualLanguages = viewModel.getDownloadedLanguages()
 
-        // Assert
         assertEquals(expectedAliases, actualLanguages)
         assertEquals(8, actualLanguages.size)
     }
 
     @Test
     fun getDownloadedLanguages_PartialDatabasesExist_ReturnsMatchingAliases() {
-        // Arrange
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (dbName == "ENConjugateData.sqlite" || dbName == "ESConjugateData.sqlite")
-            file
-        }
-        val viewModel = ConjugateViewModel(application)
+        val viewModel = ConjugateViewModel(application) { alias -> alias == "EN" || alias == "ES" }
 
-        // Act
         val actualLanguages = viewModel.getDownloadedLanguages()
 
-        // Assert
         assertEquals(listOf("EN", "ES"), actualLanguages)
     }
 
     @Test
     fun getDownloadedLanguages_NoDatabasesExist_ReturnsEmptyList() {
-        // Arrange
-        every { application.getDatabasePath(any()) } answers {
-            val file = mockk<File>()
-            every { file.exists() } returns false
-            file
-        }
-        val viewModel = ConjugateViewModel(application)
+        val viewModel = ConjugateViewModel(application) { false }
 
-        // Act
         val actualLanguages = viewModel.getDownloadedLanguages()
 
-        // Assert
         assertTrue(actualLanguages.isEmpty())
     }
 
     @Test
     fun getDownloadedLanguages_UnrecognizedDatabasesPresent_OnlyReturnsSupportedAliases() {
-        // Arrange
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (
-                dbName == "ENConjugateData.sqlite" ||
-                    dbName == "XYZConjugateData.sqlite" ||
-                    dbName == "UNKNOWNConjugateData.sqlite"
-            )
-            file
-        }
-        val viewModel = ConjugateViewModel(application)
+        val downloaded = setOf("EN", "XYZ", "UNKNOWN")
+        val viewModel = ConjugateViewModel(application) { alias -> alias in downloaded }
 
-        // Act
         val actualLanguages = viewModel.getDownloadedLanguages()
 
-        // Assert
         assertEquals(listOf("EN"), actualLanguages)
     }
 
     @Test
     fun getDownloadedLanguagesFormatted_FormatsCorrectlyForVariousCounts() {
-        // Arrange
-        val viewModel = ConjugateViewModel(application)
+        var downloaded = emptySet<String>()
+        val viewModel = ConjugateViewModel(application) { alias -> alias in downloaded }
 
         // 0 languages
-        every { application.getDatabasePath(any()) } answers {
-            val file = mockk<File>()
-            every { file.exists() } returns false
-            file
-        }
         assertEquals("", viewModel.getDownloadedLanguagesFormatted())
 
         // 1 language
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (dbName == "ENConjugateData.sqlite")
-            file
-        }
+        downloaded = setOf("EN")
         assertEquals("English", viewModel.getDownloadedLanguagesFormatted())
 
         // 2 languages
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (dbName == "ENConjugateData.sqlite" || dbName == "FRConjugateData.sqlite")
-            file
-        }
+        downloaded = setOf("EN", "FR")
         assertEquals("English and Français", viewModel.getDownloadedLanguagesFormatted())
 
         // 3 languages
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            val file = mockk<File>()
-            every { file.exists() } returns (
-                dbName == "ENConjugateData.sqlite" ||
-                    dbName == "FRConjugateData.sqlite" ||
-                    dbName == "DEConjugateData.sqlite"
-            )
-            file
-        }
+        downloaded = setOf("EN", "FR", "DE")
         assertEquals("English, Français and Deutsch", viewModel.getDownloadedLanguagesFormatted())
     }
 
@@ -300,18 +238,9 @@ class ConjugateViewModelTest {
 
     @Test
     fun refreshDownloadedLanguages_UpdatesFlowAndClearsSearchWhenEmpty() {
-        val existingFile = mockk<File>(relaxed = true)
-        every { existingFile.exists() } returns true
-        val missingFile = mockk<File>(relaxed = true)
-        every { missingFile.exists() } returns false
         val hasEnglishDb = AtomicBoolean(true)
+        val viewModel = ConjugateViewModel(application) { alias -> hasEnglishDb.get() && alias == "EN" }
 
-        every { application.getDatabasePath(any()) } answers {
-            val dbName = firstArg<String>()
-            if (hasEnglishDb.get() && dbName == "ENConjugateData.sqlite") existingFile else missingFile
-        }
-
-        val viewModel = ConjugateViewModel(application)
         assertEquals(listOf("EN"), viewModel.downloadedLanguages.value)
 
         viewModel.onSearchQueryChanged("gehen")

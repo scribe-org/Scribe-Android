@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import be.scri.data.model.Contract
 import be.scri.data.model.DataResponse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +45,24 @@ class DynamicDbHelperTest {
         }
 
         assertEquals(1, verbCount("DEConjugateData.sqlite"))
+    }
+
+    @Test
+    fun failedFirstTimeLanguageSyncDeletesEmptyDatabase() {
+        assertThrows(SQLiteException::class.java) {
+            DynamicDbHelper(context, "fr").syncDatabase(response(fields, emptyMap()))
+        }
+
+        assertFalse(context.getDatabasePath("FRLanguageData.sqlite").exists())
+    }
+
+    @Test
+    fun failedFirstTimeConjugateSyncDeletesEmptyDatabase() {
+        assertThrows(SQLiteException::class.java) {
+            ConjugateDynamicDbHelper(context, "fr").syncConjugateDatabase(response(fields, emptyMap()))
+        }
+
+        assertFalse(context.getDatabasePath("FRConjugateData.sqlite").exists())
     }
 
     private fun response(
