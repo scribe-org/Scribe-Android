@@ -2,6 +2,10 @@
 
 package be.scri.helpers
 
+import android.text.InputType.TYPE_CLASS_TEXT
+import android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+import android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import be.scri.views.KeyboardView
 import io.mockk.every
@@ -94,6 +98,28 @@ class BackspaceHandlerTest {
         backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = false)
 
         verify { keyboardView.setShifted(SHIFT_OFF) }
+    }
+
+    @Test
+    fun handleBackspace_lastCharacterInTextField_turnsShiftOn() {
+        every { inputConnection.getSelectedText(any()) } returns null
+        every { inputConnection.getTextBeforeCursor(1, 0) } returns ""
+        every { ime.getEditorInfo() } returns EditorInfo().apply { inputType = TYPE_CLASS_TEXT or TYPE_TEXT_FLAG_CAP_SENTENCES }
+
+        backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = false)
+
+        verify { keyboard.mShiftState = SHIFT_ON_ONE_CHAR }
+    }
+
+    @Test
+    fun handleBackspace_lastCharacterInEmailField_leavesShiftOff() {
+        every { inputConnection.getSelectedText(any()) } returns null
+        every { inputConnection.getTextBeforeCursor(1, 0) } returns ""
+        every { ime.getEditorInfo() } returns EditorInfo().apply { inputType = TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_EMAIL_ADDRESS }
+
+        backspaceHandler.handleBackspace(isCommandBar = false, isLongPress = false)
+
+        verify(exactly = 0) { keyboard.mShiftState = SHIFT_ON_ONE_CHAR }
     }
 
     @Test
